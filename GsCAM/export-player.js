@@ -4,7 +4,7 @@ import { readParams } from '../js/params.js';
 import { state } from '../js/state.js';
 import { getPost, DEFAULT_POST_ID } from './posts/index.js';
 import { sheetToGcode } from './sheet-to-gcode.js';
-import { getPlayerTemplate } from './player-template.js'; // <--- ИМПОРТ ШАБЛОНА
+import { getPlayerTemplate } from './player-template.js';
 
 export function buildPlayerHtml(options) {
   const {

@@ -34,10 +34,12 @@ export function getPlayerTemplate(dataJson) {
     border: 1px solid rgba(100, 150, 255, 0.45);
     border-radius: 8px; padding: 12px 16px;
     font-family: 'Consolas', 'Monaco', monospace;
-    color: #e0e0e0; min-width: 170px;
+    color: #e0e0e0; min-width: 220px;
     box-shadow: 0 4px 20px rgba(0,0,0,0.7);
     backdrop-filter: blur(6px); z-index: 10;
     pointer-events: none; user-select: none;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
   }
   .sim-hud-section {
     font-size: 10px; text-transform: uppercase;
@@ -46,15 +48,14 @@ export function getPlayerTemplate(dataJson) {
     font-weight: 600;
   }
   .sim-hud-row {
-    display: flex; align-items: baseline; gap: 6px; margin-bottom: 5px;
+    display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 5px;
   }
-  .sim-hud-label { font-size: 14px; font-weight: bold; color: #4488ff; width: 18px; }
+  .sim-hud-label { font-size: 13px; color: #a0b0c0; }
   .sim-hud-val {
-    font-size: 20px; font-weight: bold; color: #fff;
-    font-variant-numeric: tabular-nums; min-width: 80px;
-    text-align: right; text-shadow: 0 0 8px rgba(80, 130, 255, 0.3);
+    font-size: 16px; font-weight: bold; color: #fff;
+    font-variant-numeric: tabular-nums;
   }
-  .sim-hud-unit { font-size: 10px; color: #7a9ac5; }
+  .sim-hud-val small { font-size: 10px; color: #7a9ac5; font-weight: normal; margin-left: 2px; }
   .sim-hud-divider { height: 1px; background: rgba(100, 150, 255, 0.25); margin: 10px 0; }
   .sim-hud-speed {
     font-size: 18px; font-weight: bold; color: #ffd24a;
@@ -83,12 +84,23 @@ export function getPlayerTemplate(dataJson) {
   <canvas id="cv"></canvas>
   <div class="sim-hud">
     <div class="sim-hud-section">📐 Положение</div>
-    <div class="sim-hud-row"><span class="sim-hud-label">X</span><span class="sim-hud-val" data-hud="x">0.0</span><span class="sim-hud-unit">мм</span></div>
-    <div class="sim-hud-row"><span class="sim-hud-label">Y</span><span class="sim-hud-val" data-hud="y">0.0</span><span class="sim-hud-unit">мм</span></div>
+    <div class="sim-hud-row"><span class="sim-hud-label">X</span><span class="sim-hud-val" data-hud="x">0.0</span></div>
+    <div class="sim-hud-row"><span class="sim-hud-label">Y</span><span class="sim-hud-val" data-hud="y">0.0</span></div>
+    
     <div class="sim-hud-divider"></div>
+    
     <div class="sim-hud-section">⚡ Подача</div>
     <div class="sim-hud-speed" data-hud="speed">F0</div>
     <div class="sim-hud-state" data-hud="state">—</div>
+
+    <!-- ═══ НОВЫЙ БЛОК СТАТИСТИКИ ═══ -->
+    <div class="sim-hud-divider"></div>
+    <div class="sim-hud-section">📊 Отчёт по резке</div>
+    <div class="sim-hud-row"><span class="sim-hud-label">Длина реза:</span><span class="sim-hud-val" id="statLength">—</span></div>
+    <div class="sim-hud-row"><span class="sim-hud-label">Врезки:</span><span class="sim-hud-val" id="statPierces">—</span></div>
+    <div class="sim-hud-row"><span class="sim-hud-label">Медленные:</span><span class="sim-hud-val" id="statSlow" style="color:#ffd24a">—</span></div>
+    <div class="sim-hud-row"><span class="sim-hud-label">Единый рез:</span><span class="sim-hud-val" id="statCommon" style="color:#00ccff">—</span></div>
+    <div class="sim-hud-row"><span class="sim-hud-label">Время:</span><span class="sim-hud-val" id="statTime">—</span></div>
   </div>
 </div>
 <footer>
@@ -234,13 +246,11 @@ export function getPlayerTemplate(dataJson) {
   };
   const palette = PALETTES[DATA.theme] || PALETTES.default;
 
-  // ═══ ПРЕДВАРИТЕЛЬНЫЙ АНАЛИЗ: ПОИСК ОБЩИХ ЛИНИЙ ═══
   function findCommonLines(segs, sheetW, sheetH) {
     const isCommon = new Array(segs.length).fill(false);
     const TOL = 0.5;
     const CELL = 100;
     
-    // 1. Помечаем линии, лежащие на краю листа
     for (let i = 0; i < segs.length; i++) {
       const s = segs[i];
       if (s.len < 1) continue;
@@ -254,7 +264,6 @@ export function getPlayerTemplate(dataJson) {
       }
     }
 
-    // 2. Ищем перекрытия между сегментами
     const grid = new Map();
     function cellKey(cx, cy) { return cx + ',' + cy; }
     
@@ -437,7 +446,6 @@ export function getPlayerTemplate(dataJson) {
   const sheetW = DATA.sheetW || 1500;
   const sheetH = DATA.sheetH || 1250;
 
-  // ═══ ЗАПУСКАЕМ ПРЕДВАРИТЕЛЬНЫЙ АНАЛИЗ ═══
   const isCommonSeg = findCommonLines(segs, sheetW, sheetH);
 
   const isSlowPierce = new Array(segs.length).fill(false);
@@ -446,6 +454,35 @@ export function getPlayerTemplate(dataJson) {
       isSlowPierce[i] = true;
     }
   }
+
+  // ═══ ПОДСЧЁТ СТАТИСТИКИ ═══
+  let totalCutLength = 0;
+  let pierceCount = 0;
+  let slowPierceCount = 0;
+  let commonLineCount = 0;
+  let lastCid = 0;
+
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    if (s.type === 'cut') {
+      totalCutLength += s.len;
+    }
+    if (s.cid > 0 && s.cid !== lastCid) {
+      pierceCount++;
+      lastCid = s.cid;
+    }
+    if (isSlowPierce[i]) slowPierceCount++;
+    if (isCommonSeg[i]) commonLineCount++;
+  }
+  
+  const cutLengthM = (totalCutLength / 1000).toFixed(2);
+  const timeMin = (totalCutLength / maxFeed).toFixed(1);
+
+  document.getElementById('statLength').textContent = cutLengthM + ' м';
+  document.getElementById('statPierces').textContent = pierceCount;
+  document.getElementById('statSlow').textContent = slowPierceCount;
+  document.getElementById('statCommon').textContent = commonLineCount;
+  document.getElementById('statTime').textContent = timeMin + ' мин';
 
   const SP_KEY = 'raskladka.embeddedPlayer.speed';
   const SND_KEY = 'raskladka.embeddedPlayer.sound';
@@ -525,7 +562,7 @@ export function getPlayerTemplate(dataJson) {
     progress: 0, playing: false, speed: loadSpeed(),
     lastTs: 0, rafId: null, view: null,
     slowPierceUntil: 0, lastSlowFeed: 0,
-    commonLineUntil: 0, // <--- Таймер для бейджа
+    commonLineUntil: 0,
   };
   speedSel.value = String(st.speed);
 
@@ -621,9 +658,8 @@ export function getPlayerTemplate(dataJson) {
       }
     }
 
-    // ═══ ОБНОВЛЯЕМ ТАЙМЕР БЕЙДЖА ═══
     if (currentSegIdx >= 0 && isCommonSeg[currentSegIdx]) {
-      st.commonLineUntil = performance.now() + 2000; // Показывать 2 секунды
+      st.commonLineUntil = performance.now() + 2000;
     }
     const showCommonBadge = st.commonLineUntil && performance.now() < st.commonLineUntil;
 
