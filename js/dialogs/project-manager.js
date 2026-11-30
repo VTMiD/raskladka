@@ -273,7 +273,8 @@ export async function openProjectPicker() {
             <div style="padding:20px; text-align:center; color:#888;">Загрузка...</div>
           </div>
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer" style="justify-content:space-between;">
+          <button id="ppLoadFromDisk" style="background:#eaf4ff; border:1px solid #4a90d9; color:#004a99; font-weight:bold;">📂 Загрузить файл с компьютера</button>
           <button id="ppCancel">Отмена</button>
         </div>
       </div>
@@ -284,6 +285,50 @@ export async function openProjectPicker() {
     modal.querySelector('#ppClose').onclick = close;
     modal.querySelector('#ppCancel').onclick = close;
     modal.addEventListener('click', e => { if (e.target === modal) close(); });
+        // ═══ ДОБАВЛЯЕМ ЗАГРУЗКУ С ДИСКА ═══
+    const btnLoadDisk = modal.querySelector('#ppLoadFromDisk');
+    if (btnLoadDisk) {
+      btnLoadDisk.onclick = () => {
+        close();
+        // Создаём скрытый input для выбора файла
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,.dxfnest,.dxfnest.json';
+        input.onchange = async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+
+          const dummyEl = document.createElement('div');
+          dummyEl.style.display = 'none';
+          document.body.appendChild(dummyEl);
+
+          // Временно имитируем, что файл пришёл из IndexedDB, 
+          // чтобы использовать существующую логику загрузки
+          const reader = new FileReader();
+          reader.onload = async (ev) => {
+            const content = ev.target.result;
+            try {
+              const envelope = JSON.parse(content);
+              if (!envelope || !envelope.state) throw new Error('Неверный формат файла');
+
+              if (envelope.state.layers && Array.isArray(envelope.state.layers)) {
+                state.layers = envelope.state.layers;
+              }
+              await window.ProjectHooks.restore(envelope.state);
+              setCurrentProjectName(file.name);
+              setStatus(`Проект «${file.name}» загружен с компьютера`);
+              import('../canvas.js').then(m => m.draw());
+            } catch (err) {
+              alert('Ошибка загрузки: ' + err.message);
+            } finally {
+              dummyEl.remove();
+            }
+          };
+          reader.readAsText(file);
+        };
+        input.click();
+      };
+    }
 
     const files = await listProjectsFromDB();
     const listEl = modal.querySelector('#ppList');
