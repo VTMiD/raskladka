@@ -1,7 +1,7 @@
 // js/project-io.js
 import { setStatus, downloadBlob, isServerAvailable } from './utils.js';
 import { state } from './state.js';
-import { saveProjectToDB } from './storage-indexeddb.js';
+import { saveProjectToDB, saveDirHandle, getDirHandle } from './storage-indexeddb.js';
 
 const APP_ID = 'dxf-nesting';
 const SUPPORTED_VERSION = 1;
@@ -120,8 +120,59 @@ async function onSave(){
 
     const fileName = buildFileName();
 
-    // ═══ ИНТЕРНЕТ-ВЕРСИЯ (IndexedDB) ═══
+    // ═══ ИНТЕРНЕТ-ВЕРСИЯ (File System Access API) ═══
     if (!isServerAvailable()) {
+      if (window.showSaveFilePicker) {
+        try {
+          // Получаем сохранённый дескриптор папки (если есть)
+          const savedHandle = await getDirHandle();
+          
+          // Настраиваем опции для диалога сохранения
+          const options = {
+            suggestedName: fileName,
+            types: [{
+              description: 'Проект раскладки',
+              accept: { 'application/json': ['.json', '.dxfnest'] }
+            }]
+          };
+          
+          // Если есть сохранённая папка и браузер позволяет использовать её, 
+          // передаём её в startIn. Если нет — браузер откроет папку по умолчанию.
+          if (savedHandle) {
+            options.startIn = savedHandle;
+          }
+
+          // Открываем диалог сохранения
+          const handle = await window.showSaveFilePicker(options);
+          
+          // Записываем файл
+          const writable = await handle.createWritable();
+          await writable.write(json);
+          await writable.close();
+          
+          // Запоминаем папку для будущих сохранений
+          // (Берём родительскую папку из выбранного файла)
+          try {
+            const parentDir = await handle.getParent?.();
+            if (parentDir) await saveDirHandle(parentDir);
+          } catch (_) {}
+
+          setStatus(`Проект сохранён: ${handle.name}`);
+          window.__projectSaveName = null;
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') {
+            setStatus('Сохранение отменено');
+            window.__projectSaveName = null;
+            return;
+          }
+          console.warn('File System Access API error:', err);
+          // Если произошла ошибка (например, браузер не поддерживает), 
+          // падаем обратно на IndexedDB
+        }
+      }
+
+      // Фолбэк: сохраняем в IndexedDB (если File System Access API недоступен)
       setStatus('Сохранение в браузере...');
       await saveProjectToDB(fileName, json);
       setStatus(`Проект сохранён в браузере: ${fileName}`);
