@@ -1,6 +1,7 @@
 // js/project-io.js
 import { setStatus, downloadBlob, isServerAvailable } from './utils.js';
 import { state } from './state.js';
+import { saveProjectToDB } from './storage-indexeddb.js';
 
 const APP_ID = 'dxf-nesting';
 const SUPPORTED_VERSION = 1;
@@ -73,7 +74,14 @@ export function initProjectIO(){
   const fileInput = document.getElementById('projectFileInput');
 
   if (btnSave) btnSave.addEventListener('click', onSave);
-  if (btnLoad) btnLoad.addEventListener('click', () => fileInput?.click());
+  if (btnLoad) btnLoad.addEventListener('click', () => {
+    if (!isServerAvailable()) {
+      // В веб-версии открываем наш красивый пикер из IndexedDB
+      import('./dialogs/project-manager.js').then(m => m.openProjectPicker());
+    } else {
+      fileInput?.click();
+    }
+  });
   if (fileInput) fileInput.addEventListener('change', onFileChosen);
 }
 
@@ -112,13 +120,16 @@ async function onSave(){
 
     const fileName = buildFileName();
 
-    // Без локального сервера сохранить в папку нельзя — отдаём файл в Загрузки.
+    // ═══ ИНТЕРНЕТ-ВЕРСИЯ (IndexedDB) ═══
     if (!isServerAvailable()) {
-      downloadLocally(json, fileName);
-      setStatus(`Сервер не запущен — проект скачан: ${fileName}`);
+      setStatus('Сохранение в браузере...');
+      await saveProjectToDB(fileName, json);
+      setStatus(`Проект сохранён в браузере: ${fileName}`);
+      window.__projectSaveName = null;
       return;
     }
 
+    // ═══ ЛОКАЛЬНАЯ ВЕРСИЯ (Сервер) ═══
     try {
       const chk = await fetch('/api/file-exists', {
         method: 'POST',

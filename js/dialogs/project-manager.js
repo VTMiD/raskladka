@@ -3,6 +3,7 @@ import { state } from '../state.js';
 import { setStatus, isServerAvailable } from '../utils.js';
 import { makeQrSvg } from '../qr-barcode.js';
 import { buildDefaultFileName, getCurrentProjectName, buildProjectName, setCurrentProjectName } from '../project-io.js';
+import { listProjectsFromDB, getProjectFromDB, deleteProjectFromDB } from '../storage-indexeddb.js';
 
 export async function ensureProjectSaved() {
     const projName = getCurrentProjectName();
@@ -17,59 +18,41 @@ export async function ensureProjectSaved() {
     return true;
 }
 
-async function showProjectPickerDialog(expectedName, availableFiles) {
-    return new Promise(resolve => {
-        const modal = document.createElement('div');
-        modal.className = 'modal-overlay active';
-        modal.innerHTML = `
-        <div class="modal-window" style="width:560px; max-width:95vw">
-          <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-            <span>📂 Выберите проект</span>
-            <button class="close-btn" id="ppClose" style="color:#004a99">✕</button>
-          </div>
-          <div class="modal-body">
-            <div class="hint" style="margin-bottom:10px">
-              Файл «<b>${expectedName}</b>» не найден.<br>
-              Возможно, проект был сохранён под другим именем. Выберите из списка:
-            </div>
-            <div id="ppList" style="max-height:350px; overflow-y:auto; border:1px solid #ddd; border-radius:4px; background:#fff;">
-              ${availableFiles.map(f => `
-                <div class="pp-item" data-name="${f.name}" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid #f0f0f0; font-family:monospace; font-size:12px; transition:background .15s;">
-                  ${f.name}
-                </div>
-              `).join('')}
-            </div>
-            <div class="hint" style="margin-top:10px;font-size:11px;color:#888">
-              Файлы найдены в папке Проекты.
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button id="ppCancel">Отмена</button>
-          </div>
-        </div>`;
-        document.body.appendChild(modal);
-
-        const close = (result) => { modal.remove(); resolve(result); };
-
-        modal.querySelector('#ppClose').onclick = () => close(null);
-        modal.querySelector('#ppCancel').onclick = () => close(null);
-        modal.addEventListener('click', e => { if (e.target === modal) close(null); });
-
-        modal.querySelectorAll('.pp-item').forEach(item => {
-            item.onmouseover = () => item.style.background = '#eaf4ff';
-            item.onmouseout = () => item.style.background = '#fff';
-            item.onclick = () => close(item.dataset.name);
-        });
-    });
-}
-
 export async function loadProjectFromServer(fileName, resultEl) {
+    // ═══ ИНТЕРНЕТ-ВЕРСИЯ (IndexedDB) ═══
     if (!isServerAvailable()) {
-        const msg = '⚠ Открытие проектов по имени доступно только при запущенном локальном сервере.';
-        setStatus(msg);
-        if (resultEl) { resultEl.textContent = msg; resultEl.style.color = '#b00'; }
-        return;
+        resultEl.textContent = `Загрузка из браузера: ${fileName}...`;
+        resultEl.style.color = '#555';
+        try {
+            const record = await getProjectFromDB(fileName);
+            if (!record || !record.content) throw new Error('Проект не найден в браузере');
+            
+            const envelope = JSON.parse(record.content);
+            if (!envelope || !envelope.state) throw new Error('Неверный формат файла проекта');
+
+            if (envelope.state.layers && Array.isArray(envelope.state.layers)) {
+                state.layers = envelope.state.layers;
+            }
+
+            await window.ProjectHooks.restore(envelope.state);
+            setCurrentProjectName(fileName);
+
+            const msg = `✅ Проект «${fileName}» успешно загружен`;
+            setStatus(msg);
+            resultEl.textContent = msg;
+            resultEl.style.color = '#080';
+
+            import('../canvas.js').then(m => m.draw());
+            setTimeout(() => { resultEl.textContent = 'Проект открыт! Закройте окно.'; }, 1500);
+            return;
+        } catch (err) {
+            resultEl.textContent = `Ошибка: ${err.message}`;
+            resultEl.style.color = '#b00';
+            return;
+        }
     }
+
+    // ═══ ЛОКАЛЬНАЯ ВЕРСИЯ (Сервер) ═══
     resultEl.textContent = `Поиск проекта: ${fileName}...`;
     resultEl.style.color = '#555';
 
@@ -130,6 +113,52 @@ export async function loadProjectFromServer(fileName, resultEl) {
     resultEl.style.color = '#b00';
 }
 
+async function showProjectPickerDialog(expectedName, availableFiles) {
+    return new Promise(resolve => {
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay active';
+        modal.innerHTML = `
+        <div class="modal-window" style="width:560px; max-width:95vw">
+          <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
+            <span>📂 Выберите проект</span>
+            <button class="close-btn" id="ppClose" style="color:#004a99">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="hint" style="margin-bottom:10px">
+              Файл «<b>${expectedName}</b>» не найден.<br>
+              Возможно, проект был сохранён под другим именем. Выберите из списка:
+            </div>
+            <div id="ppList" style="max-height:350px; overflow-y:auto; border:1px solid #ddd; border-radius:4px; background:#fff;">
+              ${availableFiles.map(f => `
+                <div class="pp-item" data-name="${f.name}" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid #f0f0f0; font-family:monospace; font-size:12px; transition:background .15s;">
+                  ${f.name}
+                </div>
+              `).join('')}
+            </div>
+            <div class="hint" style="margin-top:10px;font-size:11px;color:#888">
+              Файлы найдены в папке Проекты.
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button id="ppCancel">Отмена</button>
+          </div>
+        </div>`;
+        document.body.appendChild(modal);
+
+        const close = (result) => { modal.remove(); resolve(result); };
+
+        modal.querySelector('#ppClose').onclick = () => close(null);
+        modal.querySelector('#ppCancel').onclick = () => close(null);
+        modal.addEventListener('click', e => { if (e.target === modal) close(null); });
+
+        modal.querySelectorAll('.pp-item').forEach(item => {
+            item.onmouseover = () => item.style.background = '#eaf4ff';
+            item.onmouseout = () => item.style.background = '#fff';
+            item.onclick = () => close(item.dataset.name);
+        });
+    });
+}
+
 export function openSaveProjectDialog(btnSave) {
     const defaultName = (typeof buildDefaultFileName === 'function')
         ? buildDefaultFileName()
@@ -142,7 +171,6 @@ export function openSaveProjectDialog(btnSave) {
     const currentNumStr = String(currentNum).padStart(2, '0');
     const currentProject = (typeof getCurrentProjectName === 'function') ? getCurrentProjectName() : '';
 
-    // Убираем расширение для отображения в поле ввода
     const defaultNameClean = defaultName.replace(/\.dxfnest\.json$/i, '').replace(/\.json$/i, '');
 
     const modal = document.createElement('div');
@@ -183,7 +211,6 @@ export function openSaveProjectDialog(btnSave) {
     const inpName = modal.querySelector('#spName');
     const inpNum = modal.querySelector('#spNum');
     
-    // Функция для добавления пробелов для удобства чтения (PR01 D11112026 Sm1...)
     const applyDisplayFormat = (str) => {
         const m = str.match(/^(PR\d+)(D\d+)(Sm\d+)(L\d+)?(T[\d.]+)?(Dt\d+)?$/i);
         if (m) {
@@ -192,7 +219,6 @@ export function openSaveProjectDialog(btnSave) {
         return str;
     };
 
-    // Устанавливаем имя с пробелами
     inpName.value = applyDisplayFormat(defaultNameClean);
     setTimeout(() => { inpName.focus(); inpName.select(); }, 0);
 
@@ -203,7 +229,6 @@ export function openSaveProjectDialog(btnSave) {
         if (typeof buildProjectName === 'function') {
             let newName = buildProjectName(n);
             newName = newName.replace(/\.dxfnest\.json$/i, '').replace(/\.json$/i, '');
-            // Добавляем пробелы для отображения
             inpName.value = applyDisplayFormat(newName);
         }
     });
@@ -217,10 +242,8 @@ export function openSaveProjectDialog(btnSave) {
         let raw = inpName.value.trim();
         if (!raw) { inpName.focus(); return; }
         
-        // ═══ УБИРАЕМ ПРОБЕЛЫ ПЕРЕД СОХРАНЕНИЕМ ═══
         raw = raw.replace(/\s+/g, '');
         
-        // При сохранении возвращаем расширение обратно, если его нет
         if (!raw.toLowerCase().endsWith('.json')) {
             raw += '.dxfnest.json';
         }
@@ -231,8 +254,214 @@ export function openSaveProjectDialog(btnSave) {
     };
 }
 
+export async function openProjectPicker() {
+  // ═══ ИНТЕРНЕТ-ВЕРСИЯ (IndexedDB) ═══
+  if (!isServerAvailable()) {
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay active';
+    modal.innerHTML = `
+      <div class="modal-window" style="width:650px; max-width:95vw;">
+        <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
+          <span>📂 Выберите проект (в браузере)</span>
+          <button class="close-btn" id="ppClose" style="color:#004a99">✕</button>
+        </div>
+        <div class="modal-body" style="padding: 0;">
+          <div style="padding: 10px 15px; background: #f9f9f9; border-bottom: 1px solid #ddd; display:flex; flex-direction:column; gap:6px;">
+            <input type="text" id="ppSearchName" placeholder="🔍 Поиск по имени..." style="width:100%; padding:8px 10px; border:1px solid #bbb; border-radius:4px; font-size:14px; box-sizing:border-box;">
+          </div>
+          <div id="ppList" style="max-height: 400px; overflow-y: auto;">
+            <div style="padding:20px; text-align:center; color:#888;">Загрузка...</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="ppCancel">Отмена</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const close = () => modal.remove();
+    modal.querySelector('#ppClose').onclick = close;
+    modal.querySelector('#ppCancel').onclick = close;
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+
+    const files = await listProjectsFromDB();
+    const listEl = modal.querySelector('#ppList');
+
+    if (!files.length) {
+      listEl.innerHTML = '<div style="padding:20px; text-align:center; color:#888;">Нет сохранённых проектов в браузере.</div>';
+      return;
+    }
+
+    const listHtml = files.map((f, idx) => {
+      let cleanName = f.name.replace(/\.dxfnest\.json$/i, '').replace(/\.json$/i, '');
+      if (!cleanName.includes(' ')) {
+        const m = cleanName.match(/^(PR\d+)(D\d+)(Sm\d+)(L\d+)?(T[\d.]+)?(Dt\d+)?$/i);
+        if (m) cleanName = [m[1], m[2], m[3], m[4], m[5], m[6]].filter(Boolean).join(' ');
+      }
+      
+      const d = new Date(f.mtime);
+      const dateStr = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+      return `
+        <div class="project-item" data-name="${f.name}" data-date="${dateStr}" style="display:flex; justify-content:space-between; align-items:center; padding:10px 15px; border-bottom:1px solid #eee; cursor:pointer; transition: background 0.15s;">
+          <div>
+            <div class="project-title" style="font-weight:bold; color:#004a99; font-family:monospace; font-size:14px;">${cleanName}</div>
+            <div class="project-details" style="font-size:11px; color:#888;">${dateStr}</div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="btn-delete-project small danger" style="background:#fdecec; color:#b00; border-color:#f0b8b8; border-radius:4px; cursor:pointer; padding:4px 8px;">🗑</button>
+            <button class="small primary" style="background:#eaf4ff; color:#004a99; border-color:#4a90d9; pointer-events:none;">Открыть</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.innerHTML = listHtml;
+
+    modal.querySelectorAll('.project-item').forEach(item => {
+      item.onmouseover = () => item.style.background = '#eaf4ff';
+      item.onmouseout = () => item.style.background = '#fff';
+      
+      const btnDel = item.querySelector('.btn-delete-project');
+      if (btnDel) {
+        btnDel.onclick = async (e) => {
+          e.stopPropagation();
+          const fileName = item.dataset.name;
+          if (!confirm(`Удалить проект "${fileName}" из браузера?`)) return;
+          await deleteProjectFromDB(fileName);
+          item.remove();
+        };
+      }
+      
+      item.onclick = async (e) => {
+        if (e.target.closest('.btn-delete-project')) return;
+        const fileName = item.dataset.name;
+        close();
+        setStatus(`Загрузка проекта: ${fileName}...`);
+        const dummyEl = document.createElement('div');
+        dummyEl.style.display = 'none';
+        document.body.appendChild(dummyEl);
+        await loadProjectFromServer(fileName, dummyEl);
+        dummyEl.remove();
+      };
+    });
+
+    const searchInput = modal.querySelector('#ppSearchName');
+    searchInput.oninput = (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      modal.querySelectorAll('.project-item').forEach(item => {
+        const title = item.querySelector('.project-title').textContent.toLowerCase();
+        item.style.display = title.includes(q) ? 'flex' : 'none';
+      });
+    };
+    return;
+  }
+
+  // ═══ ЛОКАЛЬНАЯ ВЕРСИЯ (Сервер) ═══
+  const loadingModal = document.createElement('div');
+  loadingModal.className = 'modal-overlay active';
+  loadingModal.innerHTML = `
+    <div class="modal-window" style="width:500px; text-align:center; padding: 20px;">
+      <div class="spinner" style="margin: 0 auto 10px;"></div>
+      <div>Загрузка списка проектов...</div>
+    </div>`;
+  document.body.appendChild(loadingModal);
+
+  try {
+    const res = await fetch('/api/list-projects');
+    const data = await res.json();
+    loadingModal.remove();
+
+    if (!data.ok || !data.files || !data.files.length) {
+      alert('В папке «Проекты» пока нет сохранённых файлов.');
+      return;
+    }
+
+    const files = data.files;
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay active';
+    
+    const listHtml = files.map((f, idx) => {
+      let cleanName = f.name.replace(/\.dxfnest\.json$/i, '').replace(/\.json$/i, '');
+      if (!cleanName.includes(' ')) {
+        const m = cleanName.match(/^(PR\d+)(D\d+)(Sm\d+)(L\d+)?(T[\d.]+)?(Dt\d+)?$/i);
+        if (m) cleanName = [m[1], m[2], m[3], m[4], m[5], m[6]].filter(Boolean).join(' ');
+      }
+      
+      const d = new Date(f.mtime);
+      const dateStr = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+      return `
+        <div class="project-item" data-name="${f.name}" data-date="${dateStr}" style="display:flex; justify-content:space-between; align-items:center; padding:10px 15px; border-bottom:1px solid #eee; cursor:pointer; transition: background 0.15s;">
+          <div>
+            <div class="project-title" style="font-weight:bold; color:#004a99; font-family:monospace; font-size:14px;">${cleanName}</div>
+            <div class="project-details" style="font-size:11px; color:#888;">${dateStr}</div>
+          </div>
+          <button class="small primary" style="background:#eaf4ff; color:#004a99; border-color:#4a90d9; pointer-events:none;">Открыть</button>
+        </div>
+      `;
+    }).join('');
+
+    modal.innerHTML = `
+      <div class="modal-window" style="width:650px; max-width:95vw;">
+        <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
+          <span>📂 Выберите проект (на диске)</span>
+          <button class="close-btn" id="ppClose" style="color:#004a99">✕</button>
+        </div>
+        <div class="modal-body" style="padding: 0;">
+          <div style="padding: 10px 15px; background: #f9f9f9; border-bottom: 1px solid #ddd; display:flex; flex-direction:column; gap:6px;">
+            <input type="text" id="ppSearchName" placeholder="🔍 Поиск по имени..." style="width:100%; padding:8px 10px; border:1px solid #bbb; border-radius:4px; font-size:14px; box-sizing:border-box;">
+          </div>
+          <div id="ppList" style="max-height: 400px; overflow-y: auto;">
+            ${listHtml}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="ppCancel">Отмена</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const close = () => modal.remove();
+    modal.querySelector('#ppClose').onclick = close;
+    modal.querySelector('#ppCancel').onclick = close;
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+
+    modal.querySelectorAll('.project-item').forEach(item => {
+      item.onmouseover = () => item.style.background = '#eaf4ff';
+      item.onmouseout = () => item.style.background = '#fff';
+      
+      item.onclick = async () => {
+        const fileName = item.dataset.name;
+        close();
+        setStatus(`Загрузка проекта: ${fileName}...`);
+        const dummyEl = document.createElement('div');
+        dummyEl.style.display = 'none';
+        document.body.appendChild(dummyEl);
+        await loadProjectFromServer(fileName, dummyEl);
+        dummyEl.remove();
+      };
+    });
+
+    const searchInput = modal.querySelector('#ppSearchName');
+    searchInput.oninput = (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      modal.querySelectorAll('.project-item').forEach(item => {
+        const title = item.querySelector('.project-title').textContent.toLowerCase();
+        item.style.display = title.includes(q) ? 'flex' : 'none';
+      });
+    };
+
+  } catch (err) {
+    if (loadingModal.parentNode) loadingModal.remove();
+    alert('Ошибка загрузки списка проектов: ' + err.message);
+  }
+}
+
 // ═══════════════════════════════════════════════════════════════
-// ГЕНЕРАЦИЯ И ПОКАЗ QR-КОДА
+// ГЕНЕРАЦИЯ И ПОКАЗ QR-КОДА (ВОССТАНОВЛЕНО)
 // ═══════════════════════════════════════════════════════════════
 export function generateProjectQr(projectName) {
     const qrSvg = makeQrSvg(`PROJECT:${projectName}`, { cellSize: 10, margin: 4 });
@@ -318,7 +547,6 @@ export function openQrProjectDialog() {
     document.body.appendChild(modal);
 
     const inp = modal.querySelector('#qpName');
-    // Убираем расширение для отображения
     inp.value = defaultName.replace(/\.dxfnest\.json$/i, '').replace(/\.json$/i, '');
     setTimeout(() => { inp.focus(); inp.select(); }, 0);
 
@@ -331,164 +559,8 @@ export function openQrProjectDialog() {
         let raw = inp.value.trim();
         if (!raw) { inp.focus(); return; }
         const low = raw.toLowerCase();
-        // При генерации QR возвращаем расширение, если его нет
         if (!low.endsWith('.dxfnest.json') && !low.endsWith('.json')) raw += '.dxfnest.json';
         close();
         generateProjectQr(raw);
     };
-}
-
-/**
- * Красивое окно выбора проекта из папки с поиском по имени и деталям.
- */
-export async function openProjectPicker() {
-  if (!isServerAvailable()) {
-    alert('Для просмотра списка проектов нужен запущенный локальный сервер.');
-    return;
-  }
-
-  // Показываем индикатор загрузки
-  const loadingModal = document.createElement('div');
-  loadingModal.className = 'modal-overlay active';
-  loadingModal.innerHTML = `
-    <div class="modal-window" style="width:500px; text-align:center; padding: 20px;">
-      <div class="spinner" style="margin: 0 auto 10px;"></div>
-      <div>Загрузка списка проектов...</div>
-    </div>`;
-  document.body.appendChild(loadingModal);
-
-  try {
-    const res = await fetch('/api/list-projects');
-    const data = await res.json();
-    
-    loadingModal.remove();
-
-    if (!data.ok || !data.files || !data.files.length) {
-      alert('В папке «Проекты» пока нет сохранённых файлов.');
-      return;
-    }
-
-    const files = data.files;
-
-    const modal = document.createElement('div');
-    modal.className = 'modal-overlay active';
-    
-    // Генерируем HTML для списка
-    const listHtml = files.map((f, idx) => {
-      // Форматируем имя для отображения (с пробелами)
-      let cleanName = f.name.replace(/\.dxfnest\.json$/i, '').replace(/\.json$/i, '');
-      if (!cleanName.includes(' ')) {
-        const m = cleanName.match(/^(PR\d+)(D\d+)(Sm\d+)(L\d+)?(T[\d.]+)?(Dt\d+)?$/i);
-        if (m) cleanName = [m[1], m[2], m[3], m[4], m[5], m[6]].filter(Boolean).join(' ');
-      }
-      
-      // Форматируем дату
-      const d = new Date(f.mtime);
-      const dateStr = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-
-      return `
-        <div class="project-item" data-name="${f.name}" data-date="${dateStr}" data-parts="" style="display:flex; justify-content:space-between; align-items:center; padding:10px 15px; border-bottom:1px solid #eee; cursor:pointer; transition: background 0.15s;">
-          <div>
-            <div class="project-title" style="font-weight:bold; color:#004a99; font-family:monospace; font-size:14px;">${cleanName}</div>
-            <div class="project-details" style="font-size:11px; color:#888;">${dateStr}</div>
-          </div>
-          <button class="small primary" style="background:#eaf4ff; color:#004a99; border-color:#4a90d9; pointer-events:none;">Открыть</button>
-        </div>
-      `;
-    }).join('');
-
-    modal.innerHTML = `
-      <div class="modal-window" style="width:650px; max-width:95vw;">
-        <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-          <span>📂 Выберите проект для открытия</span>
-          <button class="close-btn" id="ppClose" style="color:#004a99">✕</button>
-        </div>
-        <div class="modal-body" style="padding: 0;">
-          <div style="padding: 10px 15px; background: #f9f9f9; border-bottom: 1px solid #ddd; display:flex; flex-direction:column; gap:6px;">
-            <div style="display:flex; gap:8px;">
-              <input type="text" id="ppSearchName" placeholder="🔍 Поиск по имени или дате..." style="flex:1; padding:8px 10px; border:1px solid #bbb; border-radius:4px; font-size:14px; box-sizing:border-box;">
-              <input type="text" id="ppSearchPart" placeholder="🔍 Поиск по детали (номер)..." style="flex:1; padding:8px 10px; border:1px solid #bbb; border-radius:4px; font-size:14px; box-sizing:border-box;">
-            </div>
-            <div style="font-size:11px; color:#888; text-align:right;">Шаблонный поиск: «24» найдёт 240, 241, 243...</div>
-          </div>
-          <div id="ppList" style="max-height: 400px; overflow-y: auto;">
-            ${listHtml}
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button id="ppCancel">Отмена</button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(modal);
-
-    const close = () => modal.remove();
-    modal.querySelector('#ppClose').onclick = close;
-    modal.querySelector('#ppCancel').onclick = close;
-    modal.addEventListener('click', e => { if (e.target === modal) close(); });
-
-    // ═══ АСИНХРОННАЯ ЗАГРУЗКА ДЕТАЛЕЙ ДЛЯ ПОИСКА ═══
-    // Запускаем в фоне, чтобы не блокировать интерфейс
-    (async () => {
-      for (const item of modal.querySelectorAll('.project-item')) {
-        const fileName = item.dataset.name;
-        try {
-          const res = await fetch('/api/find-project?name=' + encodeURIComponent(fileName));
-          if (res.ok) {
-            const data = await res.json();
-            const envelope = JSON.parse(data.content);
-            const jobs = envelope.state?.jobs || [];
-            const parts = jobs[0]?.parts || [];
-            // Сохраняем список деталей в data-атрибут для быстрого поиска
-            const partNames = parts.map(p => p.name.toLowerCase()).join(' ');
-            item.dataset.parts = partNames;
-          }
-        } catch (_) {}
-      }
-    })();
-
-    // Обработка клика по проекту
-    modal.querySelectorAll('.project-item').forEach(item => {
-      item.onmouseover = () => item.style.background = '#eaf4ff';
-      item.onmouseout = () => item.style.background = '#fff';
-      
-      item.onclick = async () => {
-        const fileName = item.dataset.name;
-        close();
-        setStatus(`Загрузка проекта: ${fileName}...`);
-        const dummyEl = document.createElement('div');
-        dummyEl.style.display = 'none';
-        document.body.appendChild(dummyEl);
-        await loadProjectFromServer(fileName, dummyEl);
-        dummyEl.remove();
-      };
-    });
-
-    // ═══ ЛОГИКА ФИЛЬТРАЦИИ ═══
-    const searchNameInput = modal.querySelector('#ppSearchName');
-    const searchPartInput = modal.querySelector('#ppSearchPart');
-
-    const applyFilters = () => {
-      const qName = searchNameInput.value.toLowerCase().trim();
-      const qPart = searchPartInput.value.toLowerCase().trim();
-      
-      modal.querySelectorAll('.project-item').forEach(item => {
-        const title = item.querySelector('.project-title').textContent.toLowerCase();
-        const date = item.dataset.date.toLowerCase();
-        const parts = (item.dataset.parts || '').toLowerCase();
-
-        const matchName = !qName || title.includes(qName) || date.includes(qName);
-        const matchPart = !qPart || parts.includes(qPart);
-
-        item.style.display = (matchName && matchPart) ? 'flex' : 'none';
-      });
-    };
-
-    searchNameInput.oninput = applyFilters;
-    searchPartInput.oninput = applyFilters;
-
-  } catch (err) {
-    if (loadingModal.parentNode) loadingModal.remove();
-    alert('Ошибка загрузки списка проектов: ' + err.message);
-  }
 }
