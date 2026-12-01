@@ -119,6 +119,21 @@ async function onSave(){
     }
 
     const fileName = buildFileName();
+        // ═══ ПРОВЕРКА ПОДДЕРЖКИ FILE SYSTEM ACCESS API ═══
+    if (!isServerAvailable() && !window.showSaveFilePicker) {
+      const warned = localStorage.getItem('raskladka.fsaWarned');
+      if (!warned) {
+        alert(
+          '⚠️ Внимание!\n\n' +
+          'Ваш браузер не поддерживает сохранение файлов напрямую в выбранную папку на диске.\n\n' +
+          'Проект будет сохранён в «облако» браузера (IndexedDB).\n\n' +
+          'Вы сможете открыть его через кнопку «Открыть проект» в этом же браузере.\n\n' +
+          'Для сохранения на диск используйте кнопку «Скачать» (если она есть) или локальную версию программы.\n\n' +
+          'Рекомендуем использовать Chrome, Edge или Яндекс.Браузер.'
+        );
+        localStorage.setItem('raskladka.fsaWarned', 'true');
+      }
+    }
 
     // ═══ ИНТЕРНЕТ-ВЕРСИЯ (File System Access API) ═══
     if (!isServerAvailable()) {
