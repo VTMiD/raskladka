@@ -1,25 +1,20 @@
 // js/dialogs/menus.js
 import { state } from '../state.js';
-import { askFileNameWithPath, makeDestinationHint, setStatus } from '../utils.js';
+import { askFileNameWithPath, makeDestinationHint, setStatus, isServerAvailable } from '../utils.js';
 import { createDropdownMenu } from '../ui.js';
 import { buildReportHtml, buildLayoutHtml, doPrint } from '../report/report.js';
 import { buildLabelsHtml, buildSheetLabelsHtml, buildRemnantLabelsHtml } from '../report/labels.js';
 import { buildSpecificationHtml } from '../report/spec.js';
 import { getCurrentProjectName, buildDefaultFileName } from '../project-io.js';
 
-import { ensureProjectSaved, openSaveProjectDialog, loadProjectFromServer, openQrProjectDialog } from './project-manager.js';
+import { ensureProjectSaved, openSaveProjectDialog, loadProjectFromServer, openQrProjectDialog, openProjectPicker } from './project-manager.js';
 import { saveReportToFolder } from './pdf-maker.js';
 import { openQrScanner } from './qr-scanner.js';
 import { openImportListModal } from './import-list.js';
 
-/**
- * Расставляет пробелы в имени проекта для удобного отображения
- */
 function formatProjectNameReadable(name) {
   if (!name) return '';
   let clean = String(name).replace(/\.dxfnest\.json$/i, '').replace(/\.json$/i, '');
-  
-  // Если пробелов нет, пытаемся разбить по маске
   if (!clean.includes(' ')) {
     const m = clean.match(/^(PR\d+)(D\d+)(Sm\d+)(L\d+)?(T[\d.]+)?(Dt\d+)?$/i);
     if (m) {
@@ -228,22 +223,24 @@ async function setupProject() {
     btnSave.parentNode.insertBefore(newBtn, btnSave);
 
     let recentItems = [];
-    try {
-        const res = await fetch('/api/list-projects');
-        const data = await res.json();
-        if (data.ok && data.files) {
-            for (const f of data.files.slice(0, 5)) {
-                const prettyName = formatProjectNameReadable(f.name);
-                recentItems.push({ 
-                  action: `load-${f.name}`, 
-                  icon: '🕒', 
-                  title: prettyName,
-                  desc: '' // Пустая строка, чтобы избежать "undefined"
-                });
+    if (isServerAvailable()) {
+        try {
+            const res = await fetch('/api/list-projects');
+            const data = await res.json();
+            if (data.ok && data.files) {
+                for (const f of data.files.slice(0, 5)) {
+                    const prettyName = formatProjectNameReadable(f.name);
+                    recentItems.push({ 
+                      action: `load-${f.name}`, 
+                      icon: '🕒', 
+                      title: prettyName,
+                      desc: '' 
+                    });
+                }
             }
+        } catch (e) {
+            console.warn('[menus] Не удалось загрузить список проектов:', e);
         }
-    } catch (e) {
-        console.warn('[menus] Не удалось загрузить список проектов:', e);
     }
 
     const items = [
@@ -253,7 +250,6 @@ async function setupProject() {
     
     if (recentItems.length) { 
         items.push({ type: 'sep' }); 
-        // Заголовок для блока недавних
         items.push({ action: 'noop', icon: '📌', title: 'Недавние проекты', desc: '', disabled: true });
         items.push(...recentItems); 
     }
@@ -266,10 +262,11 @@ async function setupProject() {
         onAction: (action) => {
             if (action === 'save') openSaveProjectDialog(btnSave);
             else if (action === 'load') {
-                import('./project-manager.js').then(m => {
-                    if (m.openProjectPicker) m.openProjectPicker();
-                    else btnLoad.click(); // fallback
-                });
+                if (!isServerAvailable()) {
+                    import('./project-manager.js').then(m => m.openProjectPicker());
+                } else {
+                    btnLoad.click();
+                }
             }
             else if (action === 'qr-project') openQrProjectDialog();
             else if (action.startsWith('load-')) {
