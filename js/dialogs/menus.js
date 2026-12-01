@@ -262,11 +262,7 @@ async function setupProject() {
         onAction: (action) => {
             if (action === 'save') openSaveProjectDialog(btnSave);
             else if (action === 'load') {
-                if (!isServerAvailable()) {
-                    import('./project-manager.js').then(m => m.openProjectPicker());
-                } else {
-                    btnLoad.click();
-                }
+                import('./project-manager.js').then(m => m.openProjectPicker());
             }
             else if (action === 'qr-project') openQrProjectDialog();
             else if (action.startsWith('load-')) {
