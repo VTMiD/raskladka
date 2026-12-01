@@ -1,7 +1,5 @@
 // GsCAM/shipment.js
-import {
-  setStatus, todayIso, sanitizeFileName, downloadBlob, saveFileToServer,
-} from '../js/utils.js';
+import { setStatus, todayIso, sanitizeFileName, downloadBlob, saveFileToServer, isServerAvailable } from '../js/utils.js';
 import { state } from '../js/state.js';
 import { readParams } from '../js/params.js';
 import { sheetToGcode } from './sheet-to-gcode.js';
@@ -20,6 +18,8 @@ import {
   saveLastState, loadLastState,
   saveLastSelectedProfile, getLastSelectedProfile
 } from '../js/dialogs/shipment-settings.js';
+import { saveDirHandle, getDirHandle } from '../js/storage-indexeddb.js';
+
 
 const PATHS_KEY = 'raskladka.paths.v1';
 
@@ -714,9 +714,70 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
 }
 
 async function saveShipmentFile(file) {
-  const res = await saveFileToServer('shop', '', file.name, file.content, !!file.isBase64);
-  if (res.ok) return { ok: true, downloaded: false };
+  // ═══ ЛОКАЛЬНАЯ ВЕРСИЯ (Сервер) ═══
+  if (isServerAvailable()) {
+    const res = await saveFileToServer('shop', '', file.name, file.content, !!file.isBase64);
+    if (res.ok) return { ok: true, downloaded: false };
 
+    // Фолбэк, если сервер не сохранил
+    let blob;
+    if (file.isBase64) {
+      const binary = atob(file.content);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      blob = new Blob([bytes], { type: file.mime || 'application/octet-stream' });
+    } else {
+      blob = new Blob([file.content], { type: file.mime || 'text/plain;charset=utf-8' });
+    }
+    downloadBlob(blob, file.name);
+    return { ok: true, downloaded: true };
+  }
+
+  // ═══ ИНТЕРНЕТ-ВЕРСИЯ (File System Access API) ═══
+  if (window.showDirectoryPicker) {
+    try {
+      let dirHandle = await getDirHandle();
+      
+      // Если папка ещё не выбрана или разрешение истекло — просим выбрать
+      if (!dirHandle) {
+        dirHandle = await window.showDirectoryPicker({
+          mode: 'readwrite',
+          startIn: 'documents'
+        });
+        await saveDirHandle(dirHandle);
+      }
+
+      // Проверяем, что можем писать в папку
+      const permission = await dirHandle.requestPermission({ mode: 'readwrite' });
+      if (permission !== 'granted') {
+        throw new Error('Нет разрешения на запись в выбранную папку');
+      }
+
+      // Создаём файл в выбранной папке
+      const fileHandle = await dirHandle.getFileHandle(file.name, { create: true });
+      const writable = await fileHandle.createWritable();
+
+      if (file.isBase64) {
+        const binary = atob(file.content);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        await writable.write(bytes);
+      } else {
+        await writable.write(file.content);
+      }
+
+      await writable.close();
+      return { ok: true, downloaded: false, path: file.name };
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        return { ok: false, cancelled: true };
+      }
+      console.warn('File System Access API error:', err);
+      // Фолбэк на скачивание
+    }
+  }
+
+  // Фолбэк: скачиваем в «Загрузки» (если API не поддерживается)
   let blob;
   if (file.isBase64) {
     const binary = atob(file.content);
