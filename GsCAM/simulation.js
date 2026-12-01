@@ -209,6 +209,15 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
           <div class="gscam-sim-hud-section">⚡ Подача</div>
           <div class="gscam-sim-hud-speed" data-hud="speed">F0</div>
           <div class="gscam-sim-hud-state" data-hud="state">—</div>
+          
+          <!-- ═══ НОВЫЙ БЛОК СТАТИСТИКИ ═══ -->
+          <div class="gscam-sim-hud-divider"></div>
+          <div class="gscam-sim-hud-section">📊 Отчёт по резке</div>
+          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">Длина:</span><span class="gscam-sim-hud-val" id="statLengthSim">—</span></div>
+          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">Врезки:</span><span class="gscam-sim-hud-val" id="statPiercesSim">—</span></div>
+          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">Медл:</span><span class="gscam-sim-hud-val" id="statSlowSim" style="color:#ffd24a">—</span></div>
+          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">Единый:</span><span class="gscam-sim-hud-val" id="statCommonSim" style="color:#00ccff">—</span></div>
+          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">Время:</span><span class="gscam-sim-hud-val" id="statTimeSim">—</span></div>
         </div>
       </div>
       <div class="gscam-sim-controls">
