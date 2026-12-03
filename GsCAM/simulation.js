@@ -173,6 +173,55 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
   let totalLen = 0;
   for (const s of segs) totalLen += s.len;
 
+  // ═══ ПОДСЧЁТ СТАТИСТИКИ ═══
+  let totalCutLength = 0;
+  let pierceCount = 0;
+  let slowPierceCount = 0;
+  let lastCid = 0;
+  
+  const segMap = new Map();
+  const isCommon = new Array(segs.length).fill(false);
+  const TOL = 0.5;
+  
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    if (s.type === 'rapid') continue;
+    const p1 = `${Math.round(s.a[0]/TOL)},${Math.round(s.a[1]/TOL)}`;
+    const p2 = `${Math.round(s.b[0]/TOL)},${Math.round(s.b[1]/TOL)}`;
+    const key = [p1, p2].sort().join('|');
+    if (segMap.has(key)) {
+      isCommon[i] = true;
+      isCommon[segMap.get(key)] = true;
+    } else {
+      segMap.set(key, i);
+    }
+  }
+  
+   let commonLineCount = 0;
+  let commonLineLength = 0;
+  const slowContours = new Set(); // <--- Множество контуров с медленным врезом
+  
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    if (s.type === 'cut') totalCutLength += s.len;
+    if (s.contourId > 0 && s.contourId !== lastCid) {
+      pierceCount++;
+      lastCid = s.contourId;
+    }
+    if (s.leadIn && s.feed < maxFeed * 0.9 && s.contourId > 0) {
+      slowContours.add(s.contourId); // <--- Добавляем контур в множество
+    }
+    if (isCommon[i]) {
+      commonLineCount++;
+      commonLineLength += s.len;
+    }
+  }
+  
+  slowPierceCount = slowContours.size; // <--- Итоговое количество медленных контуров
+  
+  const cutLengthM = (totalCutLength / 1000).toFixed(2);
+  const timeMin = (totalCutLength / maxFeed).toFixed(1);
+
   const savedSpeed = loadSimSpeed();
   const soundEngine = new PlasmaSound();
 
@@ -240,6 +289,23 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
       </div>
     </div>`;
   document.body.appendChild(overlay);
+
+  // ═══ ВЫВОД СТАТИСТИКИ ═══
+  setTimeout(() => {
+    const elLen = document.getElementById('statLengthSim');
+    const elPierce = document.getElementById('statPiercesSim');
+    const elSlow = document.getElementById('statSlowSim');
+    const elCommon = document.getElementById('statCommonSim');
+    const elTime = document.getElementById('statTimeSim');
+    
+    const commonLineM = (commonLineLength / 1000).toFixed(2); // <--- ПЕРЕВОДИМ В МЕТРЫ
+    
+    if (elLen) elLen.textContent = cutLengthM + ' м';
+    if (elPierce) elPierce.textContent = pierceCount + ' шт';
+    if (elSlow) elSlow.textContent = slowPierceCount + ' шт';
+    if (elCommon) elCommon.textContent = commonLineM + ' м'; // <--- ВЫВОДИМ В МЕТРАХ
+    if (elTime) elTime.textContent = timeMin + ' мин';
+  }, 50);
 
   const canvas = overlay.querySelector('.gscam-sim-canvas');
   const ctx = canvas.getContext('2d');
@@ -544,7 +610,6 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
       const segStart = curLen;
       const segEnd = curLen + s.len;
       
-      // Если интервал (p1, p2] пересекается с [segStart, segEnd)
       if (segStart < p2 && segEnd > p1) {
         if (s.leadIn && s.feed < maxFeed * 0.9) {
           state.slowPierceUntil = performance.now() + 2000;
@@ -583,7 +648,6 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
     const mmPerSec = MM_PER_SEC * state.speed;
     state.progress = Math.min(totalLen, state.progress + mmPerSec * speedFactor * dt);
     
-    // ═══ ПРОВЕРКА: не проскочили ли мы медленный врез? ═══
     if (state.progress > oldProgress) {
       checkSlowPierceBetween(oldProgress, state.progress);
     }
@@ -730,6 +794,8 @@ function injectStyles() {
       z-index: 10;
       pointer-events: none;
       user-select: none;
+      max-height: calc(90vh - 200px);
+      overflow-y: auto;
     }
     .gscam-sim-hud-section {
       font-size: 10px;
