@@ -1,4 +1,4 @@
-import { canvas, worldToSheet, screenToWorld, DEFAULT_HINT } from './canvas-core.js';
+import { canvas, worldToSheet, DEFAULT_HINT } from './canvas-core.js';
 import { draw } from './canvas/render.js';
 import { state } from './state.js';
 import { readParams } from './params.js';
@@ -8,69 +8,184 @@ import { polygonArea } from './geometry.js';
 
 const REMNANT_MIN_SIDE = 20;
 const SAME_REMNANT_TOL = 1;
-const DEFAULT_GRID_STEP = 10;
 
-function segsIntersect(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2) {
-  const d1 = (bx2 - bx1) * (ay1 - by1) - (by2 - by1) * (ax1 - bx1);
-  const d2 = (bx2 - bx1) * (ay2 - by1) - (by2 - by1) * (ax2 - bx1);
-  const d3 = (ax2 - ax1) * (by1 - ay1) - (ay2 - ay1) * (bx1 - ax1);
-  const d4 = (ax2 - ax1) * (by2 - ay1) - (ay2 - ay1) * (bx2 - ax1);
-  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
-      ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
-  const onSeg = (ax, ay, bx, by, px, py) =>
-    Math.min(ax, bx) <= px && px <= Math.max(ax, bx) &&
-    Math.min(ay, by) <= py && py <= Math.max(ay, by);
-  if (d1 === 0 && onSeg(bx1, by1, bx2, by2, ax1, ay1)) return true;
-  if (d2 === 0 && onSeg(bx1, by1, bx2, by2, ax2, ay2)) return true;
-  if (d3 === 0 && onSeg(ax1, ay1, ax2, ay2, bx1, by1)) return true;
-  if (d4 === 0 && onSeg(ax1, ay1, ax2, ay2, bx2, by2)) return true;
-  return false;
+// ═══════════════════════════════════════════════════════════════
+// 1. Авто-продление линий до краев листа
+// ═══════════════════════════════════════════════════════════════
+function extendCutsToBounds(cuts, W, H) {
+  if (!cuts || !cuts.length) return [];
+  
+  const pts = [];
+  for (const c of cuts) {
+    pts.push({x: c.x1, y: c.y1});
+    pts.push({x: c.x2, y: c.y2});
+  }
+  
+  function isConnected(p) {
+    let cnt = 0;
+    for (const q of pts) {
+      if (Math.hypot(p.x - q.x, p.y - q.y) < 5.0) cnt++;
+    }
+    return cnt > 1;
+  }
+  
+  return cuts.map(c => {
+    let p1 = {x: c.x1, y: c.y1};
+    let p2 = {x: c.x2, y: c.y2};
+    
+    if (!isConnected(p1)) {
+      const dx = p1.x - p2.x;
+      const dy = p1.y - p2.y;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        p1.x = dx > 0 ? W : 0; 
+      } else {
+        p1.y = dy > 0 ? H : 0; 
+      }
+    }
+    
+    if (!isConnected(p2)) {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        p2.x = dx > 0 ? W : 0;
+      } else {
+        p2.y = dy > 0 ? H : 0;
+      }
+    }
+    
+    return {x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y};
+  });
 }
 
-function markSegmentInGrid(occ, nx, ny, edge, step, c) {
-  const dx = c.x2 - c.x1;
-  const dy = c.y2 - c.y1;
-  const len = Math.hypot(dx, dy);
-  if (len < 1e-6) return;
+// ═══════════════════════════════════════════════════════════════
+// 2. Рисование линии в сетке (с защитой углов)
+// ═══════════════════════════════════════════════════════════════
+function markSegmentInGrid(occ, nx, ny, c) {
+  let x0 = Math.round(c.x1);
+  let y0 = Math.round(c.y1);
+  let x1 = Math.round(c.x2);
+  let y1 = Math.round(c.y2);
 
-  const steps = Math.max(1, Math.ceil(len / 0.5));
-  const nxDir = -dy / len;
-  const nyDir = dx / len;
-  const thickness = 0.1;
+  let dx = Math.abs(x1 - x0);
+  let dy = Math.abs(y1 - y0);
+  let sx = (x0 < x1) ? 1 : -1;
+  let sy = (y0 < y1) ? 1 : -1;
+  let err = dx - dy;
 
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const px = c.x1 + dx * t;
-    const py = c.y1 + dy * t;
+  while (true) {
+    if (x0 >= 0 && x0 < nx && y0 >= 0 && y0 < ny) {
+      occ[y0 * nx + x0] = 1;
+      occ[y0 * nx + Math.min(nx - 1, Math.max(0, x0 + 1))] = 1;
+      occ[Math.min(ny - 1, Math.max(0, y0 + 1)) * nx + x0] = 1;
+    }
+    if (x0 === x1 && y0 === y1) break;
+    let e2 = 2 * err;
+    if (e2 > -dy) { err -= dy; x0 += sx; }
+    if (e2 < dx) { err += dx; y0 += sy; }
+  }
+}
 
-    for (let d = -thickness; d <= thickness; d += thickness / 2) {
-      const qx = px + nxDir * d;
-      const qy = py + nyDir * d;
-      const ci = Math.floor((qx - edge) / step);
-      const cj = Math.floor((qy - edge) / step);
-      if (ci >= 0 && ci < nx && cj >= 0 && cj < ny) {
-        occ[cj * nx + ci] = 1;
-      }
+// ═══════════════════════════════════════════════════════════════
+// 3. Сглаживание контура
+// ═══════════════════════════════════════════════════════════════
+function perpDistSq(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const d2 = dx * dx + dy * dy;
+  if (d2 === 0) return (p[0] - a[0]) ** 2 + (p[1] - a[1]) ** 2;
+  let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / d2;
+  t = Math.max(0, Math.min(1, t));
+  const projX = a[0] + t * dx;
+  const projY = a[1] + t * dy;
+  return (p[0] - projX) ** 2 + (p[1] - projY) ** 2;
+}
+
+function douglasPeucker(pts, epsilon) {
+  if (pts.length < 3) return pts;
+  let dmax = 0;
+  let index = 0;
+  const end = pts.length - 1;
+  for (let i = 1; i < end; i++) {
+    const d = perpDistSq(pts[i], pts[0], pts[end]);
+    if (d > dmax) { index = i; dmax = d; }
+  }
+  if (dmax > epsilon * epsilon) {
+    const rec1 = douglasPeucker(pts.slice(0, index + 1), epsilon);
+    const rec2 = douglasPeucker(pts.slice(index), epsilon);
+    return rec1.slice(0, -1).concat(rec2);
+  } else {
+    return [pts[0], pts[end]];
+  }
+}
+
+function traceContours(region, nx, ny) {
+  const edges = [];
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      if (!region[j * nx + i]) continue;
+      if (j === 0 || !region[(j - 1) * nx + i]) edges.push({ x1: i, y1: j, x2: i + 1, y2: j });
+      if (j === ny - 1 || !region[(j + 1) * nx + i]) edges.push({ x1: i + 1, y1: j + 1, x2: i, y2: j + 1 });
+      if (i === 0 || !region[j * nx + i - 1]) edges.push({ x1: i, y1: j + 1, x2: i, y2: j });
+      if (i === nx - 1 || !region[j * nx + i + 1]) edges.push({ x1: i + 1, y1: j, x2: i + 1, y2: j + 1 });
     }
   }
 
-  const endpoints = [
-    { x: c.x1, y: c.y1 },
-    { x: c.x2, y: c.y2 }
-  ];
-  for (const pt of endpoints) {
-    const ci = Math.floor((pt.x - edge) / step);
-    const cj = Math.floor((pt.y - edge) / step);
-    for (let di = -1; di <= 1; di++) {
-      for (let dj = -1; dj <= 1; dj++) {
-        const ni = ci + di;
-        const nj = cj + dj;
-        if (ni >= 0 && ni < nx && nj >= 0 && nj < ny) {
-          occ[nj * nx + ni] = 1;
-        }
-      }
-    }
+  if (edges.length === 0) return [];
+
+  const adj = new Map();
+  for (const e of edges) {
+    const k1 = `${e.x1},${e.y1}`;
+    const k2 = `${e.x2},${e.y2}`;
+    if (!adj.has(k1)) adj.set(k1, []);
+    if (!adj.has(k2)) adj.set(k2, []);
+    adj.get(k1).push(k2);
+    adj.get(k2).push(k1);
   }
+
+  const contours = [];
+  const used = new Set();
+
+  for (const e of edges) {
+    const k1 = `${e.x1},${e.y1}`;
+    const k2 = `${e.x2},${e.y2}`;
+    if (used.has(k1 + '-' + k2) || used.has(k2 + '-' + k1)) continue;
+
+    const contour = [[e.x1, e.y1], [e.x2, e.y2]];
+    used.add(k1 + '-' + k2);
+    used.add(k2 + '-' + k1);
+
+    let cur = k2;
+    let prev = k1;
+
+    while (true) {
+      const neighbors = adj.get(cur) || [];
+      let next = null;
+      for (const n of neighbors) {
+        if (n === prev) continue;
+        if (used.has(cur + '-' + n) || used.has(n + '-' + cur)) continue;
+        next = n;
+        break;
+      }
+      if (!next) break;
+      used.add(cur + '-' + next);
+      used.add(next + '-' + cur);
+      const [px, py] = next.split(',').map(Number);
+      contour.push([px, py]);
+      prev = cur;
+      cur = next;
+      if (cur === k1) break;
+    }
+    contours.push(contour);
+  }
+  return contours;
+}
+
+function polyBBox(poly){
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of poly){
+    if (x < x0) x0 = x; if (x > x1) x1 = x;
+    if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  return [x0, y0, x1, y1];
 }
 
 function findExistingRemnantAt(sheet, wx, wy) {
@@ -100,131 +215,15 @@ function isAlreadyMarked(sheet, rect, tol) {
   return false;
 }
 
-function dirOf(x1, y1, x2, y2){
-  if (x2 > x1 && y2 === y1) return 0;
-  if (x2 === x1 && y2 < y1) return 1;
-  if (x2 < x1 && y2 === y1) return 2;
-  if (x2 === x1 && y2 > y1) return 3;
-  return -1;
-}
-
-function traceContours(region, nx, ny){
-  const edges = [];
-
-  for (let i = 0; i < nx; i++){
-    for (let j = 0; j <= ny; j++){
-      const above = (j < ny) ? region[j * nx + i] : 0;
-      const below = (j > 0) ? region[(j - 1) * nx + i] : 0;
-      if (above !== below){
-        edges.push({ x1: i, y1: j, x2: i + 1, y2: j });
-      }
-    }
-  }
-  for (let i = 0; i <= nx; i++){
-    for (let j = 0; j < ny; j++){
-      const right = (i < nx) ? region[j * nx + i] : 0;
-      const left = (i > 0) ? region[j * nx + (i - 1)] : 0;
-      if (right !== left){
-        edges.push({ x1: i, y1: j, x2: i, y2: j + 1 });
-      }
-    }
-  }
-
-  const nodeEdges = new Map();
-  const nk = (i, j) => `${i},${j}`;
-  edges.forEach((e, idx) => {
-    const k1 = nk(e.x1, e.y1);
-    const k2 = nk(e.x2, e.y2);
-    if (!nodeEdges.has(k1)) nodeEdges.set(k1, []);
-    if (!nodeEdges.has(k2)) nodeEdges.set(k2, []);
-    nodeEdges.get(k1).push({ idx, end: 'end' });
-    nodeEdges.get(k2).push({ idx, end: 'start' });
-  });
-
-  const used = new Uint8Array(edges.length);
-  const contours = [];
-
-  for (let startIdx = 0; startIdx < edges.length; startIdx++){
-    if (used[startIdx]) continue;
-    used[startIdx] = 1;
-    const e = edges[startIdx];
-    const contour = [[e.x1, e.y1], [e.x2, e.y2]];
-    let curNode = { x: e.x2, y: e.y2 };
-    let prevNode = { x: e.x1, y: e.y1 };
-    let steps = 0;
-    const maxSteps = edges.length * 2;
-
-    while (steps++ < maxSteps){
-      const cands = (nodeEdges.get(nk(curNode.x, curNode.y)) || []).filter(c => !used[c.idx]);
-      if (!cands.length) break;
-
-      let pick = null;
-      if (cands.length === 1){
-        pick = cands[0];
-      } else {
-        const inDir = dirOf(prevNode.x, prevNode.y, curNode.x, curNode.y);
-        const tryDirs = [(inDir + 1) % 4, inDir, (inDir + 3) % 4, (inDir + 2) % 4];
-        for (const td of tryDirs){
-          for (const c of cands){
-            const ce = edges[c.idx];
-            const otherEnd = (c.end === 'start') ? { x: ce.x2, y: ce.y2 } : { x: ce.x1, y: ce.y1 };
-            if (dirOf(curNode.x, curNode.y, otherEnd.x, otherEnd.y) === td){
-              pick = c;
-              break;
-            }
-          }
-          if (pick) break;
-        }
-      }
-      if (!pick) break;
-
-      used[pick.idx] = 1;
-      const pe = edges[pick.idx];
-      const next = (pick.end === 'start') ? { x: pe.x2, y: pe.y2 } : { x: pe.x1, y: pe.y1 };
-      contour.push([next.x, next.y]);
-      prevNode = curNode;
-      curNode = next;
-
-      if (curNode.x === contour[0][0] && curNode.y === contour[0][1]) break;
-    }
-
-    if (contour.length >= 4) contours.push(contour);
-  }
-
-  return contours;
-}
-
-function simplifyContour(contour){
-  if (contour.length < 3) return contour;
-  const out = [contour[0]];
-  for (let i = 1; i < contour.length - 1; i++){
-    const prev = out[out.length - 1];
-    const cur = contour[i];
-    const next = contour[i + 1];
-    const dx1 = cur[0] - prev[0], dy1 = cur[1] - prev[1];
-    const dx2 = next[0] - cur[0], dy2 = next[1] - cur[1];
-    if (dx1 * dy2 - dy1 * dx2 !== 0){
-      out.push(cur);
-    }
-  }
-  out.push(contour[contour.length - 1]);
-  return out;
-}
-
-function polyBBox(poly){
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [x, y] of poly){
-    if (x < x0) x0 = x; if (x > x1) x1 = x;
-    if (y < y0) y0 = y; if (y > y1) y1 = y;
-  }
-  return [x0, y0, x1, y1];
-}
-
+// ═══════════════════════════════════════════════════════════════
+// 4. Поиск остатка
+// ═══════════════════════════════════════════════════════════════
 function findRemnantPolygonAt(sheet, px, py, params){
   const SW = params.sheetW, SH = params.sheetH;
-  const edge = params.edge || 0;
-  const step = Math.max(2, Math.min(50, params.remnantGridStep || DEFAULT_GRID_STEP));
-  const W = SW - 2 * edge, H = SH - 2 * edge;
+  const step = 2; 
+  
+  // Работаем в координатах резов (0..SW, 0..SH)
+  const W = SW, H = SH; 
   if (W <= 0 || H <= 0) return { reason: 'notFound' };
 
   const nx = Math.max(1, Math.ceil(W / step));
@@ -233,12 +232,13 @@ function findRemnantPolygonAt(sheet, px, py, params){
   const occParts = new Uint8Array(nx * ny);
   const occCuts = new Uint8Array(nx * ny);
 
+  // Детали (их bbox в координатах 0..SW)
   for (const pl of sheet.placed){
     const [x0, y0, x1, y1] = pl.bbox;
-    const ci0 = Math.max(0, Math.floor(x0 / step));
-    const ci1 = Math.min(nx - 1, Math.floor(x1 / step));
-    const cj0 = Math.max(0, Math.floor(y0 / step));
-    const cj1 = Math.min(ny - 1, Math.floor(y1 / step));
+    const ci0 = Math.max(0, Math.floor((x0 + params.edge) / step));
+    const ci1 = Math.min(nx - 1, Math.floor((x1 + params.edge) / step));
+    const cj0 = Math.max(0, Math.floor((y0 + params.edge) / step));
+    const cj1 = Math.min(ny - 1, Math.floor((y1 + params.edge) / step));
     for (let cj = cj0; cj <= cj1; cj++){
       for (let ci = ci0; ci <= ci1; ci++){
         occParts[cj * nx + ci] = 1;
@@ -246,14 +246,32 @@ function findRemnantPolygonAt(sheet, px, py, params){
     }
   }
 
-  for (const c of (sheet.cuts || [])){
-    markSegmentInGrid(occCuts, nx, ny, edge, step, c);
+  // Жесткая рамка вокруг сетки
+  for (let i = 0; i < nx; i++) {
+    occCuts[i] = 1; 
+    occCuts[(ny - 1) * nx + i] = 1; 
+  }
+  for (let j = 0; j < ny; j++) {
+    occCuts[j * nx] = 1; 
+    occCuts[j * nx + (nx - 1)] = 1; 
+  }
+
+  // Авто-продление линий и отрисовка в сетке
+  const extendedCuts = extendCutsToBounds(sheet.cuts || [], W, H);
+  for (const c of extendedCuts){
+    const gc = {
+      x1: c.x1 / step,
+      y1: c.y1 / step,
+      x2: c.x2 / step,
+      y2: c.y2 / step
+    };
+    markSegmentInGrid(occCuts, nx, ny, gc);
   }
 
   if (px < 0 || py < 0 || px > SW || py > SH) return { reason: 'outside' };
 
-  let ci0 = Math.floor((px - edge) / step);
-  let cj0 = Math.floor((py - edge) / step);
+  let ci0 = Math.floor(px / step);
+  let cj0 = Math.floor(py / step);
 
   if (ci0 < 0) ci0 = 0;
   if (ci0 >= nx) ci0 = nx - 1;
@@ -266,7 +284,7 @@ function findRemnantPolygonAt(sheet, px, py, params){
 
   let seed = null;
   if (occCuts[cj0 * nx + ci0]) {
-    outer: for (let r = 1; r <= 10; r++) {
+    outer: for (let r = 1; r <= 5; r++) {
       for (let dj = -r; dj <= r; dj++) {
         for (let di = -r; di <= r; di++) {
           if (Math.abs(di) !== r && Math.abs(dj) !== r) continue;
@@ -312,35 +330,7 @@ function findRemnantPolygonAt(sheet, px, py, params){
   }
 
   const contours = traceContours(region, nx, ny);
-
-  if (!contours.length) {
-    let minCi = nx, maxCi = -1, minCj = ny, maxCj = -1;
-    for (let cj = 0; cj < ny; cj++) {
-      for (let ci = 0; ci < nx; ci++) {
-        if (region[cj * nx + ci]) {
-          if (ci < minCi) minCi = ci;
-          if (ci > maxCi) maxCi = ci;
-          if (cj < minCj) minCj = cj;
-          if (cj > maxCj) maxCj = cj;
-        }
-      }
-    }
-    if (maxCi >= minCi && maxCj >= minCj) {
-      const bb = [minCi, minCj, maxCi + 1, maxCj + 1];
-      const mmContour = [
-        [edge + bb[0] * step, edge + bb[1] * step],
-        [edge + bb[2] * step, edge + bb[1] * step],
-        [edge + bb[2] * step, edge + bb[3] * step],
-        [edge + bb[0] * step, edge + bb[3] * step]
-      ];
-      const area = (bb[2] - bb[0]) * (bb[3] - bb[1]) * step * step;
-      const w = (bb[2] - bb[0]) * step;
-      const h = (bb[3] - bb[1]) * step;
-      const rect = { x1: edge + bb[0] * step, y1: edge + bb[1] * step, x2: edge + bb[2] * step, y2: edge + bb[3] * step };
-      return { polygon: mmContour, rect, w, h, area, hasParts, reason: 'ok' };
-    }
-    return { reason: 'notFound' };
-  }
+  if (!contours.length) return { reason: 'notFound' };
 
   let best = null, bestArea = 0;
   for (const cnt of contours){
@@ -349,8 +339,10 @@ function findRemnantPolygonAt(sheet, px, py, params){
   }
   if (!best) return { reason: 'notFound' };
 
-  const simplified = simplifyContour(best);
-  const mmContour = simplified.map(([i, j]) => [edge + i * step, edge + j * step]);
+  const simplified = douglasPeucker(best, 2.0);
+  
+  // Возвращаем в мм. Координаты уже в 0..SW.
+  const mmContour = simplified.map(([i, j]) => [i * step, j * step]);
 
   const bb = polyBBox(mmContour);
   const area = Math.abs(polygonArea(mmContour));
@@ -372,7 +364,7 @@ export function computeRemnantPreview(wx, wy){
     return {
       sheetIdx: tgt.sheetIdx,
       rect: null, polygon: null,
-      hasParts: false, hasCuts: false, tooSmall: true,
+      hasParts: false, tooSmall: true,
       alreadyMarked: false, valid: false,
       reason: found ? found.reason : 'notFound',
     };
@@ -391,7 +383,6 @@ export function computeRemnantPreview(wx, wy){
     area: found.area,
     w, h,
     hasParts,
-    hasCuts: false,
     tooSmall,
     alreadyMarked,
     valid,
@@ -424,7 +415,7 @@ export function enterRemnantMode(){
   if (btn) btn.classList.add('active');
 
   const hint = document.getElementById('canvasHint');
-  if (hint) hint.textContent = '📦 Остаток (полигон): кликните ВНУТРЬ замкнутой области. Esc — выход.';
+  if (hint) hint.textContent = '📦 Остаток: кликните ВНУТРЬ области. Esc — выход.';
   setStatus('Режим остатка: кликните в свободную область');
   draw();
 }
@@ -473,7 +464,7 @@ export function handleRemnantClick(wx, wy){
       alert('Клик был за пределами листа.\nКликните внутри листа.');
       setStatus('Кликните внутри листа');
     } else {
-      alert('Не удалось определить остаток.\nЕсли вы вырезали прямоугольник, кликните ВНУТРЬ него. Если просто хотите выделить область — используйте кнопку «📐 Область».');
+      alert('Не удалось определить остаток.\nУбедитесь, что резы образуют замкнутый контур или упираются в края листа.');
       setStatus('Кликните в свободную область');
     }
     return;

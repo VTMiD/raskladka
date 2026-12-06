@@ -5,17 +5,18 @@ import { readParams } from './params.js';
 import { setStatus } from './utils.js';
 import { pushHistory } from './history.js';
 
-const EDGE_SNAP_MM  = 8;
+const EDGE_SNAP_MM  = 10; // Увеличили привязку до 10 мм
 const POINT_SNAP_MM = 6;
 
 function snapCutPoint(sx, sy, sheetIdx, shiftKey, lastPoint, noGrid) {
   const params = readParams();
   const SW = params.sheetW, SH = params.sheetH;
-  const edge = params.edge;
+  const edge = params.edge || 0;
   const step = Math.max(1, params.gridStep || 10);
   const gridOn = !!params.gridShow && !noGrid;
   let x = sx, y = sy;
 
+  // Привязка к ортогональным линиям (Shift)
   if (shiftKey && lastPoint && lastPoint.sheetIdx === sheetIdx) {
     const dx = Math.abs(x - lastPoint.x);
     const dy = Math.abs(y - lastPoint.y);
@@ -24,10 +25,18 @@ function snapCutPoint(sx, sy, sheetIdx, shiftKey, lastPoint, noGrid) {
   }
 
   let snappedX = false, snappedY = false;
-  if (Math.abs(x) < EDGE_SNAP_MM)      { x = 0;  snappedX = true; }
-  if (Math.abs(x - SW) < EDGE_SNAP_MM) { x = SW; snappedX = true; }
-  if (Math.abs(y) < EDGE_SNAP_MM)      { y = 0;  snappedY = true; }
-  if (Math.abs(y - SH) < EDGE_SNAP_MM) { y = SH; snappedY = true; }
+  
+  // ═══ УЛУЧШЕНИЕ: Привязка к ВНУТРЕННИМ краям листа (с учетом отступа) ═══
+  const innerLeft = edge;
+  const innerRight = SW - edge;
+  const innerBottom = edge;
+  const innerTop = SH - edge;
+
+  if (Math.abs(x - innerLeft) < EDGE_SNAP_MM)   { x = innerLeft;  snappedX = true; }
+  if (Math.abs(x - innerRight) < EDGE_SNAP_MM)  { x = innerRight; snappedX = true; }
+  if (Math.abs(y - innerBottom) < EDGE_SNAP_MM) { y = innerBottom; snappedY = true; }
+  if (Math.abs(y - innerTop) < EDGE_SNAP_MM)    { y = innerTop;   snappedY = true; }
+  // ═════════════════════════════════════════════════════════════════════
 
   const sheet = state.sheets[sheetIdx];
   if (sheet && sheet.cuts) {
@@ -44,16 +53,16 @@ function snapCutPoint(sx, sy, sheetIdx, shiftKey, lastPoint, noGrid) {
 
   if (gridOn) {
     if (!snappedX) {
-      const kx = Math.round((x - edge) / step);
-      x = edge + kx * step;
-      if (x < 0)  x = 0;
-      if (x > SW) x = SW;
+      const kx = Math.round((x - innerLeft) / step);
+      x = innerLeft + kx * step;
+      if (x < innerLeft)  x = innerLeft;
+      if (x > innerRight) x = innerRight;
     }
     if (!snappedY) {
-      const ky = Math.round((y - edge) / step);
-      y = edge + ky * step;
-      if (y < 0)  y = 0;
-      if (y > SH) y = SH;
+      const ky = Math.round((y - innerBottom) / step);
+      y = innerBottom + ky * step;
+      if (y < innerBottom) y = innerBottom;
+      if (y > innerTop)    y = innerTop;
     }
   }
 
@@ -67,12 +76,8 @@ export function enterCutMode() {
   }
   state.remnantMode = false;
   state.remnantPreview = null;
-  state.rectRemnantMode = false;
-  state.rectRemnantDrag = null;
   const mr = document.getElementById('btnMarkRemnant');
   if (mr) mr.classList.remove('active');
-  const rr = document.getElementById('btnRectRemnant');
-  if (rr) rr.classList.remove('active');
 
   state.cutMode = true;
   state.cutPoints = [];
