@@ -10,15 +10,16 @@ const REMNANT_MIN_SIDE = 20;
 const SAME_REMNANT_TOL = 1;
 
 // ═══════════════════════════════════════════════════════════════
-// 1. Авто-продление линий до краев листа
+// 1. УМНОЕ ПРОДЛЕНИЕ РЕЗОВ
+//    Дотягиваем концы резов до краёв листа, если они "висят в воздухе".
 // ═══════════════════════════════════════════════════════════════
 function extendCutsToBounds(cuts, W, H) {
   if (!cuts || !cuts.length) return [];
   
   const pts = [];
   for (const c of cuts) {
-    pts.push({x: c.x1, y: c.y1});
-    pts.push({x: c.x2, y: c.y2});
+    pts.push({ x: c.x1, y: c.y1 });
+    pts.push({ x: c.x2, y: c.y2 });
   }
   
   function isConnected(p) {
@@ -30,16 +31,16 @@ function extendCutsToBounds(cuts, W, H) {
   }
   
   return cuts.map(c => {
-    let p1 = {x: c.x1, y: c.y1};
-    let p2 = {x: c.x2, y: c.y2};
+    let p1 = { x: c.x1, y: c.y1 };
+    let p2 = { x: c.x2, y: c.y2 };
     
     if (!isConnected(p1)) {
       const dx = p1.x - p2.x;
       const dy = p1.y - p2.y;
       if (Math.abs(dx) > Math.abs(dy)) {
-        p1.x = dx > 0 ? W : 0; 
+        p1.x = dx > 0 ? W : 0;
       } else {
-        p1.y = dy > 0 ? H : 0; 
+        p1.y = dy > 0 ? H : 0; // Y↑: dy>0 значит p1 выше, дотягиваем до верха (H)
       }
     }
     
@@ -53,12 +54,12 @@ function extendCutsToBounds(cuts, W, H) {
       }
     }
     
-    return {x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y};
+    return { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
   });
 }
 
 // ═══════════════════════════════════════════════════════════════
-// 2. Рисование линии в сетке (с защитой углов)
+// 2. РИСОВАНИЕ ЛИНИИ В СЕТКЕ (сетка Y↓, сверху вниз)
 // ═══════════════════════════════════════════════════════════════
 function markSegmentInGrid(occ, nx, ny, c) {
   let x0 = Math.round(c.x1);
@@ -75,6 +76,7 @@ function markSegmentInGrid(occ, nx, ny, c) {
   while (true) {
     if (x0 >= 0 && x0 < nx && y0 >= 0 && y0 < ny) {
       occ[y0 * nx + x0] = 1;
+      // Утолщаем линию на 1 пиксель, чтобы Flood Fill не "просачивался" сквозь диагонали
       occ[y0 * nx + Math.min(nx - 1, Math.max(0, x0 + 1))] = 1;
       occ[Math.min(ny - 1, Math.max(0, y0 + 1)) * nx + x0] = 1;
     }
@@ -86,7 +88,7 @@ function markSegmentInGrid(occ, nx, ny, c) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// 3. Сглаживание контура
+// 3. СГЛАЖИВАНИЕ КОНТУРА (Дуглас-Пекер)
 // ═══════════════════════════════════════════════════════════════
 function perpDistSq(p, a, b) {
   const dx = b[0] - a[0], dy = b[1] - a[1];
@@ -101,8 +103,7 @@ function perpDistSq(p, a, b) {
 
 function douglasPeucker(pts, epsilon) {
   if (pts.length < 3) return pts;
-  let dmax = 0;
-  let index = 0;
+  let dmax = 0, index = 0;
   const end = pts.length - 1;
   for (let i = 1; i < end; i++) {
     const d = perpDistSq(pts[i], pts[0], pts[end]);
@@ -112,11 +113,13 @@ function douglasPeucker(pts, epsilon) {
     const rec1 = douglasPeucker(pts.slice(0, index + 1), epsilon);
     const rec2 = douglasPeucker(pts.slice(index), epsilon);
     return rec1.slice(0, -1).concat(rec2);
-  } else {
-    return [pts[0], pts[end]];
   }
+  return [pts[0], pts[end]];
 }
 
+// ═══════════════════════════════════════════════════════════════
+// 4. ТРАССИРОВКА КОНТУРА
+// ═══════════════════════════════════════════════════════════════
 function traceContours(region, nx, ny) {
   const edges = [];
   for (let j = 0; j < ny; j++) {
@@ -153,8 +156,7 @@ function traceContours(region, nx, ny) {
     used.add(k1 + '-' + k2);
     used.add(k2 + '-' + k1);
 
-    let cur = k2;
-    let prev = k1;
+    let cur = k2, prev = k1;
 
     while (true) {
       const neighbors = adj.get(cur) || [];
@@ -179,9 +181,9 @@ function traceContours(region, nx, ny) {
   return contours;
 }
 
-function polyBBox(poly){
+function polyBBox(poly) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [x, y] of poly){
+  for (const [x, y] of poly) {
     if (x < x0) x0 = x; if (x > x1) x1 = x;
     if (y < y0) y0 = y; if (y > y1) y1 = y;
   }
@@ -216,13 +218,12 @@ function isAlreadyMarked(sheet, rect, tol) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// 4. Поиск остатка
+// 5. ПОИСК ОСТАТКА (Flood Fill с правильной инверсией Y)
 // ═══════════════════════════════════════════════════════════════
-function findRemnantPolygonAt(sheet, px, py, params){
+function findRemnantPolygonAt(sheet, px, py, params) {
   const SW = params.sheetW, SH = params.sheetH;
   const step = 2; 
   
-  // Работаем в координатах резов (0..SW, 0..SH)
   const W = SW, H = SH; 
   if (W <= 0 || H <= 0) return { reason: 'notFound' };
 
@@ -232,21 +233,24 @@ function findRemnantPolygonAt(sheet, px, py, params){
   const occParts = new Uint8Array(nx * ny);
   const occCuts = new Uint8Array(nx * ny);
 
-  // Детали (их bbox в координатах 0..SW)
-  for (const pl of sheet.placed){
+  // ── 1. Заносим детали (инверсия Y для сетки) ──
+  for (const pl of sheet.placed) {
     const [x0, y0, x1, y1] = pl.bbox;
     const ci0 = Math.max(0, Math.floor((x0 + params.edge) / step));
     const ci1 = Math.min(nx - 1, Math.floor((x1 + params.edge) / step));
-    const cj0 = Math.max(0, Math.floor((y0 + params.edge) / step));
-    const cj1 = Math.min(ny - 1, Math.floor((y1 + params.edge) / step));
-    for (let cj = cj0; cj <= cj1; cj++){
-      for (let ci = ci0; ci <= ci1; ci++){
+    
+    // Мировая Y↑ → индекс сетки Y↓
+    const cj0 = Math.max(0, ny - 1 - Math.floor((y1 + params.edge) / step));
+    const cj1 = Math.min(ny - 1, ny - 1 - Math.floor((y0 + params.edge) / step));
+    
+    for (let cj = cj0; cj <= cj1; cj++) {
+      for (let ci = ci0; ci <= ci1; ci++) {
         occParts[cj * nx + ci] = 1;
       }
     }
   }
 
-  // Жесткая рамка вокруг сетки
+  // ── 2. Жёсткая рамка вокруг листа ──
   for (let i = 0; i < nx; i++) {
     occCuts[i] = 1; 
     occCuts[(ny - 1) * nx + i] = 1; 
@@ -256,46 +260,41 @@ function findRemnantPolygonAt(sheet, px, py, params){
     occCuts[j * nx + (nx - 1)] = 1; 
   }
 
-  // Авто-продление линий и отрисовка в сетке
+  // ── 3. Заносим продлённые резы с ИНВЕРСИЕЙ Y ──
   const extendedCuts = extendCutsToBounds(sheet.cuts || [], W, H);
-  for (const c of extendedCuts){
-    const gc = {
+  for (const c of extendedCuts) {
+    markSegmentInGrid(occCuts, nx, ny, {
       x1: c.x1 / step,
-      y1: c.y1 / step,
+      y1: ny - 1 - (c.y1 / step), // ← ИНВЕРСИЯ
       x2: c.x2 / step,
-      y2: c.y2 / step
-    };
-    markSegmentInGrid(occCuts, nx, ny, gc);
+      y2: ny - 1 - (c.y2 / step)  // ← ИНВЕРСИЯ
+    });
   }
 
   if (px < 0 || py < 0 || px > SW || py > SH) return { reason: 'outside' };
 
+  // ── 4. Клик (px, py) инвертируем для сетки ──
   let ci0 = Math.floor(px / step);
-  let cj0 = Math.floor(py / step);
+  let cj0 = ny - 1 - Math.floor(py / step); // ← ИНВЕРСИЯ
 
   if (ci0 < 0) ci0 = 0;
   if (ci0 >= nx) ci0 = nx - 1;
   if (cj0 < 0) cj0 = 0;
   if (cj0 >= ny) cj0 = ny - 1;
 
-  if (occParts[cj0 * nx + ci0]) {
-    return { reason: 'onPart' };
-  }
+  if (occParts[cj0 * nx + ci0]) return { reason: 'onPart' };
 
+  // Поиск seed, если кликнули в рез
   let seed = null;
   if (occCuts[cj0 * nx + ci0]) {
     outer: for (let r = 1; r <= 5; r++) {
       for (let dj = -r; dj <= r; dj++) {
         for (let di = -r; di <= r; di++) {
           if (Math.abs(di) !== r && Math.abs(dj) !== r) continue;
-          const ni = ci0 + di;
-          const nj = cj0 + dj;
+          const ni = ci0 + di, nj = cj0 + dj;
           if (ni < 0 || ni >= nx || nj < 0 || nj >= ny) continue;
           const k = nj * nx + ni;
-          if (!occParts[k] && !occCuts[k]) {
-            seed = { ci: ni, cj: nj };
-            break outer;
-          }
+          if (!occParts[k] && !occCuts[k]) { seed = { ci: ni, cj: nj }; break outer; }
         }
       }
     }
@@ -304,6 +303,7 @@ function findRemnantPolygonAt(sheet, px, py, params){
     seed = { ci: ci0, cj: cj0 };
   }
 
+  // ── 5. Flood Fill ──
   const occAll = new Uint8Array(nx * ny);
   for (let i = 0; i < nx * ny; i++) {
     if (occParts[i] || occCuts[i]) occAll[i] = 1;
@@ -312,7 +312,7 @@ function findRemnantPolygonAt(sheet, px, py, params){
   const region = new Uint8Array(nx * ny);
   const stack = [[seed.ci, seed.cj]];
   let visitedCount = 0;
-  while (stack.length){
+  while (stack.length) {
     const [ci, cj] = stack.pop();
     if (ci < 0 || ci >= nx || cj < 0 || cj >= ny) continue;
     const k = cj * nx + ci;
@@ -333,16 +333,16 @@ function findRemnantPolygonAt(sheet, px, py, params){
   if (!contours.length) return { reason: 'notFound' };
 
   let best = null, bestArea = 0;
-  for (const cnt of contours){
+  for (const cnt of contours) {
     const a = Math.abs(polygonArea(cnt));
-    if (a > bestArea){ bestArea = a; best = cnt; }
+    if (a > bestArea) { bestArea = a; best = cnt; }
   }
   if (!best) return { reason: 'notFound' };
 
   const simplified = douglasPeucker(best, 2.0);
   
-  // Возвращаем в мм. Координаты уже в 0..SW.
-  const mmContour = simplified.map(([i, j]) => [i * step, j * step]);
+  // ── 6. Возврат в мм с ОБРАТНОЙ ИНВЕРСИЕЙ Y ──
+  const mmContour = simplified.map(([i, j]) => [i * step, (ny - 1 - j) * step]);
 
   const bb = polyBBox(mmContour);
   const area = Math.abs(polygonArea(mmContour));
@@ -352,7 +352,7 @@ function findRemnantPolygonAt(sheet, px, py, params){
   return { polygon: mmContour, rect, w, h, area, hasParts, reason: 'ok' };
 }
 
-export function computeRemnantPreview(wx, wy){
+export function computeRemnantPreview(wx, wy) {
   const tgt = worldToSheet(wx, wy);
   if (!tgt) return null;
   const sheet = state.sheets[tgt.sheetIdx];
@@ -360,41 +360,28 @@ export function computeRemnantPreview(wx, wy){
   const params = readParams();
 
   const found = findRemnantPolygonAt(sheet, tgt.x, tgt.y, params);
-  if (!found || !found.rect){
+  if (!found || !found.rect) {
     return {
-      sheetIdx: tgt.sheetIdx,
-      rect: null, polygon: null,
-      hasParts: false, tooSmall: true,
-      alreadyMarked: false, valid: false,
+      sheetIdx: tgt.sheetIdx, rect: null, polygon: null,
+      hasParts: false, tooSmall: true, alreadyMarked: false, valid: false,
       reason: found ? found.reason : 'notFound',
     };
   }
 
   const w = found.w, h = found.h;
-  const tooSmall = w < REMNANT_MIN_SIDE || h < REMNANT_MIN_SIDE || !found.area || found.area < REMNANT_MIN_SIDE * REMNANT_MIN_SIDE;
+  const tooSmall = w < REMNANT_MIN_SIDE || h < REMNANT_MIN_SIDE || found.area < REMNANT_MIN_SIDE * REMNANT_MIN_SIDE;
   const alreadyMarked = isAlreadyMarked(sheet, found.rect, SAME_REMNANT_TOL);
   const hasParts = found.hasParts;
   const valid = !tooSmall && !alreadyMarked && !hasParts;
 
   return {
-    sheetIdx: tgt.sheetIdx,
-    rect: found.rect,
-    polygon: found.polygon,
-    area: found.area,
-    w, h,
-    hasParts,
-    tooSmall,
-    alreadyMarked,
-    valid,
-    reason: 'ok',
+    sheetIdx: tgt.sheetIdx, rect: found.rect, polygon: found.polygon,
+    area: found.area, w, h, hasParts, tooSmall, alreadyMarked, valid, reason: 'ok',
   };
 }
 
-export function enterRemnantMode(){
-  if (!state.sheets.length){
-    setStatus('Сначала выполните раскладку');
-    return;
-  }
+export function enterRemnantMode() {
+  if (!state.sheets.length) { setStatus('Сначала выполните раскладку'); return; }
   state.cutMode = false;
   state.cutPoints = [];
   state.cutPreview = null;
@@ -420,7 +407,7 @@ export function enterRemnantMode(){
   draw();
 }
 
-export function exitRemnantMode(){
+export function exitRemnantMode() {
   state.remnantMode = false;
   state.remnantPreview = null;
   canvas.style.cursor = '';
@@ -432,14 +419,14 @@ export function exitRemnantMode(){
   draw();
 }
 
-export function updateRemnantPreview(wx, wy){
+export function updateRemnantPreview(wx, wy) {
   if (!state.remnantMode) return;
   const preview = computeRemnantPreview(wx, wy);
   state.remnantPreview = preview;
   draw();
 }
 
-export function handleRemnantClick(wx, wy){
+export function handleRemnantClick(wx, wy) {
   const tgt = worldToSheet(wx, wy);
   if (!tgt) { setStatus('Кликните внутри листа'); return; }
   const sheet = state.sheets[tgt.sheetIdx];
@@ -470,16 +457,13 @@ export function handleRemnantClick(wx, wy){
     return;
   }
 
-  if (preview.alreadyMarked){
-    setStatus('Остаток в этой области уже отмечен');
-    return;
-  }
-  if (preview.tooSmall){
+  if (preview.alreadyMarked) { setStatus('Остаток в этой области уже отмечен'); return; }
+  if (preview.tooSmall) {
     alert(`Остаток слишком мал.\nМинимальный размер: ${REMNANT_MIN_SIDE}×${REMNANT_MIN_SIDE} мм.\nВаш размер: ${Math.round(preview.w)}×${Math.round(preview.h)} мм.`);
     setStatus(`⚠ Остаток слишком мал (минимум ${REMNANT_MIN_SIDE}×${REMNANT_MIN_SIDE} мм)`);
     return;
   }
-  if (preview.hasParts){
+  if (preview.hasParts) {
     alert('Рез не образует полный барьер!\n\nОстаток захватывает область с деталями.\n\nПожалуйста, продлите рез до самого края листа или до другого реза, чтобы полностью отделить остаток.');
     setStatus('⚠ Рез не образует полный барьер: остаток захватывает область с деталями.');
     return;
@@ -496,21 +480,21 @@ export function handleRemnantClick(wx, wy){
     w: preview.w,
     h: preview.h,
   });
-  setStatus(`📦 Остаток добавлен: ${Math.round(preview.w)} × ${Math.round(preview.h)} мм (площадь ${(preview.area/1e6).toFixed(3)} м²)`);
+  setStatus(`📦 Остаток добавлен: ${Math.round(preview.w)} × ${Math.round(preview.h)} мм (площадь ${(preview.area / 1e6).toFixed(3)} м²)`);
   state.remnantPreview = null;
   draw();
   pushHistory();
 }
 
-export function clearManualRemnants(){
+export function clearManualRemnants() {
   let n = 0;
-  for (const sh of state.sheets){
+  for (const sh of state.sheets) {
     if (!sh.remnants) continue;
     const before = sh.remnants.length;
     sh.remnants = sh.remnants.filter(r => !r._manual);
     n += before - sh.remnants.length;
   }
-  if (!n){ setStatus('Ручных остатков нет'); return; }
+  if (!n) { setStatus('Ручных остатков нет'); return; }
   setStatus(`Удалено остатков: ${n}`);
   draw();
   pushHistory();
