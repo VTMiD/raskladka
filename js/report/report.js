@@ -410,3 +410,215 @@ export function buildLayoutHtml(opts = {}){
   const content = `<div class="print-container">${cardPages}${specPage}</div>`;
   return (css + content).replace(/>\s+</g, '><');
 }
+// ═══════════════════════════════════════════════════════════════
+// ПЕЧАТЬ ОСТАТКОВ (Листы + Активные + Архив)
+// ═══════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
+// ПЕЧАТЬ ОСТАТКОВ (Листы + Активные + Архив)
+// ═══════════════════════════════════════════════════════════════
+export async function buildRemnantsReportHtml(options = {}) {
+  const {
+    includeSheets = true,
+    includeActive = true,
+    includeArchive = false,
+    title = 'Список остатков',
+  } = options;
+
+  let sheets = [];
+  let active = [];
+  let archive = [];
+
+  try {
+    const res = await fetch('/api/list-remnants');
+    const data = await res.json();
+    if (data.ok) active = (data.files || []).filter(f => !f.used);
+  } catch (e) {
+    console.warn('[remnants-report] list-remnants:', e);
+  }
+
+  try {
+    const res = await fetch('/api/list-archive');
+    const data = await res.json();
+    if (data.ok) archive = data.files || [];
+  } catch (e) {
+    console.warn('[remnants-report] list-archive:', e);
+  }
+
+  if (typeof state !== 'undefined' && state.sheets) {
+    sheets = state.sheets.map((sh, idx) => ({
+      idx: idx + 1,
+      name: `Лист ${idx + 1}`,
+      width: sh.width || (typeof readParams === 'function' ? readParams().sheetW : 0),
+      height: sh.height || (typeof readParams === 'function' ? readParams().sheetH : 0),
+      thickness: typeof readParams === 'function' ? readParams().thickness : 0,
+      partsCount: (sh.placed || []).length,
+      createdAt: new Date().toISOString(),
+    }));
+  }
+
+  const dateFmt = (iso) => {
+    if (!iso) return '—';
+    try {
+      const d = new Date(iso);
+      return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+    } catch (_) {
+      return '—';
+    }
+  };
+
+  const fmtArea = (mm2) => (mm2 / 1e6).toFixed(3) + ' м²';
+
+  let html = `
+    <div class="pdf-page">
+      <div style="text-align:center; margin-bottom: 8mm;">
+        <h1 style="font-size:20px; margin:0 0 4px;">${title}</h1>
+        <div style="font-size:13px; color:#555;">Дата: ${dateFmt(new Date().toISOString())}</div>
+      </div>
+  `;
+
+  // ═══ ГРУППА 1: ПОЛНЫЕ ЛИСТЫ ═══
+  if (includeSheets && sheets.length) {
+    html += `
+      <h2 style="font-size:16px; margin: 6mm 0 3mm; color:#004a99; border-bottom:1px solid #004a99; padding-bottom:2px;">
+        📄 Полные листы (${sheets.length})
+      </h2>
+      <table class="report-table" style="width:100%; border-collapse:collapse; font-size:11px;">
+        <thead>
+          <tr style="background:#eaf4ff;">
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:30px;">№</th>
+            <th style="border:1px solid #333; padding:4px; text-align:left;">Наименование</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Длина, мм</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Ширина, мм</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Толщина, мм</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Деталей</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">Площадь</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+    let totalArea = 0;
+    sheets.forEach((s, i) => {
+      const area = (s.width || 0) * (s.height || 0);
+      totalArea += area;
+      html += `
+        <tr>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${i + 1}</td>
+          <td style="border:1px solid #333; padding:4px;">${s.name}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${Math.round(s.width)}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${Math.round(s.height)}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${s.thickness}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${s.partsCount}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${fmtArea(area)}</td>
+        </tr>
+      `;
+    });
+    html += `
+        </tbody>
+      </table>
+      <div style="text-align:right; font-size:12px; margin-top:2mm; font-weight:bold;">
+        Итого: ${sheets.length} лист(ов) · Площадь: ${fmtArea(totalArea)}
+      </div>
+    `;
+  }
+
+  // ═══ ГРУППА 2: АКТИВНЫЕ ОСТАТКИ ═══
+  if (includeActive && active.length) {
+    html += `
+      <h2 style="font-size:16px; margin: 6mm 0 3mm; color:#1a6a25; border-bottom:1px solid #2a9a3c; padding-bottom:2px;">
+        📥 Активные остатки (${active.length})
+      </h2>
+      <table class="report-table" style="width:100%; border-collapse:collapse; font-size:11px;">
+        <thead>
+          <tr style="background:#eaf9ec;">
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:30px;">№</th>
+            <th style="border:1px solid #333; padding:4px; text-align:left;">Наименование</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Длина, мм</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Ширина, мм</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Толщина, мм</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:70px;">Материал</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">Площадь</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">Создан</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+    let totalArea = 0;
+    active.forEach((f, i) => {
+      const area = (f.width || 0) * (f.height || 0);
+      totalArea += area;
+      html += `
+        <tr>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${i + 1}</td>
+          <td style="border:1px solid #333; padding:4px; font-family:monospace; font-size:10px;">${f.file}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${Math.round(f.width || 0)}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${Math.round(f.height || 0)}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${f.thickness || '—'}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${f.material || 'steel'}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${fmtArea(area)}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${dateFmt(f.createdAt)}</td>
+        </tr>
+      `;
+    });
+    html += `
+        </tbody>
+      </table>
+      <div style="text-align:right; font-size:12px; margin-top:2mm; font-weight:bold;">
+        Итого: ${active.length} остат(ков) · Площадь: ${fmtArea(totalArea)}
+      </div>
+    `;
+  }
+
+  // ═══ ГРУППА 3: АРХИВ (колонки как в активных + «В архиве») ═══
+  if (includeArchive && archive.length) {
+    html += `
+      <h2 style="font-size:16px; margin: 6mm 0 3mm; color:#8a5a00; border-bottom:1px solid #c88000; padding-bottom:2px;">
+        📦 Архив (${archive.length})
+      </h2>
+      <table class="report-table" style="width:100%; border-collapse:collapse; font-size:11px;">
+        <thead>
+          <tr style="background:#fff8e1;">
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:30px;">№</th>
+            <th style="border:1px solid #333; padding:4px; text-align:left;">Наименование</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Длина, мм</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Ширина, мм</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Толщина, мм</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:70px;">Материал</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">Площадь</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">Создан</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">В архиве</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+    archive.forEach((f, i) => {
+      const area = (f.width || 0) * (f.height || 0);
+      html += `
+        <tr>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${i + 1}</td>
+          <td style="border:1px solid #333; padding:4px; font-family:monospace; font-size:10px;">${f.file}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${Math.round(f.width || 0)}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${Math.round(f.height || 0)}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${f.thickness || '—'}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${f.material || 'steel'}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${fmtArea(area)}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${dateFmt(f.createdAt)}</td>
+          <td style="border:1px solid #333; padding:4px; text-align:center;">${dateFmt(f.archivedAt)}</td>
+        </tr>
+      `;
+    });
+    html += `
+        </tbody>
+      </table>
+      <div style="text-align:right; font-size:12px; margin-top:2mm; font-weight:bold;">
+        Итого: ${archive.length} остат(ков)
+      </div>
+    `;
+  }
+
+  if ((!includeSheets || !sheets.length) && (!includeActive || !active.length) && (!includeArchive || !archive.length)) {
+    html += `<div style="text-align:center; padding:20mm; color:#888; font-size:14px;">Нет данных для печати</div>`;
+  }
+
+  html += `</div>`;
+  return html;
+}

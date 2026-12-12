@@ -95,9 +95,36 @@ function writeSheetEntities(lines, sheet, params, ox, SW, SH, sheetIdx, totalShe
     const estWidth = label.length * textHeight * 0.55;
     writeTextEntity(lines, label, cx - estWidth/2, cy - textHeight*0.35, textHeight, 0, 'MARK');
   }
-  if(sheet.remnants && sheet.remnants.length){
-    for(const r of sheet.remnants){
-      writeLineEntity(lines, ox + r.cut.x1, r.cut.y1, ox + r.cut.x2, r.cut.y2, 'REMNANT');
+  // ═══ ОСТАТКИ (безопасно, с проверкой cut) ═══
+  if (sheet.remnants && sheet.remnants.length) {
+    for (const r of sheet.remnants) {
+      let cut = null;
+      
+      // 1. Если есть готовый cut — используем его
+      if (r.cut && typeof r.cut.x1 === 'number') {
+        cut = r.cut;
+      }
+      // 2. Если есть rect (ручной остаток) — рисуем его контур как полилинию
+      else if (r.rect) {
+        const pts = [
+          [ox + r.rect.x1, r.rect.y1],
+          [ox + r.rect.x2, r.rect.y1],
+          [ox + r.rect.x2, r.rect.y2],
+          [ox + r.rect.x1, r.rect.y2],
+        ];
+        writeLwPolyline(lines, pts, true, 'REMNANT');
+        continue;
+      }
+      // 3. Если есть polygon (ручной остаток из JSON) — рисуем его
+      else if (r.polygon && r.polygon.length >= 3) {
+        const pts = r.polygon.map(([x, y]) => [ox + x, y]);
+        writeLwPolyline(lines, pts, true, 'REMNANT');
+        continue;
+      }
+      
+      if (!cut) continue; // ничего нет — пропускаем
+      
+      writeLineEntity(lines, ox + cut.x1, cut.y1, ox + cut.x2, cut.y2, 'REMNANT');
     }
   }
   if(sheet.cuts && sheet.cuts.length){

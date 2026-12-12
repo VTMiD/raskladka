@@ -62,7 +62,6 @@ const server = http.createServer(async (req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   let urlPath = decodeURIComponent(parsedUrl.pathname);
 
-  // Проба доступности локального сервера (используется фронтендом)
   if (urlPath === '/api/ping' && req.method === 'GET') {
     return jsonResponse(res, 200, { ok: true, app: 'raskladka', server: true });
   }
@@ -75,15 +74,18 @@ const server = http.createServer(async (req, res) => {
           pathsSettings[key] = data[key];
           ensureDir(data[key]);
           
-          // Автосоздание подпапок
           if (key === 'projects') {
             ensureDir(path.join(data[key], 'Q-KOD'));
             ensureDir(path.join(data[key], 'Отчеты'));
           }
           
-          // Для всех кроме "В цех" (shop) создаём "Отчеты"
           if (key !== 'shop' && key !== 'projects') {
             ensureDir(path.join(data[key], 'Отчеты'));
+          }
+
+          if (key === 'remnants') {
+            ensureDir(path.join(data[key], 'Архив'));
+            ensureDir(path.join(data[key], 'Q-KOD'));
           }
         }
       }
@@ -119,6 +121,198 @@ const server = http.createServer(async (req, res) => {
       return jsonResponse(res, 200, { ok: true, path: full, name: safeName });
     } catch (e) {
       console.error('[save-file] ✗', e);
+      return jsonResponse(res, 500, { ok: false, error: e.message });
+    }
+  }
+
+  // ═══ СОХРАНЕНИЕ ОСТАТКА (DXF + JSON) ═══
+  if (urlPath === '/api/save-remnant' && req.method === 'POST') {
+    try {
+      const data = await readJsonBody(req);
+      const { fileName, dxfContent, jsonContent } = data;
+      if (!fileName || !dxfContent || !jsonContent) {
+        return jsonResponse(res, 400, { ok: false, error: 'Нужны fileName, dxfContent, jsonContent' });
+      }
+
+      const base = pathsSettings.remnants;
+      if (!base) return jsonResponse(res, 400, { ok: false, error: 'Папка remnants не задана' });
+
+      ensureDir(base);
+      ensureDir(path.join(base, 'Архив'));
+
+      const safeName = path.basename(String(fileName)).replace(/\.(dxf|json)$/i, '');
+      const dxfPath = path.join(base, safeName + '.dxf');
+      const jsonPath = path.join(base, safeName + '.json');
+
+      fs.writeFileSync(dxfPath, String(dxfContent), 'utf8');
+      fs.writeFileSync(jsonPath, JSON.stringify(jsonContent, null, 2), 'utf8');
+
+      console.log(`[save-remnant] ✓ ${safeName}.dxf + .json`);
+      return jsonResponse(res, 200, { ok: true, path: base, name: safeName });
+    } catch (e) {
+      console.error('[save-remnant] ✗', e);
+      return jsonResponse(res, 500, { ok: false, error: e.message });
+    }
+  }
+
+  // ═══ АРХИВАЦИЯ ОСТАТКА (с добавлением archivedAt) ═══
+  if (urlPath === '/api/archive-remnant' && req.method === 'POST') {
+    try {
+      const data = await readJsonBody(req);
+      const { fileName } = data;
+      if (!fileName) return jsonResponse(res, 400, { ok: false, error: 'Не указано fileName' });
+
+      const base = pathsSettings.remnants;
+      if (!base) return jsonResponse(res, 400, { ok: false, error: 'Папка remnants не задана' });
+
+      const archive = path.join(base, 'Архив');
+      ensureDir(archive);
+
+      const safeName = path.basename(String(fileName)).replace(/\.(dxf|json)$/i, '');
+      const dxfSrc = path.join(base, safeName + '.dxf');
+      const jsonSrc = path.join(base, safeName + '.json');
+      const dxfDst = path.join(archive, safeName + '.dxf');
+      const jsonDst = path.join(archive, safeName + '.json');
+
+      let moved = 0;
+      if (fs.existsSync(dxfSrc)) { fs.renameSync(dxfSrc, dxfDst); moved++; }
+      if (fs.existsSync(jsonSrc)) {
+        // Добавляем archivedAt в JSON
+        try {
+          const raw = fs.readFileSync(jsonSrc, 'utf8');
+          const meta = JSON.parse(raw);
+          meta.archivedAt = new Date().toISOString();
+          fs.writeFileSync(jsonDst, JSON.stringify(meta, null, 2), 'utf8');
+          fs.unlinkSync(jsonSrc);
+        } catch (e) {
+          fs.renameSync(jsonSrc, jsonDst);
+        }
+        moved++;
+      }
+
+      if (!moved) return jsonResponse(res, 404, { ok: false, error: 'Файлы остатка не найдены' });
+      console.log(`[archive-remnant] ✓ ${safeName} → Архив`);
+      return jsonResponse(res, 200, { ok: true, moved });
+    } catch (e) {
+      console.error('[archive-remnant] ✗', e);
+      return jsonResponse(res, 500, { ok: false, error: e.message });
+    }
+  }
+
+  // ═══ ВОЗВРАТ ИЗ АРХИВА ═══
+  if (urlPath === '/api/restore-remnant' && req.method === 'POST') {
+    try {
+      const data = await readJsonBody(req);
+      const { fileName } = data;
+      if (!fileName) return jsonResponse(res, 400, { ok: false, error: 'Не указано fileName' });
+
+      const base = pathsSettings.remnants;
+      if (!base) return jsonResponse(res, 400, { ok: false, error: 'Папка remnants не задана' });
+
+      const archive = path.join(base, 'Архив');
+      ensureDir(archive);
+
+      const safeName = path.basename(String(fileName)).replace(/\.(dxf|json)$/i, '');
+      const dxfSrc = path.join(archive, safeName + '.dxf');
+      const jsonSrc = path.join(archive, safeName + '.json');
+      const dxfDst = path.join(base, safeName + '.dxf');
+      const jsonDst = path.join(base, safeName + '.json');
+
+      let moved = 0;
+      if (fs.existsSync(dxfSrc)) { fs.renameSync(dxfSrc, dxfDst); moved++; }
+      if (fs.existsSync(jsonSrc)) {
+        // Сбрасываем archivedAt
+        try {
+          const raw = fs.readFileSync(jsonSrc, 'utf8');
+          const meta = JSON.parse(raw);
+          delete meta.archivedAt;
+          meta.used = false;
+          fs.writeFileSync(jsonDst, JSON.stringify(meta, null, 2), 'utf8');
+          fs.unlinkSync(jsonSrc);
+        } catch (e) {
+          fs.renameSync(jsonSrc, jsonDst);
+        }
+        moved++;
+      }
+
+      if (!moved) return jsonResponse(res, 404, { ok: false, error: 'Файлы остатка не найдены в архиве' });
+      console.log(`[restore-remnant] ✓ ${safeName} ← Архив`);
+      return jsonResponse(res, 200, { ok: true, moved });
+    } catch (e) {
+      console.error('[restore-remnant] ✗', e);
+      return jsonResponse(res, 500, { ok: false, error: e.message });
+    }
+  }
+
+  // ═══ СПИСОК АКТИВНЫХ ОСТАТКОВ ═══
+  if (urlPath === '/api/list-remnants' && req.method === 'GET') {
+    try {
+      const base = pathsSettings.remnants;
+      if (!base) return jsonResponse(res, 400, { ok: false, error: 'Папка remnants не задана' });
+      ensureDir(base);
+
+      const files = fs.readdirSync(base)
+        .filter(f => /\.json$/i.test(f) && !f.startsWith('.'))
+        .map(f => {
+          try {
+            const raw = fs.readFileSync(path.join(base, f), 'utf8');
+            const meta = JSON.parse(raw);
+            if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
+              console.warn(`[list-remnants] Пропущен (не объект): ${f}`);
+              return null;
+            }
+            return {
+              file: f.replace(/\.json$/i, ''),
+              ...meta,
+            };
+          } catch (e) {
+            console.warn(`[list-remnants] Пропущен (битый JSON): ${f} — ${e.message}`);
+            return null;
+          }
+        })
+        .filter(Boolean)
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+      return jsonResponse(res, 200, { ok: true, folder: base, files });
+    } catch (e) {
+      console.error('[list-remnants]', e);
+      return jsonResponse(res, 500, { ok: false, error: e.message });
+    }
+  }
+
+  // ═══ СПИСОК АРХИВНЫХ ОСТАТКОВ ═══
+  if (urlPath === '/api/list-archive' && req.method === 'GET') {
+    try {
+      const base = pathsSettings.remnants;
+      if (!base) return jsonResponse(res, 400, { ok: false, error: 'Папка remnants не задана' });
+      const archive = path.join(base, 'Архив');
+      ensureDir(archive);
+
+      const files = fs.readdirSync(archive)
+        .filter(f => /\.json$/i.test(f) && !f.startsWith('.'))
+        .map(f => {
+          try {
+            const raw = fs.readFileSync(path.join(archive, f), 'utf8');
+            const meta = JSON.parse(raw);
+            if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
+              console.warn(`[list-archive] Пропущен (не объект): ${f}`);
+              return null;
+            }
+            return {
+              file: f.replace(/\.json$/i, ''),
+              ...meta,
+            };
+          } catch (e) {
+            console.warn(`[list-archive] Пропущен (битый JSON): ${f} — ${e.message}`);
+            return null;
+          }
+        })
+        .filter(Boolean)
+        .sort((a, b) => new Date(b.archivedAt || 0) - new Date(a.archivedAt || 0));
+
+      return jsonResponse(res, 200, { ok: true, folder: archive, files });
+    } catch (e) {
+      console.error('[list-archive]', e);
       return jsonResponse(res, 500, { ok: false, error: e.message });
     }
   }

@@ -12,18 +12,37 @@ export function bindStockDxfUI() {
   if (_stockDxfBound) return;
   _stockDxfBound = true;
 
-  const btnLoad = $('btnLoadStockDxf');
   const fileInput = $('stockDxfInput');
-  const btnClear = $('btnClearStockDxf');
+  const btnLoadSheet = $('btnLoadStockDxf');
+  const btnLoadRemnant = $('btnLoadRemnantDxf');
+  const btnClearSheet = $('btnClearStockDxf');
+  const btnClearRemnant = $('btnClearRemnantDxf');
 
-  if (btnLoad && fileInput) {
-    btnLoad.addEventListener('click', () => fileInput.click());
+  // ═══ КНОПКА «📂 ЛИСТ ИЗ DXF» ═══
+  if (btnLoadSheet && fileInput) {
+    btnLoadSheet.addEventListener('click', () => {
+      window._dxfMode = 'sheet';
+      fileInput.click();
+    });
+  }
+
+  // ═══ КНОПКА «📥 ОСТАТОК ИЗ DXF» ═══
+  if (btnLoadRemnant && fileInput) {
+    btnLoadRemnant.addEventListener('click', () => {
+      window._dxfMode = 'remnant';
+      fileInput.click();
+    });
+  }
+
+  // ═══ ОБРАБОТЧИК ЗАГРУЗКИ ФАЙЛА ═══
+  if (fileInput) {
     fileInput.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       e.target.value = '';
       if (!file) return;
       try {
-        setStatus('Загрузка контура заготовки...');
+        const isRemnant = (window._dxfMode === 'remnant');
+        setStatus(isRemnant ? 'Загрузка контура остатка...' : 'Загрузка контура листа...');
         const text = await file.text();
         const parsed = parseDxfText(text, file.name);
         window.stockPolygons = parsed.polygons;
@@ -37,7 +56,10 @@ export function bindStockDxfUI() {
 
         updateStockDxfUI();
         updateStockMiniInfo();
-        setStatus(`Контур заготовки загружен: ${Math.round(parsed.width)}×${Math.round(parsed.height)} мм`);
+        setStatus(isRemnant
+          ? `Остаток загружен: ${Math.round(parsed.width)}×${Math.round(parsed.height)} мм`
+          : `Контур листа загружен: ${Math.round(parsed.width)}×${Math.round(parsed.height)} мм`
+        );
         import('./canvas.js').then(m => m.draw()).catch(() => {});
         schedulePush(500);
       } catch (err) {
@@ -47,14 +69,31 @@ export function bindStockDxfUI() {
     });
   }
 
-  if (btnClear) {
-    btnClear.addEventListener('click', () => {
+  // ═══ КНОПКА «✕» (СБРОС ЛИСТА) ═══
+  if (btnClearSheet) {
+    btnClearSheet.addEventListener('click', () => {
       window.stockPolygons = null;
       window.stockDxfName = null;
       window.stockDxfText = null;
+      window._dxfMode = null;
       updateStockDxfUI();
       updateStockMiniInfo();
-      setStatus('Контур заготовки сброшен');
+      setStatus('Контур листа сброшен');
+      import('./canvas.js').then(m => m.draw()).catch(() => {});
+      schedulePush(500);
+    });
+  }
+
+  // ═══ КНОПКА «✕» (СБРОС ОСТАТКА) ═══
+  if (btnClearRemnant) {
+    btnClearRemnant.addEventListener('click', () => {
+      window.stockPolygons = null;
+      window.stockDxfName = null;
+      window.stockDxfText = null;
+      window._dxfMode = null;
+      updateStockDxfUI();
+      updateStockMiniInfo();
+      setStatus('Остаток сброшен');
       import('./canvas.js').then(m => m.draw()).catch(() => {});
       schedulePush(500);
     });
@@ -153,6 +192,7 @@ export function readParams() {
   p.afYStep = getVal('afYStep', 50);
 
   p.sheetPolygons = window.stockPolygons || null;
+  p.dxfMode = window._dxfMode || null;
 
   return p;
 }
@@ -206,8 +246,10 @@ export function applyParams(params) {
       window.stockPolygons = null;
       window.stockDxfText = null;
       window.stockDxfName = null;
+      window._dxfMode = null;
     } else {
       window.stockPolygons = params.sheetPolygons;
+      window._dxfMode = params.dxfMode || 'sheet';
     }
     updateStockDxfUI();
   }
@@ -343,21 +385,39 @@ export function updateGaParamsUI() {
 
 export function updateStockDxfUI() {
   const info = $('stockDxfInfo');
-  const btnClear = $('btnClearStockDxf');
+  const infoRem = $('remnantDxfInfo');
+  const btnClearSheet = $('btnClearStockDxf');
+  const btnClearRemnant = $('btnClearRemnantDxf');
   const inW = $('inW');
   const inH = $('inH');
 
+  const mode = window._dxfMode || (window.stockPolygons ? 'sheet' : null);
+
   if (window.stockPolygons && window.stockPolygons.length) {
-    if (info) {
-      info.style.display = 'block';
-      info.textContent = `Заготовка из DXF: ${window.stockDxfName || 'контур'}`;
+    if (mode === 'remnant') {
+      if (info) info.style.display = 'none';
+      if (infoRem) {
+        infoRem.style.display = 'block';
+        infoRem.textContent = `📥 Остаток из DXF: ${window.stockDxfName || 'контур'}`;
+      }
+      if (btnClearSheet) btnClearSheet.style.display = 'none';
+      if (btnClearRemnant) btnClearRemnant.style.display = 'inline-block';
+    } else {
+      if (info) {
+        info.style.display = 'block';
+        info.textContent = `📂 Лист из DXF: ${window.stockDxfName || 'контур'}`;
+      }
+      if (infoRem) infoRem.style.display = 'none';
+      if (btnClearSheet) btnClearSheet.style.display = 'inline-block';
+      if (btnClearRemnant) btnClearRemnant.style.display = 'none';
     }
-    if (btnClear) btnClear.style.display = 'inline-block';
     if (inW) inW.readOnly = true;
     if (inH) inH.readOnly = true;
   } else {
     if (info) info.style.display = 'none';
-    if (btnClear) btnClear.style.display = 'none';
+    if (infoRem) infoRem.style.display = 'none';
+    if (btnClearSheet) btnClearSheet.style.display = 'none';
+    if (btnClearRemnant) btnClearRemnant.style.display = 'none';
     if (inW) inW.readOnly = false;
     if (inH) inH.readOnly = false;
   }

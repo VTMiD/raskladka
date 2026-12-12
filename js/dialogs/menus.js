@@ -76,6 +76,10 @@ function setupReports() {
             { type: 'sep' },
             { action: 'save-player-html', icon: '🎬', title: 'Сохранить HTML-плеер', desc: 'Автономная симуляция резки' },
             { action: 'export-csv', icon: '📊', title: 'Экспорт в CSV', desc: 'Спецификация для Excel' },
+            { type: 'sep' },
+            // ═══ ПУНКТЫ ОСТАТКОВ ═══
+            { action: 'print-remnants', icon: '📦', title: 'Печать остатков', desc: 'Листы + Активные + Архив' },
+            { action: 'save-remnants-pdf', icon: '📄', title: 'Сохранить остатки PDF', desc: '→ Остаток\\Отчеты' },
         ],
         onAction: async (action) => {
             if (action === 'save-map-pdf') {
@@ -135,6 +139,80 @@ function setupReports() {
                 });
             } else if (action === 'export-csv') {
                 import('../report/report-csv.js').then(m => m.exportSpecToCSV());
+            } else if (action === 'print-remnants') {
+                // ═══ ПЕЧАТЬ ОСТАТКОВ (модалка с галками) ═══
+                const { buildRemnantsReportHtml } = await import('../report/report.js');
+
+                const modal = document.createElement('div');
+                modal.className = 'modal-overlay active';
+                modal.innerHTML = `
+                  <div class="modal-window" style="width:420px">
+                    <div class="modal-header" style="background:#eaf9ec;border-bottom-color:#9ed5a4;color:#1a6a25">
+                      <span>📦 Печать остатков</span>
+                      <button class="close-btn" id="prClose" style="color:#1a6a25">✕</button>
+                    </div>
+                    <div class="modal-body">
+                      <div style="display:flex; flex-direction:column; gap:10px;">
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px;">
+                          <input type="checkbox" id="prSheets" checked> 📄 Полные листы
+                        </label>
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px;">
+                          <input type="checkbox" id="prActive" checked> 📥 Активные остатки
+                        </label>
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px;">
+                          <input type="checkbox" id="prArchive"> 📦 Архив
+                        </label>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button id="prPrint" class="primary">🖨 Печать</button>
+                      <button id="prCancel">Отмена</button>
+                    </div>
+                  </div>
+                `;
+                document.body.appendChild(modal);
+                const close = () => modal.remove();
+                modal.querySelector('#prClose').onclick = close;
+                modal.querySelector('#prCancel').onclick = close;
+                modal.addEventListener('click', e => { if (e.target === modal) close(); });
+
+                modal.querySelector('#prPrint').onclick = async () => {
+                    const includeSheets = modal.querySelector('#prSheets').checked;
+                    const includeActive = modal.querySelector('#prActive').checked;
+                    const includeArchive = modal.querySelector('#prArchive').checked;
+                    if (!includeSheets && !includeActive && !includeArchive) {
+                        alert('Выберите хотя бы одну группу');
+                        return;
+                    }
+                    close();
+                    const html = await buildRemnantsReportHtml({ includeSheets, includeActive, includeArchive });
+                    const d = new Date();
+                    const pad = n => String(n).padStart(2, '0');
+                    const dateStr = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+                    const name = await askFileNameWithPath({
+                        title: '🖨 Печать остатков',
+                        defaultName: `Остатки_${dateStr}`,
+                        saveLabel: '🖨 Печать',
+                    });
+                    if (name) doPrint(html, 'portrait', name);
+                };
+            } else if (action === 'save-remnants-pdf') {
+                // ═══ СОХРАНИТЬ ОСТАТКИ PDF (в папку Остаток\Отчеты) ═══
+                const { buildRemnantsReportHtml } = await import('../report/report.js');
+                const d = new Date();
+                const pad = n => String(n).padStart(2, '0');
+                const dateStr = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+
+                await saveReportToFolder({
+                    key: null,
+                    defaultName: `Остатки_${dateStr}`,
+                    dialogTitle: '📄 Сохранить остатки PDF',
+                    html: await buildRemnantsReportHtml({ includeSheets: true, includeActive: true, includeArchive: true }),
+                    orientation: 'portrait',
+                    category: 'remnants',       // ← в папку Остаток
+                    subfolder: 'Отчеты',         // → Остаток\Отчеты
+                    destinationHint: makeDestinationHint('remnants', 'Отчеты'),
+                });
             }
         },
     });

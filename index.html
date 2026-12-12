@@ -28,7 +28,7 @@
   <button id="btnNestRemnant" title="Доразложить остальные детали вокруг зафиксированных">▶ На остатке</button>
   <button id="btnOpenAutofit">🎯 Подбор заготовки</button>
   <button id="btnOpenRemnantCatalog" title="Каталог остатков со всех листов">📚 Остатки</button>
-  <button id="btnSaveProject" title="Сохранить весь проект в один файл (.dxfnest.json)">💾 Сохранить проект</button>
+    <button id="btnSaveProject" title="Сохранить весь проект в один файл (.dxfnest.json)">💾 Сохранить проект</button>
   <button id="btnLoadProject" title="Открыть проект из файла (.dxfnest.json)">📂 Открыть проект</button>
   <input type="file" id="projectFileInput" accept=".json,.dxfnest,application/json" hidden>
   <button id="btnExport">Экспорт DXF (всё)</button>
@@ -82,11 +82,15 @@
 <div class="row"><label>X (ширина), мм</label><input id="inW" type="number" value="3000" step="1" min="1"></div>
 <div class="row"><label>Y (высота), мм</label><input id="inH" type="number" value="1500" step="1" min="1"></div>
 
-<div class="row" style="margin-top:6px">
-  <button type="button" id="btnLoadStockDxf" style="flex:1" title="Загрузить контур заготовки из DXF">📂 Заготовка из DXF</button>
-  <button type="button" class="danger" id="btnClearStockDxf" title="Сбросить контур" style="display:none">✕</button>
+<div class="row" style="margin-top:6px; gap:4px;">
+  <button type="button" id="btnLoadStockDxf" style="flex:1; font-size:12px; padding:6px 4px;" title="Загрузить контур полного листа из DXF">📂 Лист из DXF</button>
+  <button type="button" id="btnLoadRemnantDxf" style="flex:1; font-size:12px; padding:6px 4px;" title="Загрузить контур остатка из DXF">📥 Остаток из DXF</button>
+  <button type="button" id="btnPickRemnant" style="flex:1; font-size:12px; padding:6px 4px;" title="Выбрать остаток из папки">📥 Из папки</button>
+  <button type="button" class="danger" id="btnClearStockDxf" title="Сбросить контур" style="display:none; flex:0 0 auto; padding:6px 8px;">✕</button>
+  <button type="button" class="danger" id="btnClearRemnantDxf" title="Сбросить остаток" style="display:none; flex:0 0 auto; padding:6px 8px;">✕</button>
 </div>
 <div class="hint" id="stockDxfInfo" style="display:none;color:#2a6a30"></div>
+<div class="hint" id="remnantDxfInfo" style="display:none;color:#8a5a00"></div>
 <input type="file" id="stockDxfInput" accept=".dxf" hidden>
 
 <div class="row"><label>Толщина, мм</label><input id="inThick" type="number" value="6" step="0.5" min="0.1"></div>

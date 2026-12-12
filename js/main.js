@@ -31,6 +31,12 @@ import { bindLayersUI } from './layers.js';
 import { initSplash } from './splash.js';
 import { initHelp } from './help/help.js';
 
+// ═══ ПРИВЯЗКА НОВОЙ КНОПКИ «📥 ИЗ ПАПКИ» ═══
+import { bindRemnantPickerUI } from './remnants/remnant-picker.js';
+
+// ═══ ПРИВЯЗКА КНОПКИ «💾» (СОХРАНЕНИЕ ОСТАТКА) ═══
+import { saveRemnantToDisk } from './canvas-remnant.js';
+
 function initNestRunner() {
   const btnNest = $('btnNest');
   if (!btnNest) return;
@@ -157,6 +163,10 @@ safeBind('bindExportsUI',        bindExportsUI);
 safeBind('bindArrayUI',          bindArrayUI);
 safeBind('bindFixingUI',         bindFixingUI);
 safeBind('bindRemnantCatalogUI', bindRemnantCatalogUI);
+
+// ═══ НОВАЯ ПРИВЯЗКА (ИЗ ПАПКИ) ═══
+safeBind('bindRemnantPickerUI',  bindRemnantPickerUI);
+
 safeBind('bindLayersUI',         bindLayersUI);
 safeBind('initUI',               initUI);
 safeBind('initDialogs',          initDialogs);
@@ -192,7 +202,6 @@ probeServer().then(() => {
   if (isServerAvailable()) syncSavedPathsToServer();
 }).catch(() => {});
 
-
 initSplash();
 
 // ═══ ПРИВЯЗКА КНОПКИ "ЗАДАНИЯ" ═══
@@ -215,5 +224,24 @@ if (btnShipment) {
       console.error('Ошибка загрузки модуля shipment:', err);
       alert('Не удалось загрузить модуль сборки комплекта: ' + err.message);
     });
+  });
+}
+
+// ═══ ПРИВЯЗКА КНОПКИ «💾» (СОХРАНЕНИЕ ОСТАТКА) ═══
+const _btnSaveRemnant = document.getElementById('btnSaveRemnant');
+if (_btnSaveRemnant) {
+  _btnSaveRemnant.addEventListener('click', async () => {
+    // Ищем последний несохранённый ручной остаток на любом листе
+    for (let si = 0; si < state.sheets.length; si++) {
+      const sh = state.sheets[si];
+      if (!sh.remnants) continue;
+      for (let ri = sh.remnants.length - 1; ri >= 0; ri--) {
+        if (sh.remnants[ri]._manual && !sh.remnants[ri]._saved) {
+          await saveRemnantToDisk(si, ri);
+          return;
+        }
+      }
+    }
+    alert('Нет несохранённых остатков.\n\nСначала нажмите «📦 Остаток» и кликните в свободную область листа.');
   });
 }
