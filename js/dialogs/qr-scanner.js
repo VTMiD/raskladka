@@ -102,6 +102,63 @@ function applyScannedSheetData(data, resultEl) {
     updateReport();
 }
 
+// ═══ НОВОЕ: обработка REMNANT:ID ═══
+async function loadRemnantFromFolder(remnantId, resultEl) {
+    if (!isServerAvailable()) {
+        const msg = '⚠ Загрузка остатка по QR доступна только при запущенном локальном сервере (папка «Остаток»).';
+        setStatus(msg);
+        if (resultEl) resultEl.textContent = msg;
+        return;
+    }
+    const cleanId = String(remnantId).replace(/\.(dxf|json)$/i, '');
+    try {
+        const res = await fetch('/api/list-remnants');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
+        const files = data.files || [];
+        const f = files.find(x => x.file === cleanId);
+        if (!f) {
+            throw new Error(`Остаток «${cleanId}» не найден в папке «Остаток»`);
+        }
+
+        // Подставляем размеры и толщину
+        const inW = document.getElementById('inW');
+        const inH = document.getElementById('inH');
+        const inThick = document.getElementById('inThick');
+        if (inW) inW.value = String(Math.round(f.width || 0));
+        if (inH) inH.value = String(Math.round(f.height || 0));
+        if (inThick && f.thickness) inThick.value = String(f.thickness);
+
+        // Сброс DXF-заготовки
+        window.stockPolygons = null;
+        window.stockDxfName = null;
+        window.stockDxfText = null;
+        window._dxfMode = null;
+
+        // Если у остатка есть полигон — используем как контур
+        if (f.polygon && f.polygon.length >= 3) {
+            window.stockPolygons = [f.polygon.map(([x, y]) => [x, y])];
+            window.stockDxfName = `${f.file} (остаток)`;
+            window._dxfMode = 'remnant';
+        }
+
+        updateSumGap();
+        updateActiveProfileFromFields();
+        resetCamera();
+        draw();
+        updateReport();
+
+        const msg = `✅ Остаток «${f.file}» загружен: ${Math.round(f.width)}×${Math.round(f.height)}×${f.thickness} мм`;
+        setStatus(msg);
+        if (resultEl) resultEl.textContent = msg;
+    } catch (err) {
+        console.error(err);
+        const msg = `❌ ${err.message}`;
+        setStatus(msg);
+        if (resultEl) resultEl.textContent = msg;
+    }
+}
+
 export async function openQrScanner() {
     if (!window.jsQR) {
         try {
@@ -197,6 +254,10 @@ export async function openQrScanner() {
             } else if (/^PROJECT:/i.test(cleanData)) {
                 const projName = cleanData.replace(/^PROJECT:/i, '').trim();
                 loadProjectFromServer(projName, resultEl);
+            } else if (/^REMNANT:/i.test(cleanData)) {
+                // ═══ НОВОЕ: REMNANT:ID ═══
+                const remId = cleanData.replace(/^REMNANT:/i, '').trim();
+                loadRemnantFromFolder(remId, resultEl);
             } else {
                 let parsed = null;
                 try { parsed = JSON.parse(cleanData); }

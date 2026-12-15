@@ -87,6 +87,10 @@ const server = http.createServer(async (req, res) => {
             ensureDir(path.join(data[key], 'Архив'));
             ensureDir(path.join(data[key], 'Q-KOD'));
           }
+
+          if (key === 'sheets' || key === 'parts') {
+            ensureDir(path.join(data[key], 'Q-KOD'));
+          }
         }
       }
       if (data.parts) dxfFolderPath = data.parts;
@@ -139,6 +143,7 @@ const server = http.createServer(async (req, res) => {
 
       ensureDir(base);
       ensureDir(path.join(base, 'Архив'));
+      ensureDir(path.join(base, 'Q-KOD'));
 
       const safeName = path.basename(String(fileName)).replace(/\.(dxf|json)$/i, '');
       const dxfPath = path.join(base, safeName + '.dxf');
@@ -155,7 +160,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // ═══ АРХИВАЦИЯ ОСТАТКА (с добавлением archivedAt) ═══
+  // ═══ АРХИВАЦИЯ ОСТАТКА (DXF + JSON + SVG → Архив) ═══
   if (urlPath === '/api/archive-remnant' && req.method === 'POST') {
     try {
       const data = await readJsonBody(req);
@@ -177,7 +182,6 @@ const server = http.createServer(async (req, res) => {
       let moved = 0;
       if (fs.existsSync(dxfSrc)) { fs.renameSync(dxfSrc, dxfDst); moved++; }
       if (fs.existsSync(jsonSrc)) {
-        // Добавляем archivedAt в JSON
         try {
           const raw = fs.readFileSync(jsonSrc, 'utf8');
           const meta = JSON.parse(raw);
@@ -190,6 +194,11 @@ const server = http.createServer(async (req, res) => {
         moved++;
       }
 
+      // ═══ Перемещаем QR (.svg) из Q-KOD в Архив (в корень) ═══
+      const svgSrc = path.join(base, 'Q-KOD', safeName + '.svg');
+      const svgDst = path.join(archive, safeName + '.svg');
+      if (fs.existsSync(svgSrc)) { fs.renameSync(svgSrc, svgDst); moved++; }
+
       if (!moved) return jsonResponse(res, 404, { ok: false, error: 'Файлы остатка не найдены' });
       console.log(`[archive-remnant] ✓ ${safeName} → Архив`);
       return jsonResponse(res, 200, { ok: true, moved });
@@ -199,7 +208,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // ═══ ВОЗВРАТ ИЗ АРХИВА ═══
+  // ═══ ВОЗВРАТ ИЗ АРХИВА (DXF + JSON + SVG ← Архив) ═══
   if (urlPath === '/api/restore-remnant' && req.method === 'POST') {
     try {
       const data = await readJsonBody(req);
@@ -221,7 +230,6 @@ const server = http.createServer(async (req, res) => {
       let moved = 0;
       if (fs.existsSync(dxfSrc)) { fs.renameSync(dxfSrc, dxfDst); moved++; }
       if (fs.existsSync(jsonSrc)) {
-        // Сбрасываем archivedAt
         try {
           const raw = fs.readFileSync(jsonSrc, 'utf8');
           const meta = JSON.parse(raw);
@@ -234,6 +242,12 @@ const server = http.createServer(async (req, res) => {
         }
         moved++;
       }
+
+      // ═══ Возвращаем QR (.svg) из Архива в Q-KOD ═══
+      const svgSrc = path.join(archive, safeName + '.svg');
+      const svgDst = path.join(base, 'Q-KOD', safeName + '.svg');
+      ensureDir(path.join(base, 'Q-KOD'));
+      if (fs.existsSync(svgSrc)) { fs.renameSync(svgSrc, svgDst); moved++; }
 
       if (!moved) return jsonResponse(res, 404, { ok: false, error: 'Файлы остатка не найдены в архиве' });
       console.log(`[restore-remnant] ✓ ${safeName} ← Архив`);

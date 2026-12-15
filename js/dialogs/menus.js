@@ -77,7 +77,6 @@ function setupReports() {
             { action: 'save-player-html', icon: '🎬', title: 'Сохранить HTML-плеер', desc: 'Автономная симуляция резки' },
             { action: 'export-csv', icon: '📊', title: 'Экспорт в CSV', desc: 'Спецификация для Excel' },
             { type: 'sep' },
-            // ═══ ПУНКТЫ ОСТАТКОВ ═══
             { action: 'print-remnants', icon: '📦', title: 'Печать остатков', desc: 'Листы + Активные + Архив' },
             { action: 'save-remnants-pdf', icon: '📄', title: 'Сохранить остатки PDF', desc: '→ Остаток\\Отчеты' },
         ],
@@ -209,8 +208,8 @@ function setupReports() {
                     dialogTitle: '📄 Сохранить остатки PDF',
                     html: await buildRemnantsReportHtml({ includeSheets: true, includeActive: true, includeArchive: true }),
                     orientation: 'portrait',
-                    category: 'remnants',       // ← в папку Остаток
-                    subfolder: 'Отчеты',         // → Остаток\Отчеты
+                    category: 'remnants',
+                    subfolder: 'Отчеты',
                     destinationHint: makeDestinationHint('remnants', 'Отчеты'),
                 });
             }
@@ -374,7 +373,7 @@ function setupTools() {
             { action: 'import-list', icon: '📋', title: 'Импорт из списка', desc: 'Вставить номера деталей из мессенджера' },
             { type: 'sep' },
             { action: 'autofit', icon: '🎯', title: 'Подбор заготовки', desc: 'Автоматический подбор размера листа' },
-            { action: 'catalog', icon: '📚', title: 'Каталог остатков', desc: 'Список остатков со всех листов' },
+            { action: 'catalog', icon: '📚', title: 'Каталог остатков', desc: 'Список остатков из папки' },
             { action: 'shipment', icon: '📦', title: 'Подготовить в цех', desc: 'Комплект документов' },
             { action: 'toggle-names', icon: '🔤', title: 'Показывать названия', desc: 'Отображать имена деталей на холсте', type: 'checkbox', checked: state.showNames !== false },
             { action: 'toggle-cut-order', icon: '🔢', title: 'Показывать номера реза', desc: 'Номера в правом верхнем углу деталей', type: 'checkbox', checked: state.showCutOrder !== false },
@@ -383,7 +382,10 @@ function setupTools() {
             if (action === 'scan-qr') openQrScanner();
             else if (action === 'import-list') openImportListModal();
             else if (action === 'autofit') btnAutofit.click();
-            else if (action === 'catalog') btnCatalog.click();
+            else if (action === 'catalog') {
+                // ═══ НОВОЕ: открывает модалку из папки (remnant-picker) ═══
+                import('../remnants/remnant-picker.js').then(m => m.openRemnantPicker());
+            }
             else if (action === 'shipment') import('../../GsCAM/shipment.js').then(m => m.openShipmentModal());
             else if (action === 'toggle-names') { state.showNames = isChecked; import('../canvas.js').then(m => m.draw()); }
             else if (action === 'toggle-cut-order') { state.showCutOrder = isChecked; import('../canvas.js').then(m => m.draw()); }

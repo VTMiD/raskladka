@@ -195,7 +195,7 @@ export function handleRemnantClick(wx, wy) {
   pushHistory();
 }
 
-// ═══ Сохранение остатка на диск (DXF + JSON-паспорт) ═══
+// ═══ Сохранение остатка на диск (DXF + JSON-паспорт + опционально QR) ═══
 export async function saveRemnantToDisk(sheetIdx, remnantIdx) {
   const sheet = state.sheets[sheetIdx];
   if (!sheet || !sheet.remnants || !sheet.remnants[remnantIdx]) {
@@ -214,11 +214,14 @@ export async function saveRemnantToDisk(sheetIdx, remnantIdx) {
   const t = params.thickness;
   const baseName = `Ostatok_${w}x${h}x${t}_${dateStr}`;
 
-  const fileName = await new Promise(resolve => {
+  // ═══ Читаем запомненное значение галочки (по умолчанию — false) ═══
+  const savedQr = localStorage.getItem('raskladka.saveRemnantQr') === 'true';
+
+  const result = await new Promise(resolve => {
     const modal = document.createElement('div');
     modal.className = 'modal-overlay active';
     modal.innerHTML = `
-      <div class="modal-window" style="width:460px">
+      <div class="modal-window" style="width:480px">
         <div class="modal-header" style="background:#eaf9ec;border-bottom-color:#9ed5a4;color:#1a6a25">
           <span>📦 Сохранить остаток в DXF</span>
           <button class="close-btn" id="rsClose" style="color:#1a6a25">✕</button>
@@ -231,6 +234,12 @@ export async function saveRemnantToDisk(sheetIdx, remnantIdx) {
           <div class="hint" style="margin-bottom:6px">Имя файла (без расширения .dxf)</div>
           <input id="rsName" type="text" value="${baseName}"
                  style="width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:4px;font-size:15px;font-family:monospace;box-sizing:border-box" autocomplete="off">
+          <div style="margin-top:10px; padding:8px 10px; background:#f9f9f9; border:1px solid #ddd; border-radius:4px;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px;">
+              <input type="checkbox" id="rsSaveQr" ${savedQr ? 'checked' : ''} style="cursor:pointer;">
+              💾 Сохранить QR-код (в Остаток\\Q-KOD)
+            </label>
+          </div>
           <div style="margin-top:6px;font-size:11px;color:#666">
             Будут сохранены: <b>${baseName}.dxf</b> + <b>${baseName}.json</b>
           </div>
@@ -243,6 +252,7 @@ export async function saveRemnantToDisk(sheetIdx, remnantIdx) {
     document.body.appendChild(modal);
 
     const inp = modal.querySelector('#rsName');
+    const qrCheck = modal.querySelector('#rsSaveQr');
     inp.focus(); inp.select();
 
     const close = (val) => { modal.remove(); resolve(val); };
@@ -251,7 +261,9 @@ export async function saveRemnantToDisk(sheetIdx, remnantIdx) {
     modal.querySelector('#rsOk').onclick = () => {
       const v = (inp.value || '').trim().replace(/\.(dxf|json)$/i, '');
       if (!v) { inp.focus(); return; }
-      close(v);
+      const saveQr = qrCheck ? !!qrCheck.checked : false;
+      try { localStorage.setItem('raskladka.saveRemnantQr', String(saveQr)); } catch (_) {}
+      close({ fileName: v, saveQr });
     };
     inp.addEventListener('keydown', e => {
       if (e.key === 'Enter') { e.preventDefault(); modal.querySelector('#rsOk').click(); }
@@ -259,16 +271,16 @@ export async function saveRemnantToDisk(sheetIdx, remnantIdx) {
     });
   });
 
-  if (!fileName) return false;
+  if (!result) return false;
 
-  // Генерируем DXF (LWPOLYLINE)
+  const { fileName, saveQr } = result;
+
   const poly = r.polygon && r.polygon.length >= 3
     ? r.polygon
     : [[r.rect.x1, r.rect.y1], [r.rect.x2, r.rect.y1], [r.rect.x2, r.rect.y2], [r.rect.x1, r.rect.y2]];
 
   const dxf = buildDxfPolyline(poly, { layer: 'REMNANT' });
 
-  // Генерируем JSON-паспорт
   const json = {
     id: fileName,
     thickness: params.thickness,
@@ -292,11 +304,40 @@ export async function saveRemnantToDisk(sheetIdx, remnantIdx) {
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
 
+    // ═══ QR-код (если галка стоит) ═══
+    let qrSaved = false;
+    if (saveQr) {
+      try {
+        const { makeQrSvg } = await import('./qr-barcode.js');
+        const qrSvg = makeQrSvg(`REMNANT:${fileName}`, { cellSize: 10, margin: 4 });
+        const qrRes = await fetch('/api/save-file', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: 'remnants',
+            subfolder: 'Q-KOD',
+            fileName: fileName + '.svg',
+            content: qrSvg,
+          }),
+        });
+        const qrData = await qrRes.json();
+        if (qrData.ok) qrSaved = true;
+      } catch (e) {
+        console.warn('[remnant] QR save failed:', e);
+      }
+    }
+
     r._saved = true;
     r._fileName = fileName;
 
-    setStatus(`✅ Остаток сохранён: ${fileName}.dxf + .json`);
-    alert(`✅ Остаток сохранён!\n\n${fileName}.dxf\n${fileName}.json\n\nПапка: ${data.path || 'Остаток'}`);
+    setStatus(`✅ Остаток сохранён: ${fileName}.dxf + .json` + (qrSaved ? ' + QR' : ''));
+    alert(
+      `✅ Остаток сохранён!\n\n` +
+      `${fileName}.dxf\n` +
+      `${fileName}.json\n` +
+      (qrSaved ? `${fileName}.svg (QR → Остаток\\Q-KOD)\n` : '') +
+      `\nПапка: ${data.path || 'Остаток'}`
+    );
     draw();
     return true;
   } catch (e) {
