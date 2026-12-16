@@ -1,5 +1,5 @@
 // js/autofit.js
-import { $, sleep, setStatus } from './utils.js';
+import { $, sleep, setStatus, isServerAvailable } from './utils.js';
 import { state } from './state.js';
 import { nestWithOrder, STRATEGIES } from './nesting.js';
 import { readParams, getAutofitValues, applyParams, updateAutofitCount } from './params.js';
@@ -133,7 +133,7 @@ function ensureRemnantsSection() {
     });
   }
 
-  // ═══ 3. ВСЕ КНОПКИ — В MODAL-FOOTER (всегда видны) ═══
+  // ═══ 3. ВСЕ КНОПКИ — В MODAL-FOOTER ═══
   const modalFooter = modal.querySelector('.modal-footer');
   if (modalFooter) {
     modalFooter.innerHTML = `
@@ -147,7 +147,6 @@ function ensureRemnantsSection() {
     `;
     modalFooter.style.display = 'flex';
 
-    // Привязываем кнопки
     const stopBtn = modalFooter.querySelector('#btnAutoFitStop');
     if (stopBtn) stopBtn.onclick = () => {
       autofitStop = true;
@@ -173,16 +172,38 @@ function ensureRemnantsSection() {
   return section;
 }
 
+// ═══ Загрузка остатков (сервер / браузер) ═══
 async function loadRemnants() {
   const listEl = $('afRemnantsList');
   const infoEl = $('afRemnantsInfo');
   if (!listEl) return;
   listEl.innerHTML = '<div style="padding:10px; text-align:center; color:#888; font-size:12px;">Загрузка...</div>';
   try {
-    const res = await fetch('/api/list-remnants');
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
-    _afRemnants = (data.files || []).filter(f => !f.used);
+    let files = [];
+    if (isServerAvailable()) {
+      // ═══ Локальный сервер ═══
+      const res = await fetch('/api/list-remnants');
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
+      files = data.files || [];
+    } else {
+      // ═══ Браузер (FS Access API) ═══
+      const { listFiles, readFile, hasFSAccess } = await import('../access/access-core.js');
+      if (!hasFSAccess()) {
+        listEl.innerHTML = '<div style="padding:10px; text-align:center; color:#b00; font-size:12px;">Браузер не поддерживает выбор папки. Используйте Chrome/Edge.</div>';
+        if (infoEl) infoEl.textContent = 'Нет доступа';
+        return;
+      }
+      const names = await listFiles('remnants', n => /\.json$/i.test(n));
+      for (const name of names) {
+        try {
+          const raw = await readFile('remnants', name);
+          const meta = JSON.parse(raw);
+          files.push({ file: name.replace(/\.json$/i, ''), ...meta });
+        } catch (_) {}
+      }
+    }
+    _afRemnants = files.filter(f => !f.used);
     renderRemnantsList();
   } catch (e) {
     listEl.innerHTML = `<div style="padding:10px; text-align:center; color:#b00; font-size:12px;">Ошибка: ${e.message}</div>`;
@@ -261,7 +282,6 @@ export function bindAutofitUI(){
     if(e.key === 'Escape' && autofitModal().classList.contains('active')) closeAutofitModal();
   });
 
-  // Кнопка «🎯 Подобрать» — берём из modal-footer (после реконструкции)
   document.addEventListener('click', (e) => {
     if (e.target && e.target.id === 'btnAutoFit') {
       runAutofit();

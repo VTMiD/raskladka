@@ -1,7 +1,7 @@
 // js/remnants/remnant-picker.js
 import { state } from '../state.js';
 import { readParams, updateStockDxfUI, updateStockMiniInfo } from '../params.js';
-import { setStatus } from '../utils.js';
+import { setStatus, isServerAvailable } from '../utils.js';
 import { draw } from '../canvas.js';
 
 let _activeFiles = [];
@@ -11,6 +11,200 @@ let _selected = new Set();
 let _modal = null;
 let _lastSelectedItem = null;
 
+// ═══ Локальный режим (сервер) ═══
+async function loadActiveServer() {
+  const res = await fetch('/api/list-remnants');
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
+  return (data.files || []).filter(f => !f.used);
+}
+
+async function loadArchiveServer() {
+  const res = await fetch('/api/list-archive');
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
+  return data.files || [];
+}
+
+async function archiveServer(fileName) {
+  const res = await fetch('/api/archive-remnant', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fileName }),
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Ошибка');
+}
+
+async function restoreServer(fileName) {
+  const res = await fetch('/api/restore-remnant', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fileName }),
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Ошибка');
+}
+
+// ═══ Браузерный режим (FS Access API) ═══
+async function loadActiveBrowser() {
+  const { listFiles, readFile } = await import('../access/access-core.js');
+  const names = await listFiles('remnants', n => /\.json$/i.test(n));
+  const files = [];
+  for (const name of names) {
+    try {
+      const raw = await readFile('remnants', name);
+      const meta = JSON.parse(raw);
+      files.push({ file: name.replace(/\.json$/i, ''), ...meta });
+    } catch (_) {}
+  }
+  return files.filter(f => !f.used);
+}
+
+async function loadArchiveBrowser() {
+  const { getHandle, listFiles, readFile } = await import('../access/access-core.js');
+  const handle = await getHandle('remnants', false);
+  if (!handle) return [];
+  let archiveHandle;
+  try {
+    archiveHandle = await handle.getDirectoryHandle('Архив', { create: false });
+  } catch (_) {
+    return []; // Архив не создан — пусто
+  }
+  const names = [];
+  for await (const [name, entry] of archiveHandle.entries()) {
+    if (entry.kind === 'file' && /\.json$/i.test(name)) names.push(name);
+  }
+  const files = [];
+  for (const name of names) {
+    try {
+      const fh = await archiveHandle.getFileHandle(name);
+      const f = await fh.getFile();
+      const raw = await f.text();
+      const meta = JSON.parse(raw);
+      files.push({ file: name.replace(/\.json$/i, ''), ...meta });
+    } catch (_) {}
+  }
+  return files;
+}
+
+async function archiveBrowser(fileName) {
+  const { getHandle, readFile, writeFile, removeFile } = await import('../access/access-core.js');
+  const handle = await getHandle('remnants', true);
+  if (!handle) throw new Error('Не выбрана папка остатков');
+
+  // Читаем JSON
+  const jsonRaw = await readFile('remnants', fileName + '.json');
+  if (!jsonRaw) throw new Error('JSON остатка не найден');
+  const meta = JSON.parse(jsonRaw);
+  meta.archivedAt = new Date().toISOString();
+
+  // Создаём папку Архив
+  const archiveHandle = await handle.getDirectoryHandle('Архив', { create: true });
+
+  // Переносим .dxf
+  try {
+    const fh = await handle.getFileHandle(fileName + '.dxf');
+    const f = await fh.getFile();
+    const content = await f.text();
+    const ah = await archiveHandle.getFileHandle(fileName + '.dxf', { create: true });
+    const w = await ah.createWritable();
+    await w.write(content);
+    await w.close();
+    await removeFile('remnants', fileName + '.dxf');
+  } catch (_) {}
+
+  // Переносим .json
+  try {
+    const ah = await archiveHandle.getFileHandle(fileName + '.json', { create: true });
+    const w = await ah.createWritable();
+    await w.write(JSON.stringify(meta, null, 2));
+    await w.close();
+    await removeFile('remnants', fileName + '.json');
+  } catch (_) {}
+
+  // Переносим .svg (QR)
+  try {
+    const fh = await handle.getDirectoryHandle('Q-KOD', { create: false });
+    const qh = await fh.getFileHandle(fileName + '.svg');
+    const qf = await qh.getFile();
+    const content = await qf.text();
+    const ah = await archiveHandle.getFileHandle(fileName + '.svg', { create: true });
+    const w = await ah.createWritable();
+    await w.write(content);
+    await w.close();
+    await fh.removeEntry(fileName + '.svg');
+  } catch (_) {}
+}
+
+async function restoreBrowser(fileName) {
+  const { getHandle, readFile, removeFile } = await import('../access/access-core.js');
+  const handle = await getHandle('remnants', true);
+  if (!handle) throw new Error('Не выбрана папка остатков');
+
+  const archiveHandle = await handle.getDirectoryHandle('Архив', { create: false });
+
+  // Возвращаем .dxf
+  try {
+    const fh = await archiveHandle.getFileHandle(fileName + '.dxf');
+    const f = await fh.getFile();
+    const content = await f.text();
+    const dh = await handle.getFileHandle(fileName + '.dxf', { create: true });
+    const w = await dh.createWritable();
+    await w.write(content);
+    await w.close();
+    await archiveHandle.removeEntry(fileName + '.dxf');
+  } catch (_) {}
+
+  // Возвращаем .json (сбрасываем archivedAt)
+  try {
+    const fh = await archiveHandle.getFileHandle(fileName + '.json');
+    const f = await fh.getFile();
+    const raw = await f.text();
+    const meta = JSON.parse(raw);
+    delete meta.archivedAt;
+    meta.used = false;
+    const dh = await handle.getFileHandle(fileName + '.json', { create: true });
+    const w = await dh.createWritable();
+    await w.write(JSON.stringify(meta, null, 2));
+    await w.close();
+    await archiveHandle.removeEntry(fileName + '.json');
+  } catch (_) {}
+
+  // Возвращаем .svg в Q-KOD
+  try {
+    const qh = await handle.getDirectoryHandle('Q-KOD', { create: true });
+    const fh = await archiveHandle.getFileHandle(fileName + '.svg');
+    const f = await fh.getFile();
+    const content = await f.text();
+    const dh = await qh.getFileHandle(fileName + '.svg', { create: true });
+    const w = await dh.createWritable();
+    await w.write(content);
+    await w.close();
+    await archiveHandle.removeEntry(fileName + '.svg');
+  } catch (_) {}
+}
+
+// ═══ Универсальные функции ═══
+async function loadActive() {
+  if (isServerAvailable()) {
+    _activeFiles = await loadActiveServer();
+  } else {
+    _activeFiles = await loadActiveBrowser();
+  }
+  if (_currentTab === 'active') renderList(_activeFiles);
+}
+
+async function loadArchive() {
+  if (isServerAvailable()) {
+    _archiveFiles = await loadArchiveServer();
+  } else {
+    _archiveFiles = await loadArchiveBrowser();
+  }
+  if (_currentTab === 'archive') renderList(_archiveFiles);
+}
+
+// ═══ Открытие модалки ═══
 export function openRemnantPicker() {
   const modal = document.createElement('div');
   modal.className = 'modal-overlay active';
@@ -93,30 +287,6 @@ function switchTab(tab) {
     renderList(_archiveFiles);
   }
   updateActionButtons();
-}
-
-async function loadActive() {
-  try {
-    const res = await fetch('/api/list-remnants');
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
-    _activeFiles = (data.files || []).filter(f => !f.used);
-    if (_currentTab === 'active') renderList(_activeFiles);
-  } catch (e) {
-    console.error('[remnant-picker] loadActive:', e);
-  }
-}
-
-async function loadArchive() {
-  try {
-    const res = await fetch('/api/list-archive');
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
-    _archiveFiles = data.files || [];
-    if (_currentTab === 'archive') renderList(_archiveFiles);
-  } catch (e) {
-    console.error('[remnant-picker] loadArchive:', e);
-  }
 }
 
 function renderList(files) {
@@ -227,7 +397,6 @@ function updateActionButtons() {
   const count = _selected.size;
   selInfo.textContent = count > 0 ? `Выделено: ${count}` : 'Ничего не выделено';
 
-  // Печать — всегда активна
   printBtn.style.display = 'inline-block';
   printBtn.disabled = false;
 
@@ -280,13 +449,8 @@ async function doArchive() {
 
   for (const fileName of files) {
     try {
-      const res = await fetch('/api/archive-remnant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName }),
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Ошибка');
+      if (isServerAvailable()) await archiveServer(fileName);
+      else await archiveBrowser(fileName);
     } catch (e) {
       console.error('[archive]', fileName, e);
       alert(`Ошибка архивации ${fileName}: ${e.message}`);
@@ -308,13 +472,8 @@ async function doRestore() {
 
   for (const fileName of files) {
     try {
-      const res = await fetch('/api/restore-remnant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName }),
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Ошибка');
+      if (isServerAvailable()) await restoreServer(fileName);
+      else await restoreBrowser(fileName);
     } catch (e) {
       console.error('[restore]', fileName, e);
       alert(`Ошибка возврата ${fileName}: ${e.message}`);
@@ -330,8 +489,7 @@ async function doRestore() {
 }
 
 async function doPrint() {
-  const { buildRemnantsReportHtml } = await import('../report/report.js');
-  const { doPrint: doPrintFn } = await import('../report/report.js');
+  const { buildRemnantsReportHtml, doPrint: doPrintFn } = await import('../report/report.js');
   const { askFileNameWithPath } = await import('../utils.js');
 
   const isActive = _currentTab === 'active';

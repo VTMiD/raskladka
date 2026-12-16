@@ -55,12 +55,9 @@ export const ADVICE = [
 
 export const CATEGORIES = ['Все', 'Раскладка', 'Остатки', 'Экспорт', 'G-code', 'Проект'];
 
-// ═══════════════════════════════════════════════════════════════
-// ОБРАТНАЯ СВЯЗЬ
-// ═══════════════════════════════════════════════════════════════
 export const FEEDBACK = {
-  email: 'blagoyvv@gmail.com',
-  max: 'https://max.ru/join/clKk4c77ai4Daq-_BCO1I6EJKnS5D64w8Yvg6ENN6Xo',
-  telegram: '',
+  email: 'you@example.com',
+  telegram: 'https://t.me/your_channel',
+  max: 'https://max.ru/join/JqhPJ-92sYbsP2TxllTW6_Bk72wbyT89XUxPWdPxEnU',
   github: 'https://github.com/vtmid/raskladka/issues',
 };
