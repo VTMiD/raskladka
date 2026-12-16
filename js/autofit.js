@@ -188,7 +188,7 @@ async function loadRemnants() {
       files = data.files || [];
     } else {
       // ═══ Браузер (FS Access API) ═══
-      const { listFiles, readFile, hasFSAccess } = await import('../access/access-core.js');
+      const { listFiles, readFile, hasFSAccess } = await import('./access/access-core.js');
       if (!hasFSAccess()) {
         listEl.innerHTML = '<div style="padding:10px; text-align:center; color:#b00; font-size:12px;">Браузер не поддерживает выбор папки. Используйте Chrome/Edge.</div>';
         if (infoEl) infoEl.textContent = 'Нет доступа';
