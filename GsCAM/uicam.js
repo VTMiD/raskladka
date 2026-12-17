@@ -1,13 +1,13 @@
 // GsCAM/uicam.js
-import { $, setStatus, todayIso, sanitizeFileName, attachTranslitOnBlur, attachLiveTranslit } from '../js/utils.js';
+import { $, setStatus, todayIso, sanitizeFileName, attachTranslitOnBlur, attachLiveTranslit, isServerAvailable, downloadBlob } from '../js/utils.js';
 import { state } from '../js/state.js';
-import { readParams, makeSafeBaseName } from '../js/params.js';
+import { readParams } from '../js/params.js';
 import { listPosts, getPost, DEFAULT_POST_ID } from './posts/index.js';
 import { sheetToGcode } from './sheet-to-gcode.js';
 import { openSimulation } from './simulation.js';
 import { openShipmentModal } from './shipment.js';
 import { downloadPlayerHtmlForSheet } from './export-player.js';
-import { getCurrentProjectName, buildDefaultFileName } from '../js/project-io.js';
+import { getCurrentProjectName } from '../js/project-io.js';
 
 export function bindGsCamUI() {
   injectStyles();
@@ -70,108 +70,49 @@ function injectStyles() {
     .gscam-warn { font-size: 11px; color: #a05a00; padding: 4px 8px; background: #fff8e1;
       border: 1px solid #f0d9a8; border-radius: 4px; margin-top: 4px; }
     .gscam-stat { font-size: 11px; color: #555; padding: 4px 8px; background:#f5f5f5; border-radius:3px; margin-top:6px }
-    
-    .gscam-feed-box {
-      display: flex; align-items: center; justify-content: space-between;
+    .gscam-feed-box { display: flex; align-items: center; justify-content: space-between;
       background: #eaf4ff; border: 1px solid #c9e0f5; border-radius: 6px;
-      padding: 8px 12px; margin: 8px 0;
-    }
+      padding: 8px 12px; margin: 8px 0; }
     .gscam-feed-box label { font-weight: bold; color: #004a99; flex: none; }
     .gscam-feed-box input { width: 100px; font-weight: bold; color: #004a99; padding: 4px 8px; }
-    
-    .gscam-checkbox-row {
-      display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0;
-      padding: 8px 12px; background: #f9f9f9; border-radius: 6px; border: 1px solid #eee;
-    }
-    .gscam-checkbox-row label {
-      display: flex; align-items: center; gap: 4px; font-weight: normal;
-      font-size: 12px; color: #333; cursor: pointer; flex: none;
-    }
-    
+    .gscam-checkbox-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0;
+      padding: 8px 12px; background: #f9f9f9; border-radius: 6px; border: 1px solid #eee; }
+    .gscam-checkbox-row label { display: flex; align-items: center; gap: 4px; font-weight: normal;
+      font-size: 12px; color: #333; cursor: pointer; flex: none; }
     .gscam-filename-row { display: flex; gap: 6px; align-items: stretch; }
     .gscam-filename-row input { flex: 1; }
     .gscam-filename-row button { padding: 4px 12px; font-size: 12px; white-space: nowrap; }
-    
-    .gscam-filename-preview {
-      font-size: 11px; color: #0066cc; margin-top: 4px;
-      font-family: monospace; padding: 4px 8px;
-      background: #f0f8ff; border-radius: 3px;
-    }
-
-    /* ─── Улучшенный блок мостиков ─── */
-    .gscam-bridge-block {
-      margin-top: 10px;
-      background: #f0f9ec;
-      border: 1px solid #9ed5a4;
-      border-radius: 6px;
-      padding: 8px 12px;
-      transition: border-color .2s;
-    }
-    .gscam-bridge-block.off {
-      border-color: #ddd;
-      background: #fafafa;
-    }
-    .gscam-bridge-header {
-      display: flex; align-items: center; gap: 10px;
-    }
-    .gscam-bridge-title {
-      font-weight: bold; color: #1a6a25; flex: none;
-    }
-    .gscam-bridge-mini {
-      font-size: 12px; color: #1a6a25; opacity: 0.9; flex: 1;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .gscam-bridge-block.off .gscam-bridge-mini {
-      color: #888; opacity: 0.6;
-    }
-    
-    .gscam-bridge-enable-wrap {
-      display: flex; align-items: center; gap: 6px;
-      cursor: pointer; user-select: none;
-      font-size: 12px; color: #1a6a25; font-weight: 600;
-    }
-    .gscam-bridge-block.off .gscam-bridge-enable-wrap {
-      color: #888;
-    }
+    .gscam-filename-preview { font-size: 11px; color: #0066cc; margin-top: 4px;
+      font-family: monospace; padding: 4px 8px; background: #f0f8ff; border-radius: 3px; }
+    .gscam-bridge-block { margin-top: 10px; background: #f0f9ec; border: 1px solid #9ed5a4;
+      border-radius: 6px; padding: 8px 12px; transition: border-color .2s; }
+    .gscam-bridge-block.off { border-color: #ddd; background: #fafafa; }
+    .gscam-bridge-header { display: flex; align-items: center; gap: 10px; }
+    .gscam-bridge-title { font-weight: bold; color: #1a6a25; flex: none; }
+    .gscam-bridge-mini { font-size: 12px; color: #1a6a25; opacity: 0.9; flex: 1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gscam-bridge-block.off .gscam-bridge-mini { color: #888; opacity: 0.6; }
+    .gscam-bridge-enable-wrap { display: flex; align-items: center; gap: 6px;
+      cursor: pointer; user-select: none; font-size: 12px; color: #1a6a25; font-weight: 600; }
+    .gscam-bridge-block.off .gscam-bridge-enable-wrap { color: #888; }
     .gscam-bridge-enable-wrap input[type="checkbox"] {
-      width: 18px; height: 18px; cursor: pointer; accent-color: #2a9a3c;
-    }
-    
-    .gscam-bridge-toggle {
-      background: transparent; border: 1px solid transparent;
+      width: 18px; height: 18px; cursor: pointer; accent-color: #2a9a3c; }
+    .gscam-bridge-toggle { background: transparent; border: 1px solid transparent;
       color: #1a6a25; font-size: 13px; line-height: 1;
-      padding: 2px 6px; border-radius: 3px; cursor: pointer; min-width: 24px;
-    }
-    .gscam-bridge-toggle:hover {
-      background: #e6f7e9; border-color: #9ed5a4;
-    }
-    
-    .gscam-bridge-params {
-      display: none;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed #9ed5a4;
-    }
+      padding: 2px 6px; border-radius: 3px; cursor: pointer; min-width: 24px; }
+    .gscam-bridge-toggle:hover { background: #e6f7e9; border-color: #9ed5a4; }
+    .gscam-bridge-params { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #9ed5a4; }
     .gscam-bridge-params.active { display: block; }
-    
     .gscam-bridge-params .row { margin: 6px 0; }
-    .gscam-bridge-params .row label {
-      color: #1a6a25; font-weight: 600; font-size: 12px;
-    }
-    .gscam-bridge-params .row input {
-      border-color: #9ed5a4; color: #1a6a25; font-weight: 600;
-    }
-    .gscam-bridge-hint {
-      font-size: 11px; color: #2a6a30; margin-top: 6px;
-      padding: 6px 8px; background: #e6f7e9; border-radius: 4px;
-      line-height: 1.4;
-    }
+    .gscam-bridge-params .row label { color: #1a6a25; font-weight: 600; font-size: 12px; }
+    .gscam-bridge-params .row input { border-color: #9ed5a4; color: #1a6a25; font-weight: 600; }
+    .gscam-bridge-hint { font-size: 11px; color: #2a6a30; margin-top: 6px;
+      padding: 6px 8px; background: #e6f7e9; border-radius: 4px; line-height: 1.4; }
   `;
   document.head.appendChild(s);
 }
 
 function suggestGcodeBase(sheetIdx, thickness) {
-  // 1. Номер задания (Rs) — берём из активного задания
   let rsNum = '01';
   if (state.jobs && state.jobs.length) {
     const activeJob = state.jobs.find(j => j.id === state.activeJobId);
@@ -181,7 +122,6 @@ function suggestGcodeBase(sheetIdx, thickness) {
     }
   }
 
-  // 2. Номер проекта (PR) — берём из имени текущего файла проекта
   let prNum = '01';
   try {
     const projName = getCurrentProjectName() || '';
@@ -191,11 +131,9 @@ function suggestGcodeBase(sheetIdx, thickness) {
     }
   } catch (_) {}
 
-  // 3. Габариты и толщина (L)
   const params = readParams();
   const sheetDim = `L${Math.round(params.sheetW)}x${Math.round(params.sheetH)}x${params.thickness}`;
 
-  // 4. Количество деталей (Dt) — на конкретном листе
   let dtCount = 0;
   if (state.sheets && state.sheets[sheetIdx]) {
     dtCount = state.sheets[sheetIdx].placed.length;
@@ -243,7 +181,6 @@ function askGcodeOptions() {
       if (cnt && !isNaN(parseInt(cnt, 10))) savedBridgeCount = parseInt(cnt, 10);
     } catch (_) {}
 
-    // ═══ ЗАГРУЗКА СОСТОЯНИЯ ДЛЯ ОБЩЕЙ ЛИНИИ ═══
     let savedCommonLine = false;
     try {
       savedCommonLine = localStorage.getItem('raskladka.commonLine.v1') === 'true';
@@ -671,22 +608,33 @@ function askGcodeOptions() {
 
       try {
         const total = totalSheets;
+        const useServer = isServerAvailable();
+
         for (let si = 0; si < total; si++) {
           const { gcode, fileName } = buildGcode(si);
 
-          const res = await fetch('/api/save-file', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ category: 'sheets', subfolder: '', fileName, content: gcode }),
-          }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }));
+          if (useServer) {
+            // ═══ Локальный сервер ═══
+            const res = await fetch('/api/save-file', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ category: 'sheets', subfolder: '', fileName, content: gcode }),
+            }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }));
 
-          if (!res.ok) {
-            alert(`Ошибка на листе ${si + 1}: ${res.error}`);
-            btn.disabled = false;
-            btn.textContent = '💾 Экспортировать все листы';
-            return;
+            if (!res.ok) {
+              alert(`Ошибка на листе ${si + 1}: ${res.error}`);
+              btn.disabled = false;
+              btn.textContent = '💾 Экспортировать все листы';
+              return;
+            }
+            setStatus(`Сохранено ${si + 1} / ${total}: ${fileName}`);
+          } else {
+            // ═══ Браузер (скачивание) ═══
+            const blob = new Blob([gcode], { type: 'text/plain;charset=utf-8' });
+            downloadBlob(blob, fileName);
+            setStatus(`Скачано ${si + 1} / ${total}: ${fileName}`);
+            await new Promise(r => setTimeout(r, 200));
           }
-          setStatus(`Сохранено ${si + 1} / ${total}: ${fileName}`);
         }
         close(opts);
       } catch (e) {

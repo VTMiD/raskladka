@@ -18,6 +18,19 @@ export function getRandomAdvice() {
   return ADVICE[Math.floor(Math.random() * ADVICE.length)];
 }
 
+// ═══ Ссылки на обратную связь ═══
+function renderFeedbackLinks() {
+  return `
+    <span style="font-size: 13px; color: #555;">
+      📝 Есть вопрос или идея? →
+      <a href="mailto:${FEEDBACK.email}" style="color: #004a99;">Email</a>
+      ${FEEDBACK.max ? ` · <a href="${FEEDBACK.max}" target="_blank" rel="noopener" style="color: #004a99;">MAX</a>` : ''}
+      ${FEEDBACK.telegram ? ` · <a href="${FEEDBACK.telegram}" target="_blank" rel="noopener" style="color: #004a99;">Telegram</a>` : ''}
+      ${FEEDBACK.github ? ` · <a href="${FEEDBACK.github}" target="_blank" rel="noopener" style="color: #004a99;">GitHub</a>` : ''}
+    </span>
+  `;
+}
+
 // ═══ Баннер «Совет дня» ═══
 export function showAdviceBanner() {
   if (!isAdviceEnabled()) return;
@@ -29,7 +42,8 @@ export function showAdviceBanner() {
 
   document.getElementById('adviceBanner')?.remove();
 
-  const advice = getRandomAdvice();
+  let idx = Math.floor(Math.random() * ADVICE.length);
+
   const banner = document.createElement('div');
   banner.id = 'adviceBanner';
   banner.style.cssText = `
@@ -40,25 +54,39 @@ export function showAdviceBanner() {
     font-size: 15px; color: #004a99; max-width: 640px;
     display: flex; gap: 14px; align-items: flex-start;
   `;
-  banner.innerHTML = `
-    <div style="font-size: 26px; line-height: 1;">💡</div>
-    <div style="flex: 1;">
-      <div style="font-weight: 700; margin-bottom: 4px; font-size: 16px;">${advice.title}</div>
-      <div style="font-size: 14px; color: #222; line-height: 1.45;">${advice.text}</div>
-      <div style="font-size: 13px; margin-top: 8px; color: #555;">
-        📝 Есть вопрос или идея? 
-        <a href="mailto:${FEEDBACK.email}" style="color: #004a99; text-decoration: underline;">${FEEDBACK.email}</a>
+
+  function renderBanner() {
+    const advice = ADVICE[idx];
+    banner.innerHTML = `
+      <div style="font-size: 26px; line-height: 1;">💡</div>
+      <div style="flex: 1;">
+        <div style="font-weight: 700; margin-bottom: 4px; font-size: 16px;">${advice.title}</div>
+        <div style="font-size: 14px; color: #222; line-height: 1.45;">${advice.text}</div>
+        <div style="font-size: 13px; margin-top: 8px;">
+          ${renderFeedbackLinks()}
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+          <span style="font-size: 11px; color: #888;">Совет ${idx + 1} из ${ADVICE.length}</span>
+          <button id="adviceBannerNext" style="padding: 3px 10px; font-size: 12px; background: #fff; border: 1px solid #4a90d9; color: #004a99; border-radius: 4px; cursor: pointer;">➡ Следующий</button>
+        </div>
       </div>
-    </div>
-    <button id="adviceBannerClose" style="background: transparent; border: none; font-size: 20px; cursor: pointer; color: #004a99; padding: 0 4px; line-height: 1;" title="Закрыть">✕</button>
-  `;
+      <button id="adviceBannerClose" style="background: transparent; border: none; font-size: 20px; cursor: pointer; color: #004a99; padding: 0 4px; line-height: 1;" title="Закрыть">✕</button>
+    `;
+
+    banner.querySelector('#adviceBannerClose').onclick = () => banner.remove();
+    banner.querySelector('#adviceBannerNext').onclick = () => {
+      idx = (idx + 1) % ADVICE.length;
+      renderBanner();
+    };
+  }
+
+  renderBanner();
   document.body.appendChild(banner);
 
-  banner.querySelector('#adviceBannerClose').onclick = () => banner.remove();
   setTimeout(() => banner.remove(), 30000);
 }
 
-// ═══ Модалка «📚 База знаний» (с вкладками) ═══
+// ═══ Модалка «📚 База знаний» ═══
 export function showAdviceModal() {
   document.getElementById('adviceModal')?.remove();
 
@@ -75,22 +103,14 @@ export function showAdviceModal() {
         <button class="close-btn" id="adviceModalClose" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body" style="padding: 0;">
-        <div style="display: flex; gap: 4px; padding: 10px 16px 0; border-bottom: 2px solid #c9e0f5; flex-wrap: wrap;" id="adviceTabs">
-        </div>
+        <div style="display: flex; gap: 4px; padding: 10px 16px 0; border-bottom: 2px solid #c9e0f5; flex-wrap: wrap;" id="adviceTabs"></div>
         <div style="padding: 10px 16px;">
           <input type="text" id="adviceSearch" placeholder="🔍 Поиск по советам..." style="width: 100%; padding: 6px 10px; border: 1px solid #bbb; border-radius: 4px; font-size: 13px; box-sizing: border-box;">
         </div>
-        <div id="adviceList" style="max-height: 340px; overflow-y: auto; padding: 0 16px 10px;">
-        </div>
+        <div id="adviceList" style="max-height: 340px; overflow-y: auto; padding: 0 16px 10px;"></div>
       </div>
       <div class="modal-footer" style="justify-content: space-between; align-items:center; gap: 10px;">
-        <div style="font-size: 13px; color: #555;">
-          📝
-          <a href="mailto:${FEEDBACK.email}" style="color: #004a99;">Email</a>
-          ${FEEDBACK.max ? ` · <a href="${FEEDBACK.max}" target="_blank" style="color: #004a99;">MAX</a>` : ''}
-          ${FEEDBACK.telegram ? ` · <a href="${FEEDBACK.telegram}" target="_blank" style="color: #004a99;">Telegram</a>` : ''}
-          ${FEEDBACK.github ? ` · <a href="${FEEDBACK.github}" target="_blank" style="color: #004a99;">GitHub</a>` : ''}
-        </div>
+        <div>${renderFeedbackLinks()}</div>
         <button id="adviceModalOk" class="primary" style="font-size: 14px; padding: 8px 18px;">Закрыть</button>
       </div>
     </div>
@@ -165,32 +185,49 @@ export function renderAdviceInReport() {
   if (!box) return;
   if (document.getElementById('adviceReportBlock')) return;
 
-  const advice = getRandomAdvice();
-  const enabled = isAdviceEnabled();
+  let idx = parseInt(localStorage.getItem('raskladka.adviceReportIdx') || '0', 10);
+  if (isNaN(idx) || idx < 0 || idx >= ADVICE.length) idx = 0;
+
+  function render() {
+    const block = document.getElementById('adviceReportBlock');
+    if (!block) return;
+    const advice = ADVICE[idx];
+    const enabled = isAdviceEnabled();
+
+    block.innerHTML = `
+      <div style="font-weight: 700; color: #004a99; margin-bottom: 6px; font-size: 15px;">📚 База знаний</div>
+      <div style="color: #222; margin-bottom: 10px; line-height: 1.5;">
+        <b>${advice.title}</b>: ${advice.text}
+      </div>
+      <div style="margin-bottom: 10px;">
+        ${renderFeedbackLinks()}
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <span style="font-size: 12px; color: #888;">Совет ${idx + 1} из ${ADVICE.length}</span>
+        <button id="adviceNextBtn" style="padding: 4px 12px; font-size: 12px; background: #eaf4ff; border: 1px solid #4a90d9; color: #004a99; border-radius: 4px; cursor: pointer;">➡ Следующий</button>
+      </div>
+      <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #333; cursor: pointer;">
+        <input type="checkbox" id="adviceEnabledCheck" ${enabled ? 'checked' : ''} style="cursor: pointer;">
+        Показывать советы дня
+      </label>
+    `;
+
+    block.querySelector('#adviceNextBtn').onclick = () => {
+      idx = (idx + 1) % ADVICE.length;
+      try { localStorage.setItem('raskladka.adviceReportIdx', String(idx)); } catch (_) {}
+      render();
+    };
+
+    block.querySelector('#adviceEnabledCheck').onchange = (e) => {
+      setAdviceEnabled(e.target.checked);
+    };
+  }
 
   const block = document.createElement('div');
   block.id = 'adviceReportBlock';
   block.style.cssText = 'margin-top: 16px; padding: 12px 14px; background: #eaf4ff; border: 1px solid #c9e0f5; border-radius: 6px; font-size: 14px;';
-  block.innerHTML = `
-    <div style="font-weight: 700; color: #004a99; margin-bottom: 6px; font-size: 15px;">📚 База знаний</div>
-    <div style="color: #222; margin-bottom: 10px; line-height: 1.5;"><b>${advice.title}</b>: ${advice.text}</div>
-    <div style="font-size: 13px; color: #444; margin-bottom: 10px;">
-      📝 Есть вопрос или идея? →
-      <a href="mailto:${FEEDBACK.email}" style="color: #004a99;">Email</a>
-      ${FEEDBACK.max ? ` · <a href="${FEEDBACK.max}" target="_blank" style="color: #004a99;">MAX</a>` : ''}
-      ${FEEDBACK.telegram ? ` · <a href="${FEEDBACK.telegram}" target="_blank" style="color: #004a99;">Telegram</a>` : ''}
-      ${FEEDBACK.github ? ` · <a href="${FEEDBACK.github}" target="_blank" style="color: #004a99;">GitHub</a>` : ''}
-    </div>
-    <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #333; cursor: pointer;">
-      <input type="checkbox" id="adviceEnabledCheck" ${enabled ? 'checked' : ''} style="cursor: pointer;">
-      Показывать советы дня
-    </label>
-  `;
   box.appendChild(block);
-
-  block.querySelector('#adviceEnabledCheck').onchange = (e) => {
-    setAdviceEnabled(e.target.checked);
-  };
+  render();
 }
 
 // ═══ Наблюдатель за «ℹ Информация» ═══
