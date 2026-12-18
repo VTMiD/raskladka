@@ -13,7 +13,7 @@ export function openImportListModal() {
     const modal = document.createElement('div');
     modal.className = 'modal-overlay active';
     modal.innerHTML = `
-    <div class="modal-window" style="width:540px">
+    <div class="modal-window" style="width:560px">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
         <span>📋 Импорт деталей из списка</span>
         <button class="close-btn" id="btnCloseImportList" style="color:#004a99">✕</button>
@@ -26,6 +26,9 @@ export function openImportListModal() {
         <div id="importListDest" style="margin-top:12px; padding:8px 10px; background:#eaf4ff; border:1px solid #c9e0f5; border-radius:4px; font-size:12px;">
           <b>📁 Папка деталей:</b><br>
           <span id="importListDestPath" style="font-family:monospace; word-break:break-all;">—</span>
+          <div style="margin-top:6px;">
+            <button type="button" id="btnPickPartsDir" style="padding:4px 10px; font-size:12px; background:#fff; border:1px solid #4a90d9; color:#004a99; border-radius:4px; cursor:pointer;">📁 Выбрать папку</button>
+          </div>
         </div>
 
         <div id="importListStatus" style="margin-top:10px;font-size:13px;color:#555"></div>
@@ -43,13 +46,14 @@ export function openImportListModal() {
 
     const destPathEl = modal.querySelector('#importListDestPath');
     const destBoxEl = modal.querySelector('#importListDest');
+    const btnPickDir = modal.querySelector('#btnPickPartsDir');
 
     // ═══ Обновление блока «Папка деталей» ═══
     function updateDestPath() {
         if (!destPathEl || !destBoxEl) return;
 
         if (isServerAvailable()) {
-            // Локальный сервер — путь из настроек
+            if (btnPickDir) btnPickDir.style.display = 'none';
             try {
                 const raw = localStorage.getItem('raskladka.paths.v1');
                 const paths = raw ? JSON.parse(raw) : {};
@@ -63,15 +67,15 @@ export function openImportListModal() {
                 destPathEl.textContent = 'D:\\_Раскладка_Проект\\Детали';
             }
         } else if (_sessionPartsDirHandle) {
-            // Браузер — папка выбрана
+            if (btnPickDir) btnPickDir.style.display = 'inline-block';
             destPathEl.textContent = 'Выбрано: ' + _sessionPartsDirHandle.name + ' (полный путь скрыт браузером)';
             destPathEl.style.color = '#1a6a25';
             destPathEl.style.fontWeight = '600';
             destBoxEl.style.background = '#eaf9ec';
             destBoxEl.style.borderColor = '#9ed5a4';
         } else {
-            // Браузер — папка не выбрана
-            destPathEl.textContent = '(папка не выбрана — будет предложено выбрать при импорте)';
+            if (btnPickDir) btnPickDir.style.display = 'inline-block';
+            destPathEl.textContent = '(папка не выбрана — нажмите «📁 Выбрать папку»)';
             destPathEl.style.color = '#8a5a00';
             destPathEl.style.fontWeight = 'normal';
             destBoxEl.style.background = '#fff8e1';
@@ -79,6 +83,30 @@ export function openImportListModal() {
         }
     }
     updateDestPath();
+
+    // ═══ Кнопка «📁 Выбрать папку» ═══
+    if (btnPickDir) {
+        btnPickDir.onclick = async () => {
+            if (isServerAvailable()) {
+                alert('В локальной версии путь задаётся в ⚙ → «Настройки хранения данных» → «Детали».');
+                return;
+            }
+            if (!window.showDirectoryPicker) {
+                alert('Браузер не поддерживает выбор папки (нужен Chrome/Edge).');
+                return;
+            }
+            try {
+                _sessionPartsDirHandle = await window.showDirectoryPicker({
+                    mode: 'read',
+                    startIn: 'documents'
+                });
+                updateDestPath();
+            } catch (err) {
+                if (err.name === 'AbortError') return;
+                alert('Ошибка выбора папки: ' + err.message);
+            }
+        };
+    }
 
     document.getElementById('btnDoImportList').onclick = async () => {
         const text = document.getElementById('importListText').value;
@@ -111,11 +139,10 @@ export function openImportListModal() {
                     throw new Error('Браузер не поддерживает выбор папки (нужен Chrome/Edge).');
                 }
                 if (!_sessionPartsDirHandle) {
-                    _sessionPartsDirHandle = await window.showDirectoryPicker({
-                        mode: 'read',
-                        startIn: 'documents'
-                    });
-                    updateDestPath(); // обновляем блок после выбора
+                    alert('Сначала выберите папку деталей (кнопка «📁 Выбрать папку»).');
+                    btn.disabled = false;
+                    statusEl.textContent = '';
+                    return;
                 }
                 const handle = _sessionPartsDirHandle;
 
