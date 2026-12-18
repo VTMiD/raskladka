@@ -8,7 +8,7 @@ import { buildLayoutHtml, buildReportHtml } from '../js/report/report.js';
 import { buildLabelsHtml } from '../js/report/labels.js';
 import { buildSpecificationHtml } from '../js/report/spec.js';
 import { buildDxfSingleSheet } from '../js/dxf-export.js';
-import { getCurrentProjectName, buildDefaultFileName } from '../js/project-io.js';
+import { getCurrentProjectName } from '../js/project-io.js';
 import { getPlayerHtmlForSheet } from './export-player.js';
 import { generatePdfBlob } from '../js/dialogs/pdf-maker.js';
 import { generateJpgPages } from '../js/exports.js';
@@ -21,6 +21,9 @@ import {
 import { saveDirHandle, getDirHandle } from '../js/storage-indexeddb.js';
 
 const PATHS_KEY = 'raskladka.paths.v1';
+
+// ═══ Сессионное хранилище выбранной папки ═══
+let _sessionDirHandle = null;
 
 const CHECKBOX_IDS = [
   'chk-gcode', 'chk-report', 'chk-player', 'chk-qr', 'chk-map', 'chk-dxf',
@@ -133,6 +136,14 @@ export function openShipmentModal() {
   const shopPath    = getShopPath();
   const projectBase = getProjectBase();
   const fullProjectName = getCurrentProjectName() || (projectBase + '.dxfnest.json');
+
+  // ═══ Показываем путь: если сессия уже выбрана — имя папки ═══
+  const destLabel = _sessionDirHandle
+    ? 'Выбрано: ' + _sessionDirHandle.name
+    : (shopPath || '(путь не задан — файлы скачаются в загрузки браузера. Задайте путь в ⚙ → «Настройки хранения данных»)');
+  const destStyle = _sessionDirHandle
+    ? 'color:#1a6a25;font-weight:600'
+    : (shopPath ? '' : '');
 
   const modal = document.createElement('div');
   modal.className = 'modal-overlay active';
@@ -262,12 +273,12 @@ export function openShipmentModal() {
           </div>
         </div>
 
-        <div style="padding:8px 10px;background:${shopPath ? '#eaf9ec' : '#fff8e1'};
-                    border:1px solid ${shopPath ? '#9ed5a4' : '#f0d9a8'};
+        <div data-role="dest-box" style="padding:8px 10px;background:${_sessionDirHandle ? '#eaf9ec' : (shopPath ? '#eaf9ec' : '#fff8e1')};
+                    border:1px solid ${_sessionDirHandle ? '#9ed5a4' : (shopPath ? '#9ed5a4' : '#f0d9a8')};
                     border-radius:4px;font-size:12px">
           📁 <b>Куда сохранится:</b><br>
-          <span style="font-family:monospace;word-break:break-all">
-            ${shopPath || '(путь не задан — файлы скачаются в загрузки браузера. Задайте путь в ⚙ → «Настройки хранения данных»)'}
+          <span data-role="dest-path" style="font-family:monospace;word-break:break-all;${destStyle}">
+            ${destLabel}
           </span>
         </div>
 
@@ -365,6 +376,19 @@ export function openShipmentModal() {
     if (text) progressText.textContent = text;
   }
 
+  function updateDestPath(handle) {
+    const destEl = q('[data-role="dest-path"]');
+    const boxEl = q('[data-role="dest-box"]');
+    if (!destEl || !boxEl) return;
+    if (handle) {
+      destEl.textContent = 'Выбрано: ' + handle.name;
+      destEl.style.color = '#1a6a25';
+      destEl.style.fontWeight = '600';
+      boxEl.style.background = '#eaf9ec';
+      boxEl.style.borderColor = '#9ed5a4';
+    }
+  }
+
   doBtn.onclick = async () => {
     const currentProfile = profileSelect.value;
 
@@ -440,14 +464,16 @@ export function openShipmentModal() {
       });
 
       // ═══ ОДИН РАЗ ВЫБИРАЕМ ПАПКУ (если браузер) ═══
-      let _shipmentDirHandle = null;
-      if (!isServerAvailable() && window.showDirectoryPicker) {
+      let _shipmentDirHandle = _sessionDirHandle;
+      if (!isServerAvailable() && window.showDirectoryPicker && !_shipmentDirHandle) {
         try {
           _shipmentDirHandle = await window.showDirectoryPicker({
             mode: 'readwrite',
             startIn: 'documents'
           });
+          _sessionDirHandle = _shipmentDirHandle;
           await saveDirHandle(_shipmentDirHandle);
+          updateDestPath(_shipmentDirHandle);
         } catch (err) {
           if (err.name === 'AbortError') {
             doBtn.disabled = false;
