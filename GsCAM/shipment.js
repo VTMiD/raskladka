@@ -137,13 +137,12 @@ export function openShipmentModal() {
   const projectBase = getProjectBase();
   const fullProjectName = getCurrentProjectName() || (projectBase + '.dxfnest.json');
 
-  // ═══ Показываем путь: если сессия уже выбрана — имя папки ═══
   const destLabel = _sessionDirHandle
-    ? 'Выбрано: ' + _sessionDirHandle.name
+    ? 'Выбрано: ' + _sessionDirHandle.name + ' (полный путь скрыт браузером)'
     : (shopPath || '(путь не задан — файлы скачаются в загрузки браузера. Задайте путь в ⚙ → «Настройки хранения данных»)');
   const destStyle = _sessionDirHandle
     ? 'color:#1a6a25;font-weight:600'
-    : (shopPath ? '' : '');
+    : '';
 
   const modal = document.createElement('div');
   modal.className = 'modal-overlay active';
@@ -381,7 +380,7 @@ export function openShipmentModal() {
     const boxEl = q('[data-role="dest-box"]');
     if (!destEl || !boxEl) return;
     if (handle) {
-      destEl.textContent = 'Выбрано: ' + handle.name;
+      destEl.textContent = 'Выбрано: ' + handle.name + ' (полный путь скрыт браузером)';
       destEl.style.color = '#1a6a25';
       destEl.style.fontWeight = '600';
       boxEl.style.background = '#eaf9ec';
@@ -463,7 +462,6 @@ export function openShipmentModal() {
         setProgress(frac * 0.5, text);
       });
 
-      // ═══ ОДИН РАЗ ВЫБИРАЕМ ПАПКУ (если браузер) ═══
       let _shipmentDirHandle = _sessionDirHandle;
       if (!isServerAvailable() && window.showDirectoryPicker && !_shipmentDirHandle) {
         try {
@@ -750,7 +748,6 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
 }
 
 async function saveShipmentFile(file, dirHandle = null) {
-  // ═══ ЛОКАЛЬНАЯ ВЕРСИЯ (Сервер) ═══
   if (isServerAvailable()) {
     const res = await saveFileToServer('shop', '', file.name, file.content, !!file.isBase64);
     if (res.ok) return { ok: true, downloaded: false };
@@ -768,7 +765,6 @@ async function saveShipmentFile(file, dirHandle = null) {
     return { ok: true, downloaded: true };
   }
 
-  // ═══ ИНТЕРНЕТ-ВЕРСИЯ (File System Access API) ═══
   if (window.showDirectoryPicker) {
     try {
       let handle = dirHandle || await getDirHandle();
@@ -808,7 +804,6 @@ async function saveShipmentFile(file, dirHandle = null) {
     }
   }
 
-  // Фолбэк: скачиваем в «Загрузки»
   let blob;
   if (file.isBase64) {
     const binary = atob(file.content);
