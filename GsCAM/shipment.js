@@ -13,13 +13,12 @@ import { getPlayerHtmlForSheet } from './export-player.js';
 import { generatePdfBlob } from '../js/dialogs/pdf-maker.js';
 import { generateJpgPages } from '../js/exports.js';
 import { makeQrSvg } from '../js/qr-barcode.js';
-import { 
-  getShipmentProfiles, saveProfile, loadProfile, deleteProfile, 
+import {
+  getShipmentProfiles, saveProfile, loadProfile, deleteProfile,
   saveLastState, loadLastState,
   saveLastSelectedProfile, getLastSelectedProfile
 } from '../js/dialogs/shipment-settings.js';
 import { saveDirHandle, getDirHandle } from '../js/storage-indexeddb.js';
-
 
 const PATHS_KEY = 'raskladka.paths.v1';
 
@@ -27,7 +26,7 @@ const CHECKBOX_IDS = [
   'chk-gcode', 'chk-report', 'chk-player', 'chk-qr', 'chk-map', 'chk-dxf',
   'chk-pdf-map', 'chk-pdf-report', 'chk-pdf-labels', 'chk-pdf-spec',
   'chk-jpg-map', 'chk-jpg-report', 'chk-jpg-labels',
-  'chk-common-line' // <--- ДОБАВЛЕН ID ДЛЯ ГАЛОЧКИ ЕДИНОГО РЕЗА
+  'chk-common-line'
 ];
 
 function getShopPath() {
@@ -40,7 +39,6 @@ function getShopPath() {
 }
 
 function getProjectBase() {
-  // 1. Номер задания (Rs)
   let rsNum = '01';
   if (state.jobs && state.jobs.length) {
     const activeJob = state.jobs.find(j => j.id === state.activeJobId);
@@ -50,7 +48,6 @@ function getProjectBase() {
     }
   }
 
-  // 2. Номер проекта (PR)
   let prNum = '01';
   try {
     const projName = getCurrentProjectName() || '';
@@ -60,11 +57,9 @@ function getProjectBase() {
     }
   } catch (_) {}
 
-  // 3. Габариты и толщина
   const params = readParams();
   const sheetDim = `L${Math.round(params.sheetW)}x${Math.round(params.sheetH)}x${params.thickness}`;
 
-  // 4. Количество деталей
   const totalParts = (state.sheets || []).reduce((s, sh) => s + (sh.placed || []).length, 0);
   const dtStr = `Dt${totalParts}`;
 
@@ -141,7 +136,7 @@ export function openShipmentModal() {
 
   const modal = document.createElement('div');
   modal.className = 'modal-overlay active';
-  
+
   modal.innerHTML = `
     <div class="modal-window" style="width:750px; max-width:95vw;">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
@@ -158,7 +153,7 @@ export function openShipmentModal() {
         </div>
 
         <div style="margin-bottom:16px; background:#fff; padding:10px; border:1px solid #c9e0f5; border-radius:6px;">
-          
+
           <div style="display:flex; gap:10px; align-items:center; margin-bottom: 10px;">
             <div style="flex:1;">
               <label style="font-weight:600;font-size:13px;color:#004a99;display:block;margin-bottom:4px">
@@ -192,12 +187,10 @@ export function openShipmentModal() {
                   <input type="checkbox" id="chk-gcode" data-role="include-gcode" checked>
                   <span><b>G-code (.tap)</b> — файлы для станка, по листам</span>
                 </label>
-                <!-- ═══ НОВАЯ ГАЛОЧКА ЕДИНОГО РЕЗА ═══ -->
                 <label title="Режет общие линии между деталями один раз (требует зазора 0 мм)" style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0; color:#004a99;">
                   <input type="checkbox" id="chk-common-line" data-role="common-line">
                   <span><b>Единый рез (Common Line)</b></span>
                 </label>
-                <!-- ═══════════════════════════════════ -->
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0;">
                   <input type="checkbox" id="chk-report" data-role="include-report" checked>
                   <span><b>HTML Отчёт</b> — спецификация деталей</span>
@@ -311,7 +304,7 @@ export function openShipmentModal() {
   function updateProfileList() {
     const profiles = getShipmentProfiles();
     const names = Object.keys(profiles).sort();
-    
+
     profileSelect.innerHTML = '<option value="">— Текущие настройки (не сохранён) —</option>';
     for (const name of names) {
       const opt = document.createElement('option');
@@ -322,7 +315,7 @@ export function openShipmentModal() {
   }
 
   updateProfileList();
-  
+
   const lastProfile = getLastSelectedProfile();
   if (lastProfile && getShipmentProfiles()[lastProfile]) {
     profileSelect.value = lastProfile;
@@ -374,11 +367,11 @@ export function openShipmentModal() {
 
   doBtn.onclick = async () => {
     const currentProfile = profileSelect.value;
-    
+
     if (currentProfile) {
       const profiles = getShipmentProfiles();
       const savedSettings = profiles[currentProfile];
-      
+
       if (savedSettings) {
         let isChanged = false;
         for (const id of CHECKBOX_IDS) {
@@ -388,7 +381,7 @@ export function openShipmentModal() {
             break;
           }
         }
-        
+
         if (isChanged) {
           const answer = confirm(`Вы изменили настройки комплекта «${currentProfile}».\n\nСохранить эти изменения в профиль «${currentProfile}»?`);
           if (answer) {
@@ -406,7 +399,7 @@ export function openShipmentModal() {
     let rawBase = String(baseNameInput.value || '').trim() || 'Raskladka';
     rawBase = rawBase.replace(/\s+/g, '');
     const base = sanitizeFileName(rawBase, 100);
-    
+
     const want = {
       gcode:      q('[data-role="include-gcode"]').checked,
       dxf:        q('[data-role="include-dxf"]').checked,
@@ -421,7 +414,7 @@ export function openShipmentModal() {
       mapJpg:     q('[data-role="jpg-map"]').checked,
       reportJpg:  q('[data-role="jpg-report"]').checked,
       labelsJpg:  q('[data-role="jpg-labels"]').checked,
-      commonLine: q('[data-role="common-line"]').checked, // <--- НОВОЕ
+      commonLine: q('[data-role="common-line"]').checked,
     };
 
     const anyChecked = Object.values(want).some(v => v);
@@ -430,7 +423,6 @@ export function openShipmentModal() {
       return;
     }
 
-    // ═══ ПРОВЕРКА ЗАЗОРА ДЛЯ ЕДИНОГО РЕЗА ═══
     if (want.commonLine) {
       const layoutParams = readParams();
       if (layoutParams.gap > 0.1) {
@@ -438,7 +430,6 @@ export function openShipmentModal() {
         return;
       }
     }
-    // ═══════════════════════════════════════
 
     doBtn.disabled = true;
     doBtn.textContent = '⏳ Собираю…';
@@ -448,6 +439,25 @@ export function openShipmentModal() {
         setProgress(frac * 0.5, text);
       });
 
+      // ═══ ОДИН РАЗ ВЫБИРАЕМ ПАПКУ (если браузер) ═══
+      let _shipmentDirHandle = null;
+      if (!isServerAvailable() && window.showDirectoryPicker) {
+        try {
+          _shipmentDirHandle = await window.showDirectoryPicker({
+            mode: 'readwrite',
+            startIn: 'documents'
+          });
+          await saveDirHandle(_shipmentDirHandle);
+        } catch (err) {
+          if (err.name === 'AbortError') {
+            doBtn.disabled = false;
+            doBtn.textContent = '📦 Собрать и сохранить';
+            return;
+          }
+          console.warn('[shipment] directory picker failed:', err);
+        }
+      }
+
       const total = files.length;
       let saved = 0, downloaded = 0, errors = 0;
 
@@ -455,7 +465,7 @@ export function openShipmentModal() {
         const f = files[i];
         setProgress(0.5 + 0.5 * (i + 1) / total, `Сохранение ${i + 1} из ${total}: ${f.name}`);
         try {
-          const res = await saveShipmentFile(f);
+          const res = await saveShipmentFile(f, _shipmentDirHandle);
           if (res.downloaded) downloaded++;
           else if (res.ok) saved++;
           else errors++;
@@ -510,7 +520,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
           useTsp: true,
           cutCw: true,
           partByPart: true,
-          commonLine: want.commonLine, // <--- ПЕРЕДАЕМ ФЛАГ
+          commonLine: want.commonLine,
         });
         files.push({ name: fileName, content: gcode, mime: 'text/plain;charset=utf-8' });
       } catch (e) {
@@ -713,13 +723,12 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   return files;
 }
 
-async function saveShipmentFile(file) {
+async function saveShipmentFile(file, dirHandle = null) {
   // ═══ ЛОКАЛЬНАЯ ВЕРСИЯ (Сервер) ═══
   if (isServerAvailable()) {
     const res = await saveFileToServer('shop', '', file.name, file.content, !!file.isBase64);
     if (res.ok) return { ok: true, downloaded: false };
 
-    // Фолбэк, если сервер не сохранил
     let blob;
     if (file.isBase64) {
       const binary = atob(file.content);
@@ -736,25 +745,22 @@ async function saveShipmentFile(file) {
   // ═══ ИНТЕРНЕТ-ВЕРСИЯ (File System Access API) ═══
   if (window.showDirectoryPicker) {
     try {
-      let dirHandle = await getDirHandle();
-      
-      // Если папка ещё не выбрана или разрешение истекло — просим выбрать
-      if (!dirHandle) {
-        dirHandle = await window.showDirectoryPicker({
+      let handle = dirHandle || await getDirHandle();
+
+      if (!handle) {
+        handle = await window.showDirectoryPicker({
           mode: 'readwrite',
           startIn: 'documents'
         });
-        await saveDirHandle(dirHandle);
+        await saveDirHandle(handle);
       }
 
-      // Проверяем, что можем писать в папку
-      const permission = await dirHandle.requestPermission({ mode: 'readwrite' });
+      const permission = await handle.requestPermission({ mode: 'readwrite' });
       if (permission !== 'granted') {
         throw new Error('Нет разрешения на запись в выбранную папку');
       }
 
-      // Создаём файл в выбранной папке
-      const fileHandle = await dirHandle.getFileHandle(file.name, { create: true });
+      const fileHandle = await handle.getFileHandle(file.name, { create: true });
       const writable = await fileHandle.createWritable();
 
       if (file.isBase64) {
@@ -773,11 +779,10 @@ async function saveShipmentFile(file) {
         return { ok: false, cancelled: true };
       }
       console.warn('File System Access API error:', err);
-      // Фолбэк на скачивание
     }
   }
 
-  // Фолбэк: скачиваем в «Загрузки» (если API не поддерживается)
+  // Фолбэк: скачиваем в «Загрузки»
   let blob;
   if (file.isBase64) {
     const binary = atob(file.content);
