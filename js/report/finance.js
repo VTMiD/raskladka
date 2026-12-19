@@ -3,10 +3,9 @@ import { setStatus } from '../utils.js';
 
 const FINANCE_KEY = 'raskladka.finance.v1';
 
-// Значения по умолчанию
 const DEFAULT_FINANCE = {
   materialPrice: 0,   // руб/м2
-  kgPrice: 0,         // руб/кг (ДОБАВЛЕНО)
+  kgPrice: 0,         // руб/кг
   machineHour: 0,     // руб/час
   piercePrice: 0,     // руб/шт
   cutPrice: 0         // руб/метр
@@ -51,7 +50,6 @@ export function openFinanceModal() {
           <input id="finMaterial" type="number" min="0" step="10" value="${params.materialPrice}" style="font-size:18px; padding:8px; width:130px;">
         </div>
 
-        <!-- ═══ НОВОЕ ПОЛЕ: ЦЕНА ЗА КГ ═══ -->
         <div class="row" style="margin-bottom:12px; background:#eaf4ff; padding:6px; border-radius:4px;">
           <label style="flex:1; font-size:16px; font-weight:500; color:#004a99;">Цена металла (руб/кг)</label>
           <input id="finKg" type="number" min="0" step="1" value="${params.kgPrice}" style="font-size:18px; padding:8px; width:130px; border-color:#4a90d9;">
@@ -71,7 +69,6 @@ export function openFinanceModal() {
           <label style="flex:1; font-size:16px; font-weight:500;">Стоимость 1 метра реза (руб/м)</label>
           <input id="finCut" type="number" min="0" step="1" value="${params.cutPrice}" style="font-size:18px; padding:8px; width:130px;">
         </div>
-
       </div>
       <div class="modal-footer" style="padding:15px;">
         <button id="finSave" class="primary" style="background:#1a6a25;border-color:#114d19;font-size:16px; padding:8px 20px;">💾 Сохранить</button>
@@ -90,7 +87,7 @@ export function openFinanceModal() {
   modal.querySelector('#finSave').onclick = () => {
     const newParams = {
       materialPrice: parseFloat(modal.querySelector('#finMaterial').value) || 0,
-      kgPrice: parseFloat(modal.querySelector('#finKg').value) || 0, // Сохраняем цену за кг
+      kgPrice: parseFloat(modal.querySelector('#finKg').value) || 0,
       machineHour: parseFloat(modal.querySelector('#finMachine').value) || 0,
       piercePrice: parseFloat(modal.querySelector('#finPierce').value) || 0,
       cutPrice: parseFloat(modal.querySelector('#finCut').value) || 0,
@@ -100,7 +97,6 @@ export function openFinanceModal() {
     close();
     setStatus('💰 Настройки финансов сохранены');
     
-    // Обновляем отчет, чтобы новые цены сразу применились
-    import('./report/report.js').then(m => m.updateReport()).catch(() => {});
+    import('./report.js').then(m => m.updateReport()).catch(() => {});
   };
 }

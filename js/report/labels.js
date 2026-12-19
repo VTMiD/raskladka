@@ -1,9 +1,10 @@
 // js/report/labels.js
 import { state } from '../state.js';
 import { readParams } from '../params.js';
-import { makeQrSvg } from '../qr-barcode.js';
+import { makeQrPngDataUri } from '../qr-barcode.js';
 import { doPrint } from './report-print.js';
 import { getCurrentProjectName } from '../project-io.js';
+import { escapeHtml as esc } from '../utils.js';
 
 function pad2(n) { return String(n).padStart(2, '0'); }
 
@@ -24,7 +25,7 @@ function paginateCards(cardsArray, perPage = 4) {
 
 function buildPartSvg(part) {
   if (!part || !part.polygons || !part.polygons.length) return '';
-  
+
   const W = part.width || 100;
   const H = part.height || 100;
   const pad = Math.max(W, H) * 0.05;
@@ -40,10 +41,10 @@ function buildPartSvg(part) {
     let d = '';
     for (let i = 0; i < ring.length; i++) {
       const x = ring[i][0] + pad;
-      const y = (H - ring[i][1]) + pad; 
+      const y = (H - ring[i][1]) + pad;
       d += (i === 0 ? 'M' : 'L') + x.toFixed(2) + ',' + y.toFixed(2) + ' ';
     }
-    d += 'Z '; 
+    d += 'Z ';
     pathStr += `<path d="${d}" fill="none" stroke="#1a1a1a" stroke-width="${strokeWidth.toFixed(2)}" stroke-linejoin="round" />`;
   }
 
@@ -97,10 +98,10 @@ function buildPartSvg(part) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW} ${vbH}" style="width:100%;height:100%;display:block;">${pathStr}</svg>`;
 }
 
-function buildPartCell(part, qty, dateStr) {
+async function buildPartCell(part, qty, dateStr) {
   let shift = '';
   try { shift = localStorage.getItem('raskladka.shift.v1') || 'Смена №1'; } catch(_){}
-  
+
   let jobName = 'Задание';
   if (state.jobs && state.activeJobId) {
     const job = state.jobs.find(j => j.id === state.activeJobId);
@@ -109,34 +110,42 @@ function buildPartCell(part, qty, dateStr) {
 
   const params = readParams();
   const qrData = `PART:${part.name}`;
-  const qrSvg = makeQrSvg(qrData, { cellSize: 14, margin: 2 });
+  const qrPng = makeQrPngDataUri(qrData, { cellSize: 14, margin: 2 });
   const svgDrawing = buildPartSvg(part);
+
+  const qrHtml = qrPng
+    ? `<img src="${qrPng}" style="width:100%;height:100%;object-fit:contain;display:block;">`
+    : '';
 
   return `<div class="part-label-card">
     <div class="part-label-header">
       <div class="part-label-title">ДЕТАЛЬ</div>
-      <div class="part-label-name">${part.name}</div>
+      <div class="part-label-name">${esc(part.name)}</div>
       <div class="part-label-top-info">
         <span>Габариты: <b>${Math.round(part.width)}×${Math.round(part.height)}</b></span>
         <span>Толщина: <b>${params.thickness} мм</b></span>
         <span>Кол-во: <b>${qty} шт</b></span>
       </div>
       <div class="part-label-sub-info">
-        <span>${jobName}</span>
-        <span>${shift}</span>
-        <span>${dateStr}</span>
+        <span>${esc(jobName)}</span>
+        <span>${esc(shift)}</span>
+        <span>${esc(dateStr)}</span>
       </div>
     </div>
     <div class="part-label-drawing">${svgDrawing}</div>
-    <div class="part-label-qr-big">${qrSvg}</div>
+    <div class="part-label-qr-big">${qrHtml}</div>
   </div>`;
 }
 
-function buildRemnantCell(r, dateStr) {
+async function buildRemnantCell(r, dateStr) {
   const qrData = `R${Math.round(r.w)}X${Math.round(r.h)}`;
-  const qrSvg = makeQrSvg(qrData, { cellSize: 12, margin: 2 });
+  const qrPng = makeQrPngDataUri(qrData, { cellSize: 12, margin: 2 });
   let shift = '';
   try { shift = localStorage.getItem('raskladka.shift.v1') || 'Смена №1'; } catch(_){}
+
+  const qrHtml = qrPng
+    ? `<img src="${qrPng}" style="width:100%;height:100%;object-fit:contain;display:block;">`
+    : '';
 
   return `<div class="part-label-card">
     <div class="part-label-header">
@@ -145,18 +154,22 @@ function buildRemnantCell(r, dateStr) {
       <div class="part-label-top-info">
         <span>Габариты: <b>${Math.round(r.w)}×${Math.round(r.h)}</b></span>
         <span>Площадь: <b>${((r.w * r.h) / 1e6).toFixed(3)} м²</b></span>
-        <span>${shift}</span>
+        <span>${esc(shift)}</span>
       </div>
     </div>
-    <div class="part-label-qr-big" style="flex:1; align-items:center;">${qrSvg}</div>
+    <div class="part-label-qr-big" style="flex:1; align-items:center;">${qrHtml}</div>
   </div>`;
 }
 
-function buildSheetCell(item, dateStr) {
+async function buildSheetCell(item, dateStr) {
   const qrData = `SHEET:${item.W}x${item.H}x${item.T}`;
-  const qrSvg = makeQrSvg(qrData, { cellSize: 12, margin: 2 });
+  const qrPng = makeQrPngDataUri(qrData, { cellSize: 12, margin: 2 });
   let shift = '';
   try { shift = localStorage.getItem('raskladka.shift.v1') || 'Смена №1'; } catch(_){}
+
+  const qrHtml = qrPng
+    ? `<img src="${qrPng}" style="width:100%;height:100%;object-fit:contain;display:block;">`
+    : '';
 
   return `<div class="part-label-card">
     <div class="part-label-header">
@@ -165,36 +178,36 @@ function buildSheetCell(item, dateStr) {
       <div class="part-label-top-info">
         <span>Габариты: <b>${item.W}×${item.H}×${item.T}</b></span>
         <span>Деталей: <b>${item.placed} шт</b></span>
-        <span>${shift}</span>
+        <span>${esc(shift)}</span>
       </div>
     </div>
-    <div class="part-label-qr-big" style="flex:1; align-items:center;">${qrSvg}</div>
+    <div class="part-label-qr-big" style="flex:1; align-items:center;">${qrHtml}</div>
   </div>`;
 }
 
-export function buildLabelsHtml() {
+export async function buildLabelsHtml() {
   if (!state.parts.length) return '<p style="text-align:center;padding:40px;font-size:16px;color:#999">Нет деталей для печати.</p>';
 
   const now = new Date();
   const dateStr = `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${pad2(now.getFullYear())}`;
-  
+
   let projectName = 'Без проекта';
   try {
     const pName = getCurrentProjectName();
     if (pName) projectName = pName.replace(/\.dxfnest\.json$/i, '');
   } catch(e){}
 
-  const cards = state.parts.map(part => buildPartCell(part, part.qty, dateStr));
+  const cards = await Promise.all(state.parts.map(part => buildPartCell(part, part.qty, dateStr)));
   const pagesHtml = paginateCards(cards, 4);
-  
+
   const totalQty = state.parts.reduce((s, p) => s + p.qty, 0);
 
   return `<div class="labels-print-wrap">
     <div class="labels-header">
       <h1>Этикетки деталей</h1>
       <div class="labels-meta">
-        <span>Проект: <b>${projectName}</b></span>
-        <span>Дата: ${dateStr}</span>
+        <span>Проект: <b>${esc(projectName)}</b></span>
+        <span>Дата: ${esc(dateStr)}</span>
         <span>Типов: ${state.parts.length} (Всего шт: ${totalQty})</span>
       </div>
     </div>
@@ -203,12 +216,12 @@ export function buildLabelsHtml() {
   </div>`;
 }
 
-export function printLabels() {
+export async function printLabels() {
   if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
-  doPrint(buildLabelsHtml(), 'portrait');
+  doPrint(await buildLabelsHtml(), 'portrait');
 }
 
-export function buildRemnantLabelsHtml() {
+export async function buildRemnantLabelsHtml() {
   const remnants = [];
   for (const sh of state.sheets) {
     if (!sh.remnants) continue;
@@ -227,15 +240,15 @@ export function buildRemnantLabelsHtml() {
     if (pName) projectName = pName.replace(/\.dxfnest\.json$/i, '');
   } catch(e){}
 
-  const cards = remnants.map(r => buildRemnantCell(r, dateStr));
+  const cards = await Promise.all(remnants.map(r => buildRemnantCell(r, dateStr)));
   const pagesHtml = paginateCards(cards, 4);
 
   return `<div class="labels-print-wrap">
     <div class="labels-header">
       <h1>Этикетки остатков</h1>
       <div class="labels-meta">
-        <span>Проект: <b>${projectName}</b></span>
-        <span>Дата: ${dateStr}</span>
+        <span>Проект: <b>${esc(projectName)}</b></span>
+        <span>Дата: ${esc(dateStr)}</span>
         <span>Всего: ${remnants.length}</span>
       </div>
     </div>
@@ -244,7 +257,7 @@ export function buildRemnantLabelsHtml() {
   </div>`;
 }
 
-export function buildSheetLabelsHtml() {
+export async function buildSheetLabelsHtml() {
   if (!state.sheets.length) return '<p style="text-align:center;padding:40px;font-size:16px;color:#999">Раскладка не выполнена.</p>';
 
   const params = readParams();
@@ -263,15 +276,15 @@ export function buildSheetLabelsHtml() {
     return { num: si + 1, total: state.sheets.length, placed: sh.placed.length, W, H, T };
   });
 
-  const cards = sheets.map(item => buildSheetCell(item, dateStr));
+  const cards = await Promise.all(sheets.map(item => buildSheetCell(item, dateStr)));
   const pagesHtml = paginateCards(cards, 4);
 
   return `<div class="labels-print-wrap">
     <div class="labels-header">
       <h1>Этикетки листов</h1>
       <div class="labels-meta">
-        <span>Проект: <b>${projectName}</b></span>
-        <span>Дата: ${dateStr}</span>
+        <span>Проект: <b>${esc(projectName)}</b></span>
+        <span>Дата: ${esc(dateStr)}</span>
       </div>
     </div>
     ${pagesHtml}
@@ -281,21 +294,25 @@ export function buildSheetLabelsHtml() {
 
 export function buildTestLabelsHtml() {
   const testData = { kind: 'test', msg: 'Camera test successful' };
-  const qrSvg = makeQrSvg(JSON.stringify(testData), { cellSize: 14, margin: 2 });
+  const qrPng = makeQrPngDataUri(JSON.stringify(testData), { cellSize: 14, margin: 2 });
   const now = new Date();
   const dateStr = `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${pad2(now.getFullYear())}`;
+
+  const qrHtml = qrPng
+    ? `<img src="${qrPng}" style="width:100%;height:100%;object-fit:contain;display:block;">`
+    : '';
 
   return `<div class="test-labels-wrap">
     <div class="test-labels-header">
       <h1>Тест камеры</h1>
-      <div class="test-labels-meta">Дата: ${dateStr}</div>
+      <div class="test-labels-meta">Дата: ${esc(dateStr)}</div>
     </div>
     <div class="test-labels-page pdf-page">
       <div class="test-label">
         <div class="test-label-name">Тестовый QR-код</div>
-        <div class="test-label-qr">${qrSvg}</div>
+        <div class="test-label-qr">${qrHtml}</div>
         <div class="test-label-info">Наведите камеру для проверки</div>
-        <div class="test-label-date">${dateStr}</div>
+        <div class="test-label-date">${esc(dateStr)}</div>
       </div>
     </div>
   </div>`;

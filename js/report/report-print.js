@@ -4,6 +4,19 @@ import { readParams } from '../params.js';
 import { getStampData } from './sheet-stamp-settings.js';
 
 export async function doPrint(html, orientation, suggestedName){
+  // ═══ Если передали Promise (например, buildLayoutHtml() без await) — дожидаемся строки ═══
+  if (html && typeof html.then === 'function') {
+    html = await html;
+  }
+
+  if (html == null) {
+    alert('Ошибка печати: пустой HTML');
+    return;
+  }
+  if (typeof html !== 'string') {
+    html = String(html);
+  }
+
   const { generatePdfBlob } = await import('../dialogs/pdf-maker.js');
   
   try {
@@ -16,12 +29,30 @@ export async function doPrint(html, orientation, suggestedName){
     document.body.appendChild(iframe);
     
     iframe.onload = () => {
-      iframe.contentWindow.focus();
-      iframe.contentWindow.print();
+      // Небольшая задержка, чтобы PDF-плагин успел инициализироваться
       setTimeout(() => {
-        document.body.removeChild(iframe);
+        try {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        } catch (e) {
+          console.warn('iframe print:', e);
+        }
+      }, 300);
+
+      // Удаляем через afterprint, если поддерживается, иначе fallback
+      try {
+        iframe.contentWindow.addEventListener('afterprint', () => {
+          setTimeout(() => {
+            if (iframe.parentNode) document.body.removeChild(iframe);
+            URL.revokeObjectURL(url);
+          }, 500);
+        });
+      } catch (_) {}
+
+      setTimeout(() => {
+        if (iframe.parentNode) document.body.removeChild(iframe);
         URL.revokeObjectURL(url);
-      }, 10000);
+      }, 15000);
     };
   } catch (e) {
     alert('Ошибка подготовки к печати: ' + e.message);

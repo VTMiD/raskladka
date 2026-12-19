@@ -22,7 +22,25 @@ async function loadPdfLibs() {
     }
 }
 
+/**
+ * Разворачивает html: принимает строку, функцию или Promise,
+ * возвращает гарантированную строку.
+ */
+async function resolveHtml(html) {
+    if (typeof html === 'function') {
+        html = html();
+    }
+    if (html && typeof html.then === 'function') {
+        html = await html;
+    }
+    if (html == null) return '';
+    return typeof html === 'string' ? html : String(html);
+}
+
 export async function generatePdfBlob(html, orientation) {
+    // ═══ КЛЮЧЕВОЕ: если передали Promise / функцию — дожидаемся строки ═══
+    const resolvedHtml = await resolveHtml(html);
+
     try { await loadPdfLibs(); }
     catch (err) { throw new Error('Не удалось загрузить библиотеки PDF. Проверьте интернет.\n' + err.message); }
 
@@ -41,7 +59,14 @@ export async function generatePdfBlob(html, orientation) {
         .pdf-page:last-child { page-break-after: auto; }
     `;
     wrap.appendChild(styleEl);
-    wrap.innerHTML += `<div id="printArea" style="display:block !important">${html}</div>`;
+
+    const printArea = document.createElement('div');
+    printArea.id = 'printArea';
+    printArea.style.display = 'block';
+    printArea.style.width = '100%';
+    printArea.innerHTML = resolvedHtml;
+    wrap.appendChild(printArea);
+
     document.body.appendChild(wrap);
 
     const imgs = [...wrap.querySelectorAll('img')];
@@ -117,6 +142,7 @@ export async function saveReportToFolder({ key, defaultName, dialogTitle, html, 
 
     setStatus('Формирование PDF…');
     try {
+        // generatePdfBlob сам развернёт Promise/функцию в строку
         const blob = await generatePdfBlob(html, orientation);
         const res = await savePdfBlob(blob, name + '.pdf', category, subfolder);
         if (res.ok) {

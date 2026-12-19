@@ -84,45 +84,51 @@ function setupReports() {
             if (action === 'save-map-pdf') {
                 if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
                 await ensureProjectSaved();
+                const html = await buildLayoutHtml({ includeSpec: false });
                 await saveReportToFolder({
                     key: null, defaultName: makeProjectReportName('KartaRs'), dialogTitle: '📄 Сохранить карту PDF',
-                    html: buildLayoutHtml({ includeSpec: false }), orientation: 'landscape', category: 'projects', subfolder: 'Отчеты',
+                    html, orientation: 'landscape', category: 'projects', subfolder: 'Отчеты',
                     destinationHint: makeDestinationHint('projects', 'Отчеты'),
                 });
             } else if (action === 'save-report-pdf') {
                 if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
                 await ensureProjectSaved();
+                const html = await buildReportHtml();
                 await saveReportToFolder({
                     key: null, defaultName: makeProjectReportName('OtchetRS'), dialogTitle: '📄 Сохранить отчёт PDF',
-                    html: buildReportHtml(), orientation: 'portrait', category: 'projects', subfolder: 'Отчеты',
+                    html, orientation: 'portrait', category: 'projects', subfolder: 'Отчеты',
                     destinationHint: makeDestinationHint('projects', 'Отчеты'),
                 });
             } else if (action === 'save-spec-pdf') {
                 if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
                 await ensureProjectSaved();
+                const html = await buildSpecificationHtml();
                 await saveReportToFolder({
                     key: null, defaultName: makeProjectReportName('Spec'), dialogTitle: '📊 Сохранить спецификацию PDF',
-                    html: buildSpecificationHtml(), orientation: 'portrait', category: 'projects', subfolder: 'Отчеты',
+                    html, orientation: 'portrait', category: 'projects', subfolder: 'Отчеты',
                     destinationHint: makeDestinationHint('projects', 'Отчеты'),
                 });
             } else if (action === 'print-layout') {
                 if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
                 await ensureProjectSaved();
+                const html = await buildLayoutHtml({ includeSpec: false });
                 const name = await askFileNameWithPath({ title: '🖨 Печать карты', defaultName: makeProjectReportName('KartaRs'), saveLabel: '🖨 Печать' });
                 if (!name) return;
-                doPrint(buildLayoutHtml({ includeSpec: false }), 'landscape', name);
+                doPrint(html, 'landscape', name);
             } else if (action === 'print-report') {
                 if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
                 if (!state.sheets.length && !confirm('Раскладка не выполнена. Напечатать отчёт только по заданию (план)?')) return;
                 await ensureProjectSaved();
+                const html = await buildReportHtml();
                 const name = await askFileNameWithPath({ title: '🖨 Печать отчёта', defaultName: makeProjectReportName('OtchetRS'), saveLabel: '🖨 Печать' });
                 if (!name) return;
-                doPrint(buildReportHtml(), 'portrait', name);
+                doPrint(html, 'portrait', name);
             } else if (action === 'print-spec') {
                 if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
+                const html = await buildSpecificationHtml();
                 const name = await askFileNameWithPath({ title: '🖨 Печать спецификации', defaultName: makeProjectReportName('Spec'), saveLabel: '🖨 Печать' });
                 if (!name) return;
-                doPrint(buildSpecificationHtml(), 'portrait', name);
+                doPrint(html, 'portrait', name);
             } else if (action === 'save-map-jpg') {
                 await ensureProjectSaved();
                 const oldBtn = document.getElementById('btnSaveJpgSheets'); if (oldBtn) oldBtn.click();
@@ -139,7 +145,7 @@ function setupReports() {
             } else if (action === 'export-csv') {
                 import('../report/report-csv.js').then(m => m.exportSpecToCSV());
             } else if (action === 'print-remnants') {
-                // ═══ ПЕЧАТЬ ОСТАТКОВ (модалка с галками) ═══
+                // ═══ ПЕЧАТЬ ОСТАТКОВ ═══
                 const { buildRemnantsReportHtml } = await import('../report/report.js');
 
                 const modal = document.createElement('div');
@@ -196,17 +202,17 @@ function setupReports() {
                     if (name) doPrint(html, 'portrait', name);
                 };
             } else if (action === 'save-remnants-pdf') {
-                // ═══ СОХРАНИТЬ ОСТАТКИ PDF (в папку Остаток\Отчеты) ═══
                 const { buildRemnantsReportHtml } = await import('../report/report.js');
                 const d = new Date();
                 const pad = n => String(n).padStart(2, '0');
                 const dateStr = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 
+                const html = await buildRemnantsReportHtml({ includeSheets: true, includeActive: true, includeArchive: true });
                 await saveReportToFolder({
                     key: null,
                     defaultName: `Остатки_${dateStr}`,
                     dialogTitle: '📄 Сохранить остатки PDF',
-                    html: await buildRemnantsReportHtml({ includeSheets: true, includeActive: true, includeArchive: true }),
+                    html,
                     orientation: 'portrait',
                     category: 'remnants',
                     subfolder: 'Отчеты',
@@ -263,25 +269,31 @@ function setupLabels() {
         onAction: async (action) => {
             if (action === 'save-parts-labels-pdf') {
                 if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
-                await saveReportToFolder({ key: 'labelsParts', defaultName: makeDefaultReportName('Этикетки_деталей'), dialogTitle: '📄 Сохранить этикетки деталей PDF', html: buildLabelsHtml(), orientation: 'portrait', category: 'parts', subfolder: 'Отчеты', destinationHint: makeDestinationHint('parts', 'Отчеты') });
+                const html = await buildLabelsHtml();
+                await saveReportToFolder({ key: 'labelsParts', defaultName: makeDefaultReportName('Этикетки_деталей'), dialogTitle: '📄 Сохранить этикетки деталей PDF', html, orientation: 'portrait', category: 'parts', subfolder: 'Отчеты', destinationHint: makeDestinationHint('parts', 'Отчеты') });
             } else if (action === 'save-sheets-labels-pdf') {
                 if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
-                await saveReportToFolder({ key: 'labelsSheets', defaultName: makeDefaultReportName('Этикетки_листов'), dialogTitle: '📄 Сохранить этикетки листов PDF', html: buildSheetLabelsHtml(), orientation: 'portrait', category: 'sheets', subfolder: 'Отчеты', destinationHint: makeDestinationHint('sheets', 'Отчеты') });
+                const html = await buildSheetLabelsHtml();
+                await saveReportToFolder({ key: 'labelsSheets', defaultName: makeDefaultReportName('Этикетки_листов'), dialogTitle: '📄 Сохранить этикетки листов PDF', html, orientation: 'portrait', category: 'sheets', subfolder: 'Отчеты', destinationHint: makeDestinationHint('sheets', 'Отчеты') });
             } else if (action === 'save-remnants-labels-pdf') {
                 if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
-                await saveReportToFolder({ key: 'labelsRemnants', defaultName: makeDefaultReportName('Этикетки_остатков'), dialogTitle: '📄 Сохранить этикетки остатков PDF', html: buildRemnantLabelsHtml(), orientation: 'portrait', category: 'remnants', subfolder: 'Отчеты', destinationHint: makeDestinationHint('remnants', 'Отчеты') });
+                const html = await buildRemnantLabelsHtml();
+                await saveReportToFolder({ key: 'labelsRemnants', defaultName: makeDefaultReportName('Этикетки_остатков'), dialogTitle: '📄 Сохранить этикетки остатков PDF', html, orientation: 'portrait', category: 'remnants', subfolder: 'Отчеты', destinationHint: makeDestinationHint('remnants', 'Отчеты') });
             } else if (action === 'print-parts-labels') {
                 if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
+                const html = await buildLabelsHtml();
                 const name = await askFileNameWithPath({ title: '🖨 Печать этикеток деталей', defaultName: makeDefaultReportName('Этикетки_деталей'), storageKey: 'labelsParts', saveLabel: '🖨 Печать' });
-                if (name) doPrint(buildLabelsHtml(), 'portrait', name);
+                if (name) doPrint(html, 'portrait', name);
             } else if (action === 'print-sheets-labels') {
                 if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
+                const html = await buildSheetLabelsHtml();
                 const name = await askFileNameWithPath({ title: '🖨 Печать этикеток листов', defaultName: makeDefaultReportName('Этикетки_листов'), storageKey: 'labelsSheets', saveLabel: '🖨 Печать' });
-                if (name) doPrint(buildSheetLabelsHtml(), 'portrait', name);
+                if (name) doPrint(html, 'portrait', name);
             } else if (action === 'print-remnants-labels') {
                 if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
+                const html = await buildRemnantLabelsHtml();
                 const name = await askFileNameWithPath({ title: '🖨 Печать этикеток остатков', defaultName: makeDefaultReportName('Этикетки_остатков'), storageKey: 'labelsRemnants', saveLabel: '🖨 Печать' });
-                if (name) doPrint(buildRemnantLabelsHtml(), 'portrait', name);
+                if (name) doPrint(html, 'portrait', name);
             }
         },
     });
@@ -292,10 +304,10 @@ async function setupProject() {
     const btnLoad = document.getElementById('btnLoadProject');
     if (!btnSave || !btnLoad) return;
     btnSave.style.display = 'none'; btnLoad.style.display = 'none';
-    
+
     const newBtn = document.createElement('button');
-    newBtn.id = 'btnProjectMenu'; 
-    newBtn.textContent = '📁 Проект'; 
+    newBtn.id = 'btnProjectMenu';
+    newBtn.textContent = '📁 Проект';
     newBtn.title = 'Управление проектом';
     btnSave.parentNode.insertBefore(newBtn, btnSave);
 
@@ -307,11 +319,11 @@ async function setupProject() {
             if (data.ok && data.files) {
                 for (const f of data.files.slice(0, 5)) {
                     const prettyName = formatProjectNameReadable(f.name);
-                    recentItems.push({ 
-                      action: `load-${f.name}`, 
-                      icon: '🕒', 
+                    recentItems.push({
+                      action: `load-${f.name}`,
+                      icon: '🕒',
                       title: prettyName,
-                      desc: '' 
+                      desc: ''
                     });
                 }
             }
@@ -324,13 +336,13 @@ async function setupProject() {
         { action: 'load', icon: '📂', title: 'Открыть проект', desc: 'Выбрать файл в проводнике' },
         { action: 'save', icon: '💾', title: 'Сохранить проект…', desc: 'Сохранить в папку Проектов', hotkey: 'Ctrl+S' },
     ];
-    
-    if (recentItems.length) { 
-        items.push({ type: 'sep' }); 
+
+    if (recentItems.length) {
+        items.push({ type: 'sep' });
         items.push({ action: 'noop', icon: '📌', title: 'Недавние проекты', desc: '', disabled: true });
-        items.push(...recentItems); 
+        items.push(...recentItems);
     }
-    
+
     items.push({ type: 'sep' });
     items.push({ action: 'qr-project', icon: '📱', title: 'QR-код проекта…', desc: 'Сгенерировать QR для быстрого доступа' });
 
@@ -383,7 +395,6 @@ function setupTools() {
             else if (action === 'import-list') openImportListModal();
             else if (action === 'autofit') btnAutofit.click();
             else if (action === 'catalog') {
-                // ═══ НОВОЕ: открывает модалку из папки (remnant-picker) ═══
                 import('../remnants/remnant-picker.js').then(m => m.openRemnantPicker());
             }
             else if (action === 'shipment') import('../../GsCAM/shipment.js').then(m => m.openShipmentModal());

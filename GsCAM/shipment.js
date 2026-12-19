@@ -22,7 +22,6 @@ import { saveDirHandle, getDirHandle } from '../js/storage-indexeddb.js';
 
 const PATHS_KEY = 'raskladka.paths.v1';
 
-// ═══ Сессионное хранилище выбранной папки ═══
 let _sessionDirHandle = null;
 
 const CHECKBOX_IDS = [
@@ -600,7 +599,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   if (want.mapHtml) {
     progress(0.08, 'HTML карта (только карты)...');
     try {
-      const html = buildLayoutHtml({ includeSpec: false });
+      const html = await buildLayoutHtml({ includeSpec: false });
       files.push({ name: `${projectBase}_Karta.html`, content: html, mime: 'text/html;charset=utf-8' });
     } catch (e) { console.warn('[shipment] HTML карта:', e); }
   }
@@ -635,7 +634,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   if (want.mapPdf) {
     progress(0.22, 'PDF карта...');
     try {
-      const html = buildLayoutHtml({ includeSpec: false });
+      const html = await buildLayoutHtml({ includeSpec: false });
       const blob = await generatePdfBlob(html, 'landscape');
       const base64 = await blobToBase64(blob);
       files.push({
@@ -680,7 +679,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   if (want.labelsPdf) {
     progress(0.55, 'PDF этикетки...');
     try {
-      const html = buildLabelsHtml();
+      const html = await buildLabelsHtml();
       const blob = await generatePdfBlob(html, 'portrait');
       const base64 = await blobToBase64(blob);
       files.push({
@@ -695,7 +694,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   if (want.mapJpg) {
     progress(0.65, 'JPG карта...');
     try {
-      const html = buildLayoutHtml({ includeSpec: false });
+      const html = await buildLayoutHtml({ includeSpec: false });
       const blobs = await generateJpgPages(html, 0.92);
       for (let i = 0; i < blobs.length; i++) {
         const base64 = await blobToBase64(blobs[i]);
@@ -729,7 +728,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   if (want.labelsJpg) {
     progress(0.90, 'JPG этикетки...');
     try {
-      const html = buildLabelsHtml();
+      const html = await buildLabelsHtml();
       const blobs = await generateJpgPages(html, 0.92);
       for (let i = 0; i < blobs.length; i++) {
         const base64 = await blobToBase64(blobs[i]);

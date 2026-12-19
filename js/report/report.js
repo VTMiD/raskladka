@@ -2,15 +2,13 @@
 import { $, escapeHtml as esc } from '../utils.js';
 import { state } from '../state.js';
 import { readParams } from '../params.js';
-import { makeQrSvg } from '../qr-barcode.js';
+import { makeQrPngDataUri } from '../qr-barcode.js';
 import { getCurrentProjectName } from '../project-io.js';
 import { getFinanceParams } from './finance.js';
 
-// ИМПОРТ ВЫНЕСЕННЫХ ФУНКЦИЙ
 import { buildReportHtml } from './report-table.js';
 import { doPrint, printPartDrawing, printPartsDrawing, buildPartDrawingHtml } from './report-print.js';
 
-// РЕЭКСПОРТ ДЛЯ СОВМЕСТИМОСТИ
 export { buildReportHtml };
 export { doPrint, printPartDrawing, printPartsDrawing, buildPartDrawingHtml };
 
@@ -47,8 +45,6 @@ export function updateReport(unplaced, dt){
   let totalWeight = 0;
   let totalArea = 0, totalCutLength = 0, totalPierces = 0;
 
-  // ✅ ИСПРАВЛЕНО: убран лишний вложенный цикл по state.sheets,
-  // который завышал площадь/вес/КПД в N раз (N = число листов).
   for (const sh of state.sheets) {
     for (const pl of sh.placed) {
       const part = state.parts[pl.partIdx];
@@ -57,8 +53,6 @@ export function updateReport(unplaced, dt){
       totalArea += part.area || 0;
       totalCutLength += part.length || 0;
       if (pl.polygons) totalPierces += pl.polygons.length;
-
-      // Расчет веса
       totalWeight += ((part.area || 0) / 1e6) * thicknessM * density;
     }
   }
@@ -66,7 +60,6 @@ export function updateReport(unplaced, dt){
   const usedArea = state.sheets.length * params.sheetW * params.sheetH;
   const eff = usedArea ? (100 * totalArea / usedArea) : 0;
 
-  // ─── РАСЧЕТ ФИНАНСОВ ───
   const fin = getFinanceParams();
 
   let costMaterial = (usedArea / 1e6) * (fin.materialPrice || 0);
@@ -86,7 +79,6 @@ export function updateReport(unplaced, dt){
     if (sh.cuts) for (const c of sh.cuts) { cutCount++; cutLen += Math.hypot(c.x2 - c.x1, c.y2 - c.y1); }
   }
 
-  // ─── БЛОК ФИНАНСОВ (ТАБЛИЦА) ───
   let finHtml = '';
   if (totalCost > 0) {
     finHtml = `
@@ -103,7 +95,7 @@ export function updateReport(unplaced, dt){
             </tr>
           </thead>
           <tbody>
-                      ${fin.kgPrice > 0 ? `
+            ${fin.kgPrice > 0 ? `
             <tr style="border-bottom: 1px solid #eee; background:#eaf4ff;">
               <td style="padding: 4px; font-weight:bold; color:#004a99;">Металл (вес)</td>
               <td style="text-align: center;">кг</td>
@@ -151,7 +143,7 @@ export function updateReport(unplaced, dt){
   let unplacedHtml = '';
   if (unplacedList.length) {
     const c = {}; for (const n of unplacedList) c[n] = (c[n] || 0) + 1;
-    const items = Object.entries(c).map(([n, k]) => `<div style="padding-left:10px; color:#b00;">• ${n} ×${k}</div>`).join('');
+    const items = Object.entries(c).map(([n, k]) => `<div style="padding-left:10px; color:#b00;">• ${esc(n)} ×${k}</div>`).join('');
     unplacedHtml = `
       <div style="margin-top: 15px; padding: 10px; background: #fdeaea; border: 1px solid #f5c2c2; border-radius: 6px;">
         <div style="font-weight: bold; color: #b00; font-size: 15px; margin-bottom: 4px;">⚠ Не поместились (${unplacedList.length}):</div>
@@ -167,14 +159,11 @@ export function updateReport(unplaced, dt){
       <div><b>Врезок:</b> ${totalPierces}</div>
       <div><b>Длина реза:</b> <span class="len">${(totalCutLength/1000).toFixed(2)} м</span></div>
       <div><b>КПД:</b> ${eff.toFixed(1)}%</div>
-	  <div><b>Вес металла:</b> <span style="color:#004a99; font-weight:bold;">${totalWeight.toFixed(2)} кг</span></div>
-      
+      <div><b>Вес металла:</b> <span style="color:#004a99; font-weight:bold;">${totalWeight.toFixed(2)} кг</span></div>
       ${remnantCount>0 ? `<div><b>Деловой отход:</b> <span class="rem">${remnantCount} шт (${(remnantArea/1e6).toFixed(2)} м²)</span></div>` : ''}
       ${cutCount>0 ? `<div><b>Резы листа:</b> ${cutCount} шт (${cutLen.toFixed(0)} мм)</div>` : ''}
-      
       ${finHtml}
       ${unplacedHtml}
-      
       ${dt !== undefined ? `<div style="font-size:12px; color:#888; text-align:right; margin-top:10px;">Расчет: ${dt} мс</div>` : ''}
     </div>
   `;
@@ -187,18 +176,16 @@ export function openReportModal(){
 }
 export function closeReportModal(){ $('reportModal').classList.remove('active'); }
 
-// ═══════════════════════════════════════════════════════════════
-// КАРТА РАСКРОЯ
-// ═══════════════════════════════════════════════════════════════
+// ═══ КАРТА РАСКРОЯ ═══
 export function buildSheetSvg(sheet, si, params, counterRef){
   const SW = params.sheetW, SH = params.sheetH;
   const m = Math.max(SW, SH);
-  
-  const strokeSheet = m/400; 
-  const strokePart = m/350; 
-  const strokeMargin = m/1000; 
+
+  const strokeSheet = m/400;
+  const strokePart = m/350;
+  const strokeMargin = m/1000;
   const strokeRem = m/500;
-  
+
   const dashA = m/70, dashB = m/110;
   const labelSize = Math.max(m/50, 10), nameSize = Math.max(m/80, 6), remSize = Math.max(m/100, 6);
   let body = '';
@@ -224,7 +211,7 @@ export function buildSheetSvg(sheet, si, params, counterRef){
     if (!part) continue;
     counterRef.n++;
     const num = counterRef.n;
-    
+
     if (!counterRef.byPart.has(pl.partIdx)) {
       counterRef.byPart.set(pl.partIdx, { name: part.name, w: part.width, h: part.height, qty: 0, sheets: new Set(), layers: new Set(), cuts: new Set(), length: part.length || 0 });
     }
@@ -273,7 +260,7 @@ export function buildSheetSvg(sheet, si, params, counterRef){
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="xMidYMid meet">${body}</svg>`;
 }
 
-export function buildLayoutHtml(opts = {}){
+export async function buildLayoutHtml(opts = {}){
   const { includeSpec = true } = opts;
 
   const params = readParams();
@@ -288,11 +275,13 @@ export function buildLayoutHtml(opts = {}){
   if (!projectFileName) projectFileName = 'Без_имени.dxfnest.json';
   const projectLabel = projectFileName.replace(/\.dxfnest\.json$/i, '');
 
+  // ═══ QR: сразу PNG через canvas ═══
   let qrDataUri = '';
   try {
-    const qrSvgStr = makeQrSvg(`PROJECT:${projectFileName}`, { cellSize: 12, margin: 2 });
-    if (qrSvgStr) qrDataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qrSvgStr);
-  } catch (_) {}
+    qrDataUri = makeQrPngDataUri(`PROJECT:${projectFileName}`, { cellSize: 12, margin: 2 });
+  } catch (e) {
+    console.warn('QR map:', e);
+  }
 
   const css = `<style>
     @page { size: A4 landscape; margin: 0; }
@@ -304,7 +293,6 @@ export function buildLayoutHtml(opts = {}){
         font-family: Arial, sans-serif; color: #000;
     }
     .pdf-page:last-child { page-break-after: auto; break-after: auto; }
-    
     .pdf-page.legend-page { padding: 10mm 15mm !important; }
     .eskd-spec-title{text-align:center;font-size:22px;font-weight:bold;color:#004a99;margin:0 0 10px;}
     .eskd-spec-sub{text-align:center;font-size:14px;color:#555;margin-bottom:20px;}
@@ -320,7 +308,7 @@ export function buildLayoutHtml(opts = {}){
     const svg = buildSheetSvg(sheet, si, params, counterRef);
     const dataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     const sheetLabel = state.sheets.length > 1 ? `Лист ${si+1} из ${state.sheets.length}` : 'Лист 1';
-    
+
     return `<div class="pdf-page layout-page">
   <div style="position: absolute; top: 5mm; left: 5mm; right: 5mm; bottom: 5mm; border: 2px solid #000; box-sizing: border-box;">
     <div style="position: absolute; top: 0; left: 0; width: 100%; height: 10mm; border-bottom: 1.5px solid #000; background: #f5f8fc; display: flex; justify-content: space-between; align-items: center; padding: 0 3mm; box-sizing: border-box; font-size: 12px; font-weight: normal; white-space: nowrap;">
@@ -330,7 +318,7 @@ export function buildLayoutHtml(opts = {}){
       <span>Дата проекта: <b>${dt.split(' ')[0]}</b></span>
       <span style="font-weight:bold; color:#004a99;">${sheetLabel}</span>
     </div>
-    
+
     <div style="position: absolute; top: 12mm; left: 3mm; width: 78mm; height: 78mm; z-index: 100; background: #fff;">
         ${qrDataUri ? `<img src="${qrDataUri}" style="width: 100%; height: 100%; object-fit: contain; display: block;">` : ''}
     </div>
@@ -338,7 +326,7 @@ export function buildLayoutHtml(opts = {}){
     <div style="position: absolute; top: 10mm; bottom: 30mm; left: 85mm; right: 0; display: flex; align-items: center; justify-content: center; padding: 2mm; box-sizing: border-box;">
         <img src="${dataUri}" style="max-width: 100%; max-height: 100%; object-fit: contain; display: block;">
     </div>
-    
+
     <div style="position: absolute; bottom: 0; left: 0; width: 100%; height: 30mm; border-top: 1.5px solid #000; box-sizing: border-box;">
       <table style="height: 100%; width: 100%; border-collapse: collapse; table-layout: fixed;">
         <tr style="height: 25%;">
@@ -410,12 +398,8 @@ export function buildLayoutHtml(opts = {}){
   const content = `<div class="print-container">${cardPages}${specPage}</div>`;
   return (css + content).replace(/>\s+</g, '><');
 }
-// ═══════════════════════════════════════════════════════════════
-// ПЕЧАТЬ ОСТАТКОВ (Листы + Активные + Архив)
-// ═══════════════════════════════════════════════════════════════
-// ═══════════════════════════════════════════════════════════════
-// ПЕЧАТЬ ОСТАТКОВ (Листы + Активные + Архив)
-// ═══════════════════════════════════════════════════════════════
+
+// ═══ ПЕЧАТЬ ОСТАТКОВ ═══
 export async function buildRemnantsReportHtml(options = {}) {
   const {
     includeSheets = true,
@@ -476,7 +460,6 @@ export async function buildRemnantsReportHtml(options = {}) {
       </div>
   `;
 
-  // ═══ ГРУППА 1: ПОЛНЫЕ ЛИСТЫ ═══
   if (includeSheets && sheets.length) {
     html += `
       <h2 style="font-size:16px; margin: 6mm 0 3mm; color:#004a99; border-bottom:1px solid #004a99; padding-bottom:2px;">
@@ -521,7 +504,6 @@ export async function buildRemnantsReportHtml(options = {}) {
     `;
   }
 
-  // ═══ ГРУППА 2: АКТИВНЫЕ ОСТАТКИ ═══
   if (includeActive && active.length) {
     html += `
       <h2 style="font-size:16px; margin: 6mm 0 3mm; color:#1a6a25; border-bottom:1px solid #2a9a3c; padding-bottom:2px;">
@@ -568,7 +550,6 @@ export async function buildRemnantsReportHtml(options = {}) {
     `;
   }
 
-  // ═══ ГРУППА 3: АРХИВ (колонки как в активных + «В архиве») ═══
   if (includeArchive && archive.length) {
     html += `
       <h2 style="font-size:16px; margin: 6mm 0 3mm; color:#8a5a00; border-bottom:1px solid #c88000; padding-bottom:2px;">

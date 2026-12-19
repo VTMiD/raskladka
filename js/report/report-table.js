@@ -2,7 +2,7 @@
 import { escapeHtml as esc } from '../utils.js';
 import { state } from '../state.js';
 import { readParams } from '../params.js';
-import { makeQrSvg } from '../qr-barcode.js';
+import { makeQrPngDataUri } from '../qr-barcode.js';
 import { getCurrentProjectName } from '../project-io.js';
 import { getFinanceParams } from './finance.js';
 
@@ -21,12 +21,12 @@ export function buildReportHtml(){
   } catch (_) {}
   if (!projectFileName) projectFileName = 'Без_имени.dxfnest.json';
 
+  // ═══ QR: сразу PNG через canvas ═══
   let qrBlock = '';
   try {
-    const qrSvgStr = makeQrSvg(`PROJECT:${projectFileName}`, { cellSize: 10, margin: 4 });
-    if (qrSvgStr) {
-      const qrDataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qrSvgStr);
-      qrBlock = `<img src="${qrDataUri}" alt="QR" style="width: 60mm; height: 60mm; object-fit: contain; display: block;">`;
+    const qrPng = makeQrPngDataUri(`PROJECT:${projectFileName}`, { cellSize: 10, margin: 4 });
+    if (qrPng) {
+      qrBlock = `<img src="${qrPng}" alt="QR" style="width: 60mm; height: 60mm; object-fit: contain; display: block; background:#fff;">`;
     }
   } catch (e) { console.warn('QR:', e); }
 
@@ -37,7 +37,7 @@ export function buildReportHtml(){
     e.lengthOne = p.length || 0;
     map.set(p.name, e);
   }
-  
+
   let totalArea = 0, totalCutLength = 0, totalPierces = 0;
 
   for (let si = 0; si < state.sheets.length; si++) {
@@ -55,7 +55,7 @@ export function buildReportHtml(){
           e.firstCut = cut;
         }
       }
-      
+
       totalArea += state.parts[pl.partIdx]?.area || 0;
       totalCutLength += state.parts[pl.partIdx]?.length || 0;
       if (pl.polygons) totalPierces += pl.polygons.length;
@@ -66,8 +66,6 @@ export function buildReportHtml(){
   const thicknessM = params.thickness / 1000;
   let totalWeight = 0;
 
-  // ✅ Защита от «битых» ссылок: если деталь удалили, а placed остался,
-  // не будет NaN в отчёте.
   for (const sh of state.sheets) {
     for (const pl of sh.placed) {
       const part = state.parts[pl.partIdx];
@@ -90,7 +88,7 @@ export function buildReportHtml(){
     totalPlacedLength += e.lengthOne * e.placed;
     const diff = e.plan - e.placed;
     const diffCell = diff > 0 ? `<span style="color:#b00">${diff}</span>` : (diff === 0 ? '<span style="color:#080">0</span>' : `${diff}`);
-    
+
     const layerStr = [...e.layers].sort((a,b)=>a-b).join(', ');
     const cutSet = new Set(e.cutOrders.map(c => c.cut));
     const cutStr = [...cutSet].sort((a,b)=>a-b).join(', ');
@@ -133,7 +131,7 @@ export function buildReportHtml(){
       <td class="num">${fmtLen(e.lengthOne * diff)}</td>
     </tr>`;
   }).join('');
-  
+
   const totalUnplacedQty = rows.reduce((s, [, e]) => s + Math.max(0, e.plan - e.placed), 0);
   const totalUnplacedLen = rows.reduce((s, [, e]) => s + Math.max(0, e.plan - e.placed) * e.lengthOne, 0);
 
@@ -154,7 +152,7 @@ export function buildReportHtml(){
   const fin = getFinanceParams();
   let finCostMaterial = (usedArea / 1e6) * (fin.materialPrice || 0);
   if (fin.kgPrice > 0) finCostMaterial = totalWeight * fin.kgPrice;
-  
+
   const finCostPierce = totalPierces * (fin.piercePrice || 0);
   const finCostCut = (totalCutLength / 1000) * (fin.cutPrice || 0);
   const finTimeHours = (totalCutLength / 90) / 60;
@@ -282,7 +280,6 @@ export function buildReportHtml(){
 <td class="num">${totalPlan}</td><td class="num">${totalPlaced}</td>
 <td class="num">${totalDiffCell}</td><td class="num">${fmtLen(totalPlanLength)}</td></tr>
 </tbody></table>
-${bottomHtml}
-</div>`;
+${bottomHtml}`;
   return html.replace(/>\s+</g, '><');
 }
