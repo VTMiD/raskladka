@@ -5,9 +5,9 @@
 <title>Раскладка DXF для плазмореза</title>
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="manifest" href="/pwa/manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="/pwa/icons/icon-192.png">
-<link rel="apple-touch-icon" href="/pwa/icons/icon-192.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./pwa/icons/icon-192.png">
+<link rel="apple-touch-icon" href="./pwa/icons/icon-192.png">
 <meta name="theme-color" content="#0d1220">
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
@@ -31,7 +31,7 @@
   <button id="btnNestRemnant" title="Доразложить остальные детали вокруг зафиксированных">▶ На остатке</button>
   <button id="btnOpenAutofit">🎯 Подбор заготовки</button>
   <button id="btnOpenRemnantCatalog" title="Каталог остатков со всех листов">📚 Остатки</button>
-    <button id="btnSaveProject" title="Сохранить весь проект в один файл (.dxfnest.json)">💾 Сохранить проект</button>
+  <button id="btnSaveProject" title="Сохранить весь проект в один файл (.dxfnest.json)">💾 Сохранить проект</button>
   <button id="btnLoadProject" title="Открыть проект из файла (.dxfnest.json)">📂 Открыть проект</button>
   <input type="file" id="projectFileInput" accept=".json,.dxfnest,application/json" hidden>
   <button id="btnExport">Экспорт DXF (всё)</button>
@@ -202,7 +202,6 @@
   
     <div id="coordsPanel" style="background: #1e1e1e; border-bottom: 1px solid #4a7fb5; padding: 6px 12px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; color: #fff; font-size: 12px; z-index: 10; flex-wrap: nowrap; overflow-x: auto;">
 
-    <!-- ═══ ГРУППА КООРДИНАТ (будет тускнеть, если ничего не выделено) ═══ -->
     <div id="coordInputsWrap" style="display: flex; align-items: center; gap: 12px; white-space: nowrap;">
       <div style="font-weight: bold; color: #cfe4ff; font-size: 16px; border-right: 1px solid #4a7fb5; padding-right: 12px;" title="Координаты">📐</div>
       
@@ -211,14 +210,11 @@
       <label style="display:flex; align-items:center; gap:4px; color: #cfe4ff; white-space: nowrap;">∠: <input id="coordAngle" type="number" step="90" style="width: 55px; padding: 3px; border-radius: 3px; border: 1px solid #4a7fb5; background: #2b5a8a; color: #fff; font-weight: bold; text-align: center;"></label>
     </div>
 
-    <!-- ═══ ВКЛАДКИ ЗАДАНИЙ (ВСЕГДА ЯРКИЕ И ДОСТУПНЫЕ) ═══ -->
     <div id="jobTabsBar" style="display: flex; align-items: center; gap: 6px; white-space: nowrap; border-left: 1px solid #4a7fb5; padding-left: 12px; margin-left: 8px; overflow-x: auto; max-width: 50vw;">
-      <!-- Сюда JS будет вставлять вкладки -->
     </div>
 
   </div>
 
-  <!-- Обертка для холста -->
   <div style="position: relative; flex: 1; min-height: 0;">
     <canvas id="canvas"></canvas>
     <div id="canvasHint">ЛКМ на пустом — рамка выделения · ЛКМ на детали — тащить · Shift+рамка — добавить · R/Z — поворот/зеркало · Delete — убрать · Esc — снять выделение · Alt — шаг сетки · Пробел — Показать всё</div>
@@ -397,15 +393,13 @@
             <div class="rc-desc">Схема раскладки по листам — A4 альбом</div>
           </div>
         </button>
-
-            <button id="btnExportCsv" class="reports-choice-btn">
-              <span class="rc-icon">📊</span>
-              <div class="rc-text">
-                <b>Экспорт в CSV</b>
-                <div class="rc-desc">Спецификация для Excel (с координатами)</div>
-              </div>
-            </button>        
-        
+        <button id="btnExportCsv" class="reports-choice-btn">
+          <span class="rc-icon">📊</span>
+          <div class="rc-text">
+            <b>Экспорт в CSV</b>
+            <div class="rc-desc">Спецификация для Excel (с координатами)</div>
+          </div>
+        </button>        
         <button id="btnSaveHtml" class="reports-choice-btn">
           <span class="rc-icon">🖼</span>
           <div class="rc-text">
@@ -432,7 +426,6 @@
 <div id="dropOverlay">Отпустите DXF-файлы для загрузки</div>
 <div id="printArea"></div>
 
-<!-- Локальные библиотеки из папки js/lib/ -->
 <script src="js/lib/dxf-parser.js"></script>
 <script src="js/lib/qrcode.js"></script>
 <script src="js/lib/JsBarcode.all.min.js"></script>

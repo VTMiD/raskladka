@@ -3,7 +3,8 @@ export function initPwa() {
   if (!('serviceWorker' in navigator)) return;
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/pwa/sw.js', { scope: '/' })
+    // sw.js лежит в корне сайта → scope './' покрывает и корень, и подпапку /raskladka/
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
       .then(reg => console.log('[PWA] SW зарегистрирован:', reg.scope))
       .catch(err => console.warn('[PWA] SW ошибка:', err));
   });

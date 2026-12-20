@@ -1,13 +1,17 @@
-// pwa/sw.js
-const CACHE_NAME = 'raskladka-pwa-v1';
-const ASSETS_API = '/api/pwa-assets';
+// sw.js — в корне сайта (рядом с index.html)
+const CACHE_NAME = 'raskladka-pwa-v3';
+const ASSETS_API = './api/pwa-assets';
 
 const CORE_ASSETS = [
-  '/',
-  '/index.html',
-  '/styles.css',
-  '/pwa/manifest.json',
-  '/pwa/install.js',
+  './',
+  './index.html',
+  './styles.css',
+  './manifest.json',
+  './pwa/install.js',
+  './pwa/icons/icon-48.png',
+  './pwa/icons/icon-192.png',
+  './pwa/icons/icon-512.png',
+  './pwa/icons/icon-maskable-512.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -20,16 +24,15 @@ self.addEventListener('install', (event) => {
       if (res.ok) {
         const data = await res.json();
         if (data && Array.isArray(data.assets) && data.assets.length) {
-          assets = data.assets;
+          assets = data.assets.map(u => './' + String(u).replace(/^\/+/, ''));
         }
       }
-    } catch (e) {
-      console.warn('[SW] /api/pwa-assets недоступен, кэшируем базовый набор:', e);
+    } catch (_) {
+      // GitHub Pages: /api/pwa-assets нет — берём CORE_ASSETS
     }
 
     await Promise.all(assets.map(async (url) => {
-      try { await cache.add(url); }
-      catch (e) { console.warn('[SW] cache.add failed:', url, e); }
+      try { await cache.add(url); } catch (e) { console.warn('[SW] cache.add failed:', url, e); }
     }));
 
     await self.skipWaiting();
@@ -49,8 +52,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  if (url.pathname.startsWith('/api/') && url.pathname !== ASSETS_API) {
-    return; // API пропускаем напрямую
+  if (url.pathname.includes('/api/') && !url.pathname.endsWith('/api/pwa-assets')) {
+    return;
   }
 
   event.respondWith((async () => {
@@ -69,9 +72,9 @@ self.addEventListener('fetch', (event) => {
         cache.put(req, res.clone());
       }
       return res;
-    } catch (e) {
+    } catch (_) {
       if (req.mode === 'navigate') {
-        const fallback = await cache.match('/index.html');
+        const fallback = await cache.match('./index.html');
         if (fallback) return fallback;
       }
       return new Response('Офлайн', { status: 503, statusText: 'Offline' });

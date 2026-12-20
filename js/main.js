@@ -167,7 +167,6 @@ safeBind('bindArrayUI',          bindArrayUI);
 safeBind('bindFixingUI',         bindFixingUI);
 safeBind('bindRemnantCatalogUI', bindRemnantCatalogUI);
 
-// ═══ НОВАЯ ПРИВЯЗКА (ИЗ ПАПКИ) ═══
 safeBind('bindRemnantPickerUI',  bindRemnantPickerUI);
 
 safeBind('bindLayersUI',         bindLayersUI);
@@ -235,7 +234,6 @@ if (btnShipment) {
 const _btnSaveRemnant = document.getElementById('btnSaveRemnant');
 if (_btnSaveRemnant) {
   _btnSaveRemnant.addEventListener('click', async () => {
-    // Ищем последний несохранённый ручной остаток на любом листе
     for (let si = 0; si < state.sheets.length; si++) {
       const sh = state.sheets[si];
       if (!sh.remnants) continue;
@@ -249,5 +247,6 @@ if (_btnSaveRemnant) {
     alert('Нет несохранённых остатков.\n\nСначала нажмите «📦 Остаток» и кликните в свободную область листа.');
   });
 }
+
 // ═══ Советы и обратная связь ═══
 import('./advice/advice-ui.js').then(m => m.initAdvice());

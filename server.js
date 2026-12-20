@@ -78,8 +78,8 @@ const server = http.createServer(async (req, res) => {
         }
       };
 
-      ['index.html', 'styles.css'].forEach(addFile);
-      ['pwa/manifest.json', 'pwa/install.js'].forEach(addFile);
+      ['index.html', 'styles.css', 'manifest.json'].forEach(addFile);
+      ['pwa/install.js'].forEach(addFile);
 
       const walk = (dir, prefix = '') => {
         if (!fs.existsSync(dir)) return;
@@ -522,9 +522,6 @@ const server = http.createServer(async (req, res) => {
     }
     const ext = path.extname(filePath).toLowerCase();
     const mime = MIME[ext] || 'application/octet-stream';
-    if (urlPath === '/pwa/sw.js') {
-      res.setHeader('Service-Worker-Allowed', '/');
-    }
     res.writeHead(200, { 'Content-Type': mime });
     res.end(data);
   });
