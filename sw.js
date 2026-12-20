@@ -1,5 +1,5 @@
 // sw.js — в корне сайта (рядом с index.html)
-const CACHE_NAME = 'raskladka-pwa-v3';
+const CACHE_NAME = 'raskladka-pwa-v4';
 const ASSETS_API = './api/pwa-assets';
 
 const CORE_ASSETS = [
@@ -24,6 +24,7 @@ self.addEventListener('install', (event) => {
       if (res.ok) {
         const data = await res.json();
         if (data && Array.isArray(data.assets) && data.assets.length) {
+          // /api/pwa-assets отдаёт абсолютные пути — переводим в относительные
           assets = data.assets.map(u => './' + String(u).replace(/^\/+/, ''));
         }
       }
@@ -32,7 +33,8 @@ self.addEventListener('install', (event) => {
     }
 
     await Promise.all(assets.map(async (url) => {
-      try { await cache.add(url); } catch (e) { console.warn('[SW] cache.add failed:', url, e); }
+      try { await cache.add(url); }
+      catch (e) { console.warn('[SW] cache.add failed:', url, e); }
     }));
 
     await self.skipWaiting();
@@ -52,6 +54,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+
+  // API-запросы (кроме pwa-assets) пропускаем напрямую — раскладка/сохранение/остатки
   if (url.pathname.includes('/api/') && !url.pathname.endsWith('/api/pwa-assets')) {
     return;
   }
@@ -59,10 +63,14 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(req, { ignoreSearch: true });
+
     if (cached) {
-      event.waitUntil(fetch(req).then(res => {
-        if (res && res.ok) cache.put(req, res.clone());
-      }).catch(() => {}));
+      // Фоновое обновление кэша
+      event.waitUntil(
+        fetch(req).then(res => {
+          if (res && res.ok) cache.put(req, res.clone());
+        }).catch(() => {})
+      );
       return cached;
     }
 
