@@ -66,6 +66,46 @@ const server = http.createServer(async (req, res) => {
     return jsonResponse(res, 200, { ok: true, app: 'raskladka', server: true });
   }
 
+  // ═══ СПИСОК ФАЙЛОВ ДЛЯ PWA-КЭША ═══
+  if (urlPath === '/api/pwa-assets' && req.method === 'GET') {
+    try {
+      const assets = [];
+      const addFile = (rel) => {
+        const safe = rel.replace(/^\/+/, '');
+        const full = path.join(ROOT, safe);
+        if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+          assets.push('/' + safe.replace(/\\/g, '/'));
+        }
+      };
+
+      ['index.html', 'styles.css'].forEach(addFile);
+      ['pwa/manifest.json', 'pwa/install.js'].forEach(addFile);
+
+      const walk = (dir, prefix = '') => {
+        if (!fs.existsSync(dir)) return;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+          if (entry.isDirectory()) {
+            walk(path.join(dir, entry.name), rel);
+          } else {
+            if (rel.startsWith('js/lib/')) continue;
+            if (/\.(html|css|js|mjs|json|svg|png|jpg|jpeg|woff2?|ttf)$/i.test(entry.name)) {
+              assets.push('/' + rel.replace(/\\/g, '/'));
+            }
+          }
+        }
+      };
+
+      walk(path.join(ROOT, 'js'), 'js');
+      walk(path.join(ROOT, 'GsCAM'), 'GsCAM');
+      walk(path.join(ROOT, 'pwa', 'icons'), 'pwa/icons');
+
+      return jsonResponse(res, 200, { ok: true, count: assets.length, assets });
+    } catch (e) {
+      return jsonResponse(res, 500, { ok: false, error: e.message });
+    }
+  }
+
   if (urlPath === '/api/set-paths' && req.method === 'POST') {
     try {
       const data = await readJsonBody(req);
@@ -194,7 +234,6 @@ const server = http.createServer(async (req, res) => {
         moved++;
       }
 
-      // ═══ Перемещаем QR (.svg) из Q-KOD в Архив (в корень) ═══
       const svgSrc = path.join(base, 'Q-KOD', safeName + '.svg');
       const svgDst = path.join(archive, safeName + '.svg');
       if (fs.existsSync(svgSrc)) { fs.renameSync(svgSrc, svgDst); moved++; }
@@ -243,7 +282,6 @@ const server = http.createServer(async (req, res) => {
         moved++;
       }
 
-      // ═══ Возвращаем QR (.svg) из Архива в Q-KOD ═══
       const svgSrc = path.join(archive, safeName + '.svg');
       const svgDst = path.join(base, 'Q-KOD', safeName + '.svg');
       ensureDir(path.join(base, 'Q-KOD'));
@@ -484,6 +522,9 @@ const server = http.createServer(async (req, res) => {
     }
     const ext = path.extname(filePath).toLowerCase();
     const mime = MIME[ext] || 'application/octet-stream';
+    if (urlPath === '/pwa/sw.js') {
+      res.setHeader('Service-Worker-Allowed', '/');
+    }
     res.writeHead(200, { 'Content-Type': mime });
     res.end(data);
   });

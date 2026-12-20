@@ -37,6 +37,9 @@ import { bindRemnantPickerUI } from './remnants/remnant-picker.js';
 // ═══ ПРИВЯЗКА КНОПКИ «💾» (СОХРАНЕНИЕ ОСТАТКА) ═══
 import { saveRemnantToDisk } from './canvas-remnant.js';
 
+// ═══ PWA ═══
+import { initPwa } from '../pwa/install.js';
+
 function initNestRunner() {
   const btnNest = $('btnNest');
   if (!btnNest) return;
@@ -203,6 +206,7 @@ probeServer().then(() => {
 }).catch(() => {});
 
 initSplash();
+initPwa();
 
 // ═══ ПРИВЯЗКА КНОПКИ "ЗАДАНИЯ" ═══
 const btnJobs = document.getElementById('btnOpenJobsModal');
