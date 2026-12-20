@@ -3,6 +3,7 @@ import { ADVICE, CATEGORIES, FEEDBACK } from './advice-data.js';
 
 const ENABLED_KEY = 'raskladka.adviceEnabled';
 const DATE_KEY = 'raskladka.adviceDate';
+const PWA_TIP_SHOWN_KEY = 'raskladka.pwa.tip.shown.v1';
 
 export function isAdviceEnabled() {
   try { return localStorage.getItem(ENABLED_KEY) !== 'false'; }
@@ -14,7 +15,40 @@ export function setAdviceEnabled(enabled) {
   catch (_) {}
 }
 
+// ═══ PWA: установлено ли приложение и доступна ли установка ═══
+function isPwaInstalled() {
+  try {
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    if (navigator.standalone === true) return true;
+  } catch (_) {}
+  return false;
+}
+
+function isPwaInstallAvailable() {
+  const btn = document.getElementById('btnPwaInstall');
+  return !!(btn && btn.style.display !== 'none');
+}
+
+function getPwaAdvice() {
+  if (isPwaInstalled()) return null;
+  if (!isPwaInstallAvailable()) return null;
+
+  // Показываем один раз
+  try {
+    if (localStorage.getItem(PWA_TIP_SHOWN_KEY) === '1') return null;
+  } catch (_) {}
+
+  const idx = ADVICE.findIndex(a => a.title && a.title.includes('Установить как приложение'));
+  if (idx === -1) return null;
+
+  try { localStorage.setItem(PWA_TIP_SHOWN_KEY, '1'); } catch (_) {}
+  return { advice: ADVICE[idx], index: idx };
+}
+
 export function getRandomAdvice() {
+  // Если доступна установка PWA и совет ещё не показывали — сначала он
+  const pwa = getPwaAdvice();
+  if (pwa) return pwa.advice;
   return ADVICE[Math.floor(Math.random() * ADVICE.length)];
 }
 
@@ -42,7 +76,9 @@ export function showAdviceBanner() {
 
   document.getElementById('adviceBanner')?.remove();
 
-  let idx = Math.floor(Math.random() * ADVICE.length);
+  // Сначала PWA-совет (если доступен и ещё не показан), иначе случайный
+  const pwa = getPwaAdvice();
+  let idx = pwa ? pwa.index : Math.floor(Math.random() * ADVICE.length);
 
   const banner = document.createElement('div');
   banner.id = 'adviceBanner';
