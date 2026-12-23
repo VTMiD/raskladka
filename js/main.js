@@ -40,6 +40,9 @@ import { saveRemnantToDisk } from './canvas-remnant.js';
 // ═══ PWA ═══
 import { initPwa } from '../pwa/install.js';
 
+// ═══ i18n ═══
+import { initI18n, getLang, setLang } from '../i18n/i18n.js';
+
 function initNestRunner() {
   const btnNest = $('btnNest');
   if (!btnNest) return;
@@ -206,6 +209,22 @@ probeServer().then(() => {
 
 initSplash();
 initPwa();
+initI18n();
+
+// ═══ Кнопка переключения языка ═══
+const btnLang = document.getElementById('btnLang');
+if (btnLang) {
+  const updateLangBtn = () => {
+    btnLang.textContent = getLang() === 'ru' ? '🌐 EN' : '🌐 RU';
+    btnLang.title = getLang() === 'ru' ? 'Switch to English' : 'Переключить на русский';
+  };
+  updateLangBtn();
+  btnLang.addEventListener('click', () => {
+    setLang(getLang() === 'ru' ? 'en' : 'ru');
+    updateLangBtn();
+  });
+  document.addEventListener('lang-change', updateLangBtn);
+}
 
 // ═══ ПРИВЯЗКА КНОПКИ "ЗАДАНИЯ" ═══
 const btnJobs = document.getElementById('btnOpenJobsModal');

@@ -99,6 +99,7 @@ const server = http.createServer(async (req, res) => {
       walk(path.join(ROOT, 'js'), 'js');
       walk(path.join(ROOT, 'GsCAM'), 'GsCAM');
       walk(path.join(ROOT, 'pwa', 'icons'), 'pwa/icons');
+      walk(path.join(ROOT, 'i18n'), 'i18n');
 
       return jsonResponse(res, 200, { ok: true, count: assets.length, assets });
     } catch (e) {

@@ -1,5 +1,6 @@
 // js/canvas/draw-ui.js
 import { state } from '../state.js';
+import { t } from '../../i18n/i18n.js';
 
 export function drawMeasurements(ctx, v) {
   if (!state.measurements.length && !state.measurePreview) return;
@@ -28,7 +29,7 @@ export function drawMeasurements(ctx, v) {
     const len = Math.hypot(m.b.x - m.a.x, m.b.y - m.a.y);
     const midX = (ax + bx) / 2;
     const midY = (ay + by) / 2;
-    const text = len.toFixed(1) + ' мм';
+    const text = t('render.mm1', { v: len.toFixed(1) });
     ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -62,8 +63,8 @@ export function drawUI(ctx, v, rect, isPreview, params, isSheetCam, COL_DIM) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     const hintText = hasDxfSheet
-      ? 'Предпросмотр заготовки из DXF — добавьте детали и нажмите «Разложить»'
-      : 'Добавьте детали и нажмите «Разложить»';
+      ? t('canvas.previewHintDxf')
+      : t('canvas.previewHint');
     ctx.fillText(hintText, originX + (SW * scale) / 2, originY - SH * scale - 12);
     ctx.restore();
 
@@ -78,18 +79,17 @@ export function drawUI(ctx, v, rect, isPreview, params, isSheetCam, COL_DIM) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    // Убрали ctx.scale(1/scale, -1/scale) - теперь текст рисуется ровно!
     ctx.font = 'bold ' + sizeFont + 'px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = COL_DIM;
-    ctx.fillText(Math.round(params.sheetW) + ' × ' + Math.round(params.sheetH) + ' мм', cxPx, cyPx);
+    ctx.fillText(`${Math.round(params.sheetW)} × ${Math.round(params.sheetH)} ${t('canvas.unitMm')}`, cxPx, cyPx);
 
     ctx.font = subFont + 'px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = isSheetCam ? 'rgba(200,200,255,0.7)' : '#8fa8c5';
-    ctx.fillText('толщина ' + params.thickness + ' мм · отступ ' + params.edge + ' мм',
+    ctx.fillText(t('canvas.thicknessOffset', { thickness: params.thickness, edge: params.edge }),
                  cxPx, cyPx + Math.round(sizeFont * 1.05));
     ctx.restore();
   } else {
-    // 3. Размер листа, когда раскладка уже выполнена (пишем в центре, но прозрачно, чтобы не мешало)
+    // 3. Размер листа, когда раскладка уже выполнена (полупрозрачно)
     ctx.save();
     const minDim = Math.min(SW, SH);
     const sizeFont = Math.max(16, Math.min(56, Math.round(minDim / 30)));
@@ -99,9 +99,8 @@ export function drawUI(ctx, v, rect, isPreview, params, isSheetCam, COL_DIM) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = 'bold ' + sizeFont + 'px system-ui, -apple-system, sans-serif';
-    // Делаем текст полупрозрачным, чтобы он не загораживал детали
     ctx.fillStyle = 'rgba(150, 170, 210, 0.15)'; 
-    ctx.fillText(Math.round(params.sheetW) + ' × ' + Math.round(params.sheetH) + ' мм', cxPx, cyPx);
+    ctx.fillText(`${Math.round(params.sheetW)} × ${Math.round(params.sheetH)} ${t('canvas.unitMm')}`, cxPx, cyPx);
     ctx.restore();
   }
 
@@ -112,7 +111,8 @@ export function drawUI(ctx, v, rect, isPreview, params, isSheetCam, COL_DIM) {
     ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
-    const txt = 'Масштаб: ' + zoomPct + '%' + (state.camera && state.camera.scale != null ? '  ·  ⛶ Всё' : '');
+    const fitLabel = (state.camera && state.camera.scale != null) ? `  ·  ⛶ ${t('canvas.fitAll')}` : '';
+    const txt = t('canvas.scale', { pct: zoomPct }) + fitLabel;
     const tw = ctx.measureText(txt).width;
     const px = rect.width - 10;
     const py = rect.height - 10;

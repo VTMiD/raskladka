@@ -7,6 +7,7 @@ import { refreshPartsStatus } from './part-status.js';
 import { pushHistory, schedulePush } from './history.js';
 import { polysCollide, isPartInsideSheetPolygon } from './geometry.js';
 import { computeSnap } from './snap.js';
+import { t } from '../i18n/i18n.js';
 
 import {
   canvas, screenToWorld, hitTest, isInGroup,
@@ -211,8 +212,8 @@ canvas.addEventListener('mousedown', e => {
 
   if (inGroup) {
     state.selectedPart = { sheetIdx: hit.sheetIdx, placedIdx: hit.placedIdx };
-    if (pl._fixed) { draw(); setStatus('Деталь зафиксирована — снимите фиксацию'); return; }
-    if (!startGroupDrag(w)) { draw(); setStatus('Все выделенные зафиксированы — двигать нечего'); return; }
+    if (pl._fixed) { draw(); setStatus(t('status.partFixedUnfix')); return; }
+    if (!startGroupDrag(w)) { draw(); setStatus(t('status.allFixedNothingMove')); return; }
     canvas.style.cursor = 'grabbing';
     draw();
     return;
@@ -221,7 +222,7 @@ canvas.addEventListener('mousedown', e => {
   state.selectedParts = [];
   state.selectedPart = { sheetIdx: hit.sheetIdx, placedIdx: hit.placedIdx };
 
-  if (pl._fixed) { canvas.style.cursor = ''; draw(); setStatus('Деталь зафиксирована'); return; }
+  if (pl._fixed) { canvas.style.cursor = ''; draw(); setStatus(t('status.partFixed')); return; }
 
   state.drag = {
     grabDx: w.x - hit.worldX, grabDy: w.y - hit.worldY,
@@ -239,7 +240,7 @@ canvas.addEventListener('dblclick', e => {
   if (!w) return;
   const hit = hitTest(w.x, w.y);
   if (hit) return;
-  resetCamera(); draw(); setStatus('Показать всё');
+  resetCamera(); draw(); setStatus(t('status.showAll'));
 });
 
 window.addEventListener('mousemove', e => {
@@ -385,7 +386,7 @@ window.addEventListener('mouseup', e => {
         pl.x = free.x; pl.y = free.y;
         pl.bbox = [pl.x, pl.y, pl.x + myW, pl.y + myH];
         pl._collides = false;
-        setStatus('Деталь сдвинута встык');
+        setStatus(t('status.partSnappedAdjacent'));
         if (!drag._gridUsed && !state.snapDisabled && params.snapThreshold > 0) {
           const snap = computeSnap(sheet, pl, pl.x, pl.y, W, H, myW, myH, buffer, params.snapThreshold);
           if ((snap.x !== pl.x || snap.y !== pl.y) && !partCollidesAt(sheet, pl, snap.x, snap.y, buffer, W, H)) {
@@ -397,7 +398,7 @@ window.addEventListener('mouseup', e => {
         pl.x = drag.orig.x; pl.y = drag.orig.y;
         pl.bbox = [...drag.orig.bbox];
         pl._collides = false;
-        setStatus('Наложение — позиция восстановлена');
+        setStatus(t('status.overlapRestored'));
       }
     } else if (!drag._gridUsed && !state.snapDisabled && params.snapThreshold > 0) {
       const snap = computeSnap(sheet, pl, pl.x, pl.y, W, H, myW, myH, buffer, params.snapThreshold);
@@ -445,23 +446,23 @@ document.addEventListener('keydown', e => {
     if (state.pendingEmptySelection) { state.pendingEmptySelection = null; draw(); setStatus(''); return; }
     if (state.remnantMode) { exitRemnantMode(); return; }
     if (state.cutMode) {
-      if (state.cutPoints.length > 0) { state.cutPoints = []; state.cutPreview = null; setStatus('Рез отменён'); draw(); }
+      if (state.cutPoints.length > 0) { state.cutPoints = []; state.cutPreview = null; setStatus(t('status.cutCancelled')); draw(); }
       else exitCutMode();
       return;
     }
     if (state.measureMode) {
-      if (state.measurePoints.length > 0) { state.measurePoints = []; state.measurePreview = null; setStatus('Измерение отменено'); draw(); }
+      if (state.measurePoints.length > 0) { state.measurePoints = []; state.measurePreview = null; setStatus(t('status.measureCancelled')); draw(); }
       else exitMeasureMode();
       return;
     }
     if (state.groupSelectMode || state.groupSelectDrag) { exitGroupSelectMode(); return; }
-    if (state.duplicateGhost) { cancelDuplicateDrag(); setStatus('Копия отменена.'); return; }
+    if (state.duplicateGhost) { cancelDuplicateDrag(); setStatus(t('status.duplicateCancelled')); return; }
     if (state.duplicateMode) {
       state.duplicateMode = false; state.duplicateGhost = null; state.duplicateSource = null;
       canvas.style.cursor = '';
       const btn = document.getElementById('btnDuplicateSelected');
       if (btn) btn.classList.remove('active');
-      setStatus('Режим дублирования выключен');
+      setStatus(t('status.duplicateModeOff'));
       draw();
       return;
     }
@@ -506,7 +507,7 @@ document.addEventListener('keydown', e => {
       state.selectedPart = newSel.length === 1 ? newSel[0] : null;
       import('./parts.js').then(m => m.updateSelectionUI()).catch(() => {});
       draw();
-      setStatus(`Выделено деталей: ${newSel.length}`);
+      setStatus(t('status.selectedPartsCount', { n: newSel.length }));
     }
     return;
   }
@@ -546,7 +547,7 @@ document.addEventListener('keydown', e => {
       state.camera.originX = rect.width / 2 - sheetCenterX * scale;
       state.camera.originY = (rect.height - SH * scale) / 2 + SH * scale;
       draw();
-      setStatus(`Показан лист ${si + 1}`);
+      setStatus(t('status.showSheet', { n: si + 1 }));
     }
     return;
   }
@@ -739,9 +740,9 @@ document.addEventListener('keydown', e => {
     updateReport();
     import('./parts.js').then(m => m.updateSelectionUI()).catch(() => {});
     
-    const partName = state.parts[plObj.partIdx]?.name || 'Деталь';
+    const partName = state.parts[plObj.partIdx]?.name || t('status.partDefault');
     const cutNum = nextPart.cutOrder === 999999 ? '—' : nextPart.cutOrder;
-    setStatus(`Выделена деталь: ${partName} (Рез №${cutNum}) · Лист ${nextPart.sheetIdx + 1}`);
+    setStatus(t('status.selectedPartInfo', { name: partName, cut: cutNum, sheet: nextPart.sheetIdx + 1 }));
     return;
   }
 
@@ -781,7 +782,7 @@ document.addEventListener('keydown', e => {
   if (state.cutMode || state.measureMode || state.remnantMode || state.duplicateMode || state.groupSelectMode) return;
   if (state.drag || state.groupDrag) return;
   e.preventDefault();
-  resetCamera(); draw(); setStatus('Показать всё');
+  resetCamera(); draw(); setStatus(t('status.showAll'));
 });
 
 function findDropTarget(wx, wy){
@@ -819,7 +820,7 @@ canvas.addEventListener('dragover', e => {
   e.preventDefault();
   e.dataTransfer.dropEffect = 'copy';
   const hint = document.getElementById('canvasHint');
-  if(!state.sheets.length){ if(hint) hint.textContent = 'Отпустите — будет создан новый лист'; return; }
+  if(!state.sheets.length){ if(hint) hint.textContent = t('canvas.dropNewSheet'); return; }
   const v = state.view; if(!v) return;
   const { SW, params } = v;
   const rect = canvas.getBoundingClientRect();
@@ -886,12 +887,12 @@ canvas.addEventListener('drop', e => {
   }
   if(params.sheetPolygons && params.sheetPolygons.length){
     const absPolys = newPolygons.map(r => r.map(([x, y]) => [x + pos.x + params.edge, y + pos.y + params.edge]));
-    if(!isPartInsideSheetPolygon(absPolys, params.sheetPolygons, params.edge)) setStatus(`⚠ Деталь вне контура: ${part.name}`);
+    if(!isPartInsideSheetPolygon(absPolys, params.sheetPolygons, params.edge)) setStatus(t('status.partOutsideContour', { name: part.name }));
   }
   draw();
   updateReport();
   refreshPartsStatus();
-  setStatus(collides ? `⚠ Наложение: ${part.name}` : `Деталь размещена: ${part.name}`);
+  setStatus(collides ? t('status.overlapPart', { name: part.name }) : t('status.partPlaced', { name: part.name }));
   pushHistory();
 });
 

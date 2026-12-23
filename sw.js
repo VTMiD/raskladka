@@ -1,5 +1,5 @@
 // sw.js — в корне сайта (рядом с index.html)
-const CACHE_NAME = 'raskladka-pwa-v4';
+const CACHE_NAME = 'raskladka-pwa-v7';
 const ASSETS_API = './api/pwa-assets';
 
 const CORE_ASSETS = [
@@ -12,6 +12,9 @@ const CORE_ASSETS = [
   './pwa/icons/icon-192.png',
   './pwa/icons/icon-512.png',
   './pwa/icons/icon-maskable-512.png',
+  './i18n/i18n.js',
+  './i18n/ru.js',
+  './i18n/en.js',
 ];
 
 self.addEventListener('install', (event) => {
@@ -24,13 +27,10 @@ self.addEventListener('install', (event) => {
       if (res.ok) {
         const data = await res.json();
         if (data && Array.isArray(data.assets) && data.assets.length) {
-          // /api/pwa-assets отдаёт абсолютные пути — переводим в относительные
           assets = data.assets.map(u => './' + String(u).replace(/^\/+/, ''));
         }
       }
-    } catch (_) {
-      // GitHub Pages: /api/pwa-assets нет — берём CORE_ASSETS
-    }
+    } catch (_) {}
 
     await Promise.all(assets.map(async (url) => {
       try { await cache.add(url); }
@@ -55,7 +55,6 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // API-запросы (кроме pwa-assets) пропускаем напрямую — раскладка/сохранение/остатки
   if (url.pathname.includes('/api/') && !url.pathname.endsWith('/api/pwa-assets')) {
     return;
   }
@@ -65,7 +64,6 @@ self.addEventListener('fetch', (event) => {
     const cached = await cache.match(req, { ignoreSearch: true });
 
     if (cached) {
-      // Фоновое обновление кэша
       event.waitUntil(
         fetch(req).then(res => {
           if (res && res.ok) cache.put(req, res.clone());

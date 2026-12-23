@@ -9,6 +9,7 @@ import { drawPlacedParts } from './draw-parts.js';
 import { drawCuts } from './draw-cuts.js';
 import { drawPreviews } from './draw-previews.js';
 import { drawMeasurements, drawUI } from './draw-ui.js';
+import { t } from '../../i18n/i18n.js';
 
 export { resetCamera } from './camera.js';
 
@@ -37,11 +38,7 @@ export function draw() {
   const theme = (localStorage.getItem('raskladka.theme') || 'default');
   const isSheetCam = theme === 'sheetcam';
   
-  // ═══════════════════════════════════════════════════════════════
-  // ЦВЕТА ФОНА "СТОЛА" (ВОКРУГ ЛИСТА)
-  // ═══════════════════════════════════════════════════════════════
   const COL_BG = isSheetCam ? '#4a1010' : '#2b2b2b'; 
-  
   const COL_SHEET = isSheetCam ? '#ffffff' : '#cccccc';
   const COL_MARK = isSheetCam ? '#4488ff' : '#ff8c00';
   const COL_DIM = isSheetCam ? '#8888ff' : '#9ec0e8';
@@ -128,9 +125,7 @@ export function draw() {
         ctx.fillText(text, cx, cy);
       }
 
-      // ═══════════════════════════════════════════════════════════
-      // 2.1.5. ЗНАЧКИ ФИКСАЦИИ 📌 (ВОЗВРАЩЕНЫ!)
-      // ═══════════════════════════════════════════════════════════
+      // 2.1.5. ЗНАЧКИ ФИКСАЦИИ 📌
       for (const pl of sheet.placed) {
         if (!pl._fixed) continue;
         
@@ -152,18 +147,15 @@ export function draw() {
           const iconX = cornerX + offsetX;
           const iconY = cornerY + offsetY;
 
-          // Белая подложка-кружок
           ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
           ctx.beginPath();
           ctx.arc(iconX, iconY, iconSize * 0.7, 0, Math.PI * 2);
           ctx.fill();
           
-          // Обводка кружка
           ctx.strokeStyle = '#6a1fb0';
           ctx.lineWidth = 1.5;
           ctx.stroke();
 
-          // Сам значок
           ctx.font = `${iconSize}px sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -214,7 +206,7 @@ export function draw() {
           const len = Math.hypot(c.x2 - c.x1, c.y2 - c.y1);
           const mx = toPxX(sx + (c.x1 + c.x2) / 2);
           const my = toPxY((c.y1 + c.y2) / 2) - 6;
-          const label = `${len.toFixed(0)} мм`;
+          const label = t('render.mm', { v: len.toFixed(0) });
           const tw = ctx.measureText(label).width;
           ctx.fillStyle = 'rgba(255,255,255,0.9)';
           ctx.fillRect(mx - tw/2 - 4, my - 13, tw + 8, 15);
@@ -269,7 +261,7 @@ export function draw() {
         if (len > 1) {
           const mx = toPxX(sx + (cp.a.x + cp.b.x) / 2);
           const my = toPxY((cp.a.y + cp.b.y) / 2) - 8;
-          const text = len.toFixed(1) + ' мм';
+          const text = t('render.mm1', { v: len.toFixed(1) });
           ctx.font = 'bold 12px system-ui';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -321,7 +313,7 @@ export function draw() {
 
   const totalCuts = state.sheets.reduce((s, sh) => s + ((sh.cuts && sh.cuts.length) || 0), 0);
   const info = document.getElementById('cutInfo');
-  if (info) info.textContent = totalCuts ? `Резов: ${totalCuts}` : '';
+  if (info) info.textContent = totalCuts ? t('render.cutsCount', { n: totalCuts }) : '';
   const b1 = document.getElementById('btnCutRemoveLast');
   const b2 = document.getElementById('btnCutClear');
   if (b1) b1.disabled = !totalCuts;

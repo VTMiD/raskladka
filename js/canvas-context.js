@@ -3,7 +3,8 @@ import { state } from './state.js';
 import { printPartDrawing, printPartsDrawing } from './report/report.js';
 import { setStatus } from './utils.js';
 import { pushHistory } from './history.js';
-import { openJobsModal } from './parts.js'; // <--- ИМПОРТ НОВОЙ ФУНКЦИИ
+import { openJobsModal } from './parts.js';
+import { t } from '../i18n/i18n.js';
 import {
   rotateSelected, mirrorSelected, removePlacedPart, duplicatePlacedPart,
   toggleFixSelected, unfixAllPlaced,
@@ -28,7 +29,7 @@ function buildContextMenuItem(label, handler, opts = {}){
     el.addEventListener('click', ev => {
       ev.stopPropagation();
       hideContextMenu();
-      try { handler(); } catch(err){ console.error(err); setStatus('Ошибка: ' + err.message); }
+      try { handler(); } catch(err){ console.error(err); setStatus(t('status.error', { msg: err.message })); }
     });
   }
   return el;
@@ -37,7 +38,7 @@ function buildContextMenuItem(label, handler, opts = {}){
 function runNestRemainder(){
   import('./fixing.js')
     .then(m => m.nestRemainder())
-    .catch(err => { console.error(err); setStatus('Ошибка: ' + err.message); });
+    .catch(err => { console.error(err); setStatus(t('status.error', { msg: err.message })); });
 }
 
 function setLayerForSelection(layerId) {
@@ -58,7 +59,7 @@ function setLayerForSelection(layerId) {
     import('./canvas/render.js').then(m => m.draw());
     pushHistory();
     const layerName = state.layers.find(l => l.id === layerId)?.name || layerId;
-    setStatus(`Перенесено в слой «${layerName}»: ${count} дет.`);
+    setStatus(t('status.movedToLayer', { name: layerName, n: count }));
   }
 }
 
@@ -79,14 +80,14 @@ function showLayerPicker() {
   modal.innerHTML = `
     <div class="modal-window" style="width:300px">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>🎨 Перенести на слой</span>
+        <span>${t('context.moveToLayerTitle')}</span>
         <button class="close-btn" id="btnCloseLayerPicker" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body" style="padding:15px; max-height: 400px; overflow-y: auto;">
         ${layerButtons}
       </div>
       <div class="modal-footer">
-        <button id="btnCancelLayerPicker">Отмена</button>
+        <button id="btnCancelLayerPicker">${t('common.cancel')}</button>
       </div>
     </div>`;
 
@@ -146,8 +147,8 @@ export function showContextMenu(screenX, screenY, hit){
     }
     el.appendChild(buildContextMenuItem(
       allFixed
-        ? `🔓 Снять фиксацию (выделенные: ${state.selectedParts.length})`
-        : `📌 Зафиксировать выделенные (${state.selectedParts.length})`,
+        ? t('context.unfixSelected', { n: state.selectedParts.length })
+        : t('context.fixSelected', { n: state.selectedParts.length }),
       () => toggleFixGroup()
     ));
     el.appendChild(document.createElement('div')).className = 'context-menu-sep';
@@ -156,7 +157,7 @@ export function showContextMenu(screenX, screenY, hit){
     if(pl){
       const isFixed = !!pl._fixed;
       el.appendChild(buildContextMenuItem(
-        isFixed ? '🔓 Снять фиксацию (деталь)' : '📌 Зафиксировать деталь',
+        isFixed ? t('context.unfixPart') : t('context.fixPart'),
         () => toggleFixSelected()
       ));
       el.appendChild(document.createElement('div')).className = 'context-menu-sep';
@@ -165,15 +166,13 @@ export function showContextMenu(screenX, screenY, hit){
 
   if (isGroup || hit) {
     el.appendChild(buildContextMenuItem(
-      '🎨 Перенести на слой...',
+      t('context.moveToLayer'),
       () => showLayerPicker()
     ));
 
-    // ═══ ВЫЗОВ НАШЕЙ НОВОЙ ФУНКЦИИ ═══
     el.appendChild(buildContextMenuItem(
-      '📁 Перенести в задание...',
+      t('context.moveToJob'),
       () => {
-        // Собираем выделенные экземпляры с холста
         let sel = [];
         if (state.selectedParts && state.selectedParts.length) {
           sel = state.selectedParts.map(sp => ({ sheetIdx: sp.sheetIdx, placedIdx: sp.placedIdx }));
@@ -181,10 +180,9 @@ export function showContextMenu(screenX, screenY, hit){
           sel = [{ sheetIdx: state.selectedPart.sheetIdx, placedIdx: state.selectedPart.placedIdx }];
         }
         if (!sel.length) {
-          setStatus('Сначала выделите детали');
+          setStatus(t('status.selectPartsFirst'));
           return;
         }
-        // Вызываем новое окно
         openJobsModal();
       }
     ));
@@ -192,18 +190,18 @@ export function showContextMenu(screenX, screenY, hit){
     el.appendChild(document.createElement('div')).className = 'context-menu-sep';
   }
 
-  el.appendChild(buildContextMenuItem('🔓 Снять фиксацию со всех', () => unfixAllPlaced()));
-  el.appendChild(buildContextMenuItem('▶ На остатке', () => runNestRemainder()));
+  el.appendChild(buildContextMenuItem(t('context.unfixAll'), () => unfixAllPlaced()));
+  el.appendChild(buildContextMenuItem(t('context.onRemnant'), () => runNestRemainder()));
 
   if(isGroup){
     el.appendChild(document.createElement('div')).className = 'context-menu-sep';
-    el.appendChild(buildContextMenuItem('🔄 Повернуть на 90° (R)', () => {
+    el.appendChild(buildContextMenuItem(t('context.rotate90'), () => {
       if(rotateSelectedGroup(1)) pushHistory();
     }));
-    el.appendChild(buildContextMenuItem('🔃 Зеркально ↔ (Z)', () => {
+    el.appendChild(buildContextMenuItem(t('context.mirrorX'), () => {
       if(mirrorSelectedGroup('x')) pushHistory();
     }));
-    el.appendChild(buildContextMenuItem('🔃 Зеркально ↕ (Shift+Z)', () => {
+    el.appendChild(buildContextMenuItem(t('context.mirrorY'), () => {
       if(mirrorSelectedGroup('y')) pushHistory();
     }));
     el.appendChild(document.createElement('div')).className = 'context-menu-sep';
@@ -211,18 +209,18 @@ export function showContextMenu(screenX, screenY, hit){
     const uniqueParts = collectUniqueSelectedParts();
     if (uniqueParts.length > 0) {
       el.appendChild(buildContextMenuItem(
-        `📐 Печать выделенных чертежей (${uniqueParts.length} уник., A4)`,
+        t('context.printSelectedDrawings', { n: uniqueParts.length }),
         () => printPartsDrawing(uniqueParts)
       ));
       el.appendChild(document.createElement('div')).className = 'context-menu-sep';
     }
 
     el.appendChild(buildContextMenuItem(
-      `⧉ Дублировать выделенные (${state.selectedParts.length})`,
+      t('context.duplicateSelected', { n: state.selectedParts.length }),
       () => duplicateSelection()
     ));
     el.appendChild(buildContextMenuItem(
-      `🗑 Удалить выделенные (${state.selectedParts.length})`,
+      t('context.deleteSelected', { n: state.selectedParts.length }),
       () => deleteSelectedGroup(),
       { danger: true }
     ));
@@ -230,21 +228,21 @@ export function showContextMenu(screenX, screenY, hit){
     const pl = state.sheets[hit.sheetIdx]?.placed[hit.placedIdx];
     const isFixed = !!(pl && pl._fixed);
     el.appendChild(document.createElement('div')).className = 'context-menu-sep';
-    el.appendChild(buildContextMenuItem('🔄 Повернуть на 90° (R)', () => {
+    el.appendChild(buildContextMenuItem(t('context.rotate90'), () => {
       if(rotateSelected(1)) pushHistory();
     }, { disabled: isFixed }));
-    el.appendChild(buildContextMenuItem('🔃 Зеркально ↔ (Z)', () => {
+    el.appendChild(buildContextMenuItem(t('context.mirrorX'), () => {
       if(mirrorSelected('x')) pushHistory();
     }, { disabled: isFixed }));
-    el.appendChild(buildContextMenuItem('🔃 Зеркально ↕ (Shift+Z)', () => {
+    el.appendChild(buildContextMenuItem(t('context.mirrorY'), () => {
       if(mirrorSelected('y')) pushHistory();
     }, { disabled: isFixed }));
     
     el.appendChild(document.createElement('div')).className = 'context-menu-sep';
 
-    el.appendChild(buildContextMenuItem('🔢 Задать номер реза...', () => {
+    el.appendChild(buildContextMenuItem(t('context.setCutNumber'), () => {
       const current = pl._cutOrder || '';
-      const v = prompt('Введите номер реза (1, 2, 3...):', current);
+      const v = prompt(t('context.setCutNumberPrompt'), current);
       if (v === null) return;
       const num = parseInt(v, 10);
       
@@ -258,24 +256,24 @@ export function showContextMenu(screenX, screenY, hit){
           m.assignCutOrder(state.sheets[hit.sheetIdx]);
           import('./canvas/render.js').then(d => d.draw());
           pushHistory();
-          setStatus(`Деталь назначена номером ${num}`);
+          setStatus(t('status.cutNumberAssigned', { n: num }));
         });
       }
     }));
 
-    el.appendChild(buildContextMenuItem('📐 Печать чертежа детали (A4)', () => {
+    el.appendChild(buildContextMenuItem(t('context.printPartDrawing'), () => {
       const part = state.parts[pl.partIdx];
       if (part) printPartDrawing(part);
     }));
 
-    el.appendChild(buildContextMenuItem('⧉ Дублировать деталь', () => duplicatePlacedPart(hit.sheetIdx, hit.placedIdx)));
-    el.appendChild(buildContextMenuItem('🗑 Удалить деталь', () => {
+    el.appendChild(buildContextMenuItem(t('context.duplicatePart'), () => duplicatePlacedPart(hit.sheetIdx, hit.placedIdx)));
+    el.appendChild(buildContextMenuItem(t('context.deletePart'), () => {
       if(removePlacedPart(hit.sheetIdx, hit.placedIdx)) pushHistory();
     }, { danger: true, disabled: isFixed }));
   }
 
   el.appendChild(document.createElement('div')).className = 'context-menu-sep';
-  el.appendChild(buildContextMenuItem('✖ Закрыть', () => {}));
+  el.appendChild(buildContextMenuItem(t('context.close'), () => {}));
 
   const menuW = 280;
   const menuH = el.offsetHeight || 320;

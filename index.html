@@ -26,42 +26,43 @@
 <body>
 <div id="app">
 <div id="topbar">
-  <h1>Раскладка DXF</h1>
-  <button id="btnNest" class="primary">▶ Разложить</button>
-  <button id="btnNestRemnant" title="Доразложить остальные детали вокруг зафиксированных">▶ На остатке</button>
-  <button id="btnOpenAutofit">🎯 Подбор заготовки</button>
-  <button id="btnOpenRemnantCatalog" title="Каталог остатков со всех листов">📚 Остатки</button>
-  <button id="btnSaveProject" title="Сохранить весь проект в один файл (.dxfnest.json)">💾 Сохранить проект</button>
-  <button id="btnLoadProject" title="Открыть проект из файла (.dxfnest.json)">📂 Открыть проект</button>
+  <h1 data-i18n="app.title">Раскладка DXF</h1>
+  <button id="btnNest" class="primary" data-i18n="btn.nest">▶ Разложить</button>
+  <button id="btnNestRemnant" data-i18n="btn.nestRemnant" data-i18n-title="btn.nestRemnantTitle" title="Доразложить остальные детали вокруг зафиксированных">▶ На остатке</button>
+  <button id="btnOpenAutofit" data-i18n="btn.autofit">🎯 Подбор заготовки</button>
+  <button id="btnOpenRemnantCatalog" data-i18n="btn.remnants" data-i18n-title="btn.remnantsTitle" title="Каталог остатков со всех листов">📚 Остатки</button>
+  <button id="btnSaveProject" data-i18n="btn.saveProject" data-i18n-title="btn.saveProjectTitle" title="Сохранить весь проект в один файл (.dxfnest.json)">💾 Сохранить проект</button>
+  <button id="btnLoadProject" data-i18n="btn.loadProject" data-i18n-title="btn.loadProjectTitle" title="Открыть проект из файла (.dxfnest.json)">📂 Открыть проект</button>
   <input type="file" id="projectFileInput" accept=".json,.dxfnest,application/json" hidden>
-  <button id="btnExport">Экспорт DXF (всё)</button>
-  <button id="btnExportSplit">Экспорт DXF (по листам)</button>
-  <button id="btnShipment" title="Собрать комплект документов в цех">📦 В цех</button>
-  <button id="btnLayers" title="Управление слоями и порядок реза">🎨 Слои</button>
-  <button id="btnExportGcode" title="Экспорт G-code (постпроцессор AMN Tech THC)">⚙ G-code</button>
-  <button id="btnOpenReportsMenu" title="Печать и JPG-отчёты">📄 Отчёты</button>
-  <button id="btnPrintLabels">🏷 Этикетки</button>
-  <button id="btnOpenReport">ℹ Информация</button>
-  <button id="btnPwaInstall" style="display:none" title="Установить как приложение">📲 Установить</button>
+  <button id="btnExport" data-i18n="btn.exportDxf">Экспорт DXF (всё)</button>
+  <button id="btnExportSplit" data-i18n="btn.exportDxfSplit">Экспорт DXF (по листам)</button>
+  <button id="btnShipment" data-i18n="btn.shipment" data-i18n-title="btn.shipmentTitle" title="Собрать комплект документов в цех">📦 В цех</button>
+  <button id="btnLayers" data-i18n="btn.layers" data-i18n-title="btn.layersTitle" title="Управление слоями и порядок реза">🎨 Слои</button>
+  <button id="btnExportGcode" data-i18n="btn.gcode" data-i18n-title="btn.gcodeTitle" title="Экспорт G-code (постпроцессор AMN Tech THC)">⚙ G-code</button>
+  <button id="btnOpenReportsMenu" data-i18n="btn.reports" data-i18n-title="btn.reportsTitle" title="Печать и JPG-отчёты">📄 Отчёты</button>
+  <button id="btnPrintLabels" data-i18n="btn.labels">🏷 Этикетки</button>
+  <button id="btnOpenReport" data-i18n="btn.info">ℹ Информация</button>
+  <button id="btnPwaInstall" style="display:none" data-i18n="btn.install" data-i18n-title="btn.installTitle" title="Установить как приложение">📲 Установить</button>
+  <button id="btnLang" title="Language / Язык">🌐 EN</button>
   <div id="fixBar">
-    <button id="btnOpenJobsModal" title="Управление заданиями и перенос деталей">📁 Задания</button>
-    <button id="btnSelectFrame" title="Обвести область: с деталями — выделит их, пустую — запомнит для Фиксации/Остатка">📐 Область</button>
-    <button id="btnFixToggle" title="Зафиксировать детали / создать запретную зону из выделенной области">📌 Фиксация</button>
-    <button id="btnUnfixAll" title="Снять фиксацию со всех деталей и запретные зоны">🔓 Отменить фиксацию</button>
-    <button id="btnDuplicateSelected" title="Дублировать выделенные (Ctrl+D)">⧉ Дублировать</button>
-    <button id="btnOpenArray" title="Массив деталей">🔲 Массив</button>
+    <button id="btnOpenJobsModal" data-i18n="btn.jobs" data-i18n-title="btn.jobsTitle" title="Управление заданиями и перенос деталей">📁 Задания</button>
+    <button id="btnSelectFrame" data-i18n="btn.frame" data-i18n-title="btn.frameTitle" title="Обвести область: с деталями — выделит их, пустую — запомнит для Фиксации/Остатка">📐 Область</button>
+    <button id="btnFixToggle" data-i18n="btn.fix" data-i18n-title="btn.fixTitle" title="Зафиксировать детали / создать запретную зону из выделенной области">📌 Фиксация</button>
+    <button id="btnUnfixAll" data-i18n="btn.unfixAll" data-i18n-title="btn.unfixAllTitle" title="Снять фиксацию со всех деталей и запретные зоны">🔓 Отменить фиксацию</button>
+    <button id="btnDuplicateSelected" data-i18n="btn.duplicate" data-i18n-title="btn.duplicateTitle" title="Дублировать выделенные (Ctrl+D)">⧉ Дублировать</button>
+    <button id="btnOpenArray" data-i18n="btn.array" data-i18n-title="btn.arrayTitle" title="Массив деталей">🔲 Массив</button>
     <span id="fixCount" class="fix-count">📌 Зафиксировано: 0</span>
     <div id="status"></div>
     <div class="tools-group">
-      <button id="btnCut" type="button" title="Резать лист по прямым (клик → клик). Shift — орто, Ctrl — без привязки.">✂ Резать лист</button>
-      <button id="btnCutRemoveLast" type="button" title="Удалить последний рез" disabled>↶</button>
-      <button id="btnCutClear" type="button" title="Удалить все резы" disabled>🗑</button>
+      <button id="btnCut" type="button" data-i18n="btn.cut" data-i18n-title="btn.cutTitle" title="Резать лист по прямым (клик → клик). Shift — орто, Ctrl — без привязки.">✂ Резать лист</button>
+      <button id="btnCutRemoveLast" type="button" data-i18n-title="btn.cutUndoTitle" title="Удалить последний рез" disabled>↶</button>
+      <button id="btnCutClear" type="button" data-i18n-title="btn.cutClearTitle" title="Удалить все резы" disabled>🗑</button>
       <span id="cutInfo" class="cut-info"></span>
-      <button id="btnMarkRemnant" type="button" title="Отметить остаток: кликните в свободную область — найдётся вся связная область">📦 Остаток</button>
-      <button id="btnSaveRemnant" type="button" title="Сохранить остаток в DXF-файл">💾</button>
-      <button id="btnClearRemnants" type="button" title="Удалить все ручные остатки">🗑</button>
-      <button id="btnMeasure" type="button" title="Измерить расстояние">📏 Линейка</button>
-      <button id="btnMeasureClear" type="button" title="Очистить измерения">🗑</button>
+      <button id="btnMarkRemnant" type="button" data-i18n="btn.remnant" data-i18n-title="btn.remnantTitle" title="Отметить остаток: кликните в свободную область — найдётся вся связная область">📦 Остаток</button>
+      <button id="btnSaveRemnant" type="button" data-i18n-title="btn.saveRemnantTitle" title="Сохранить остаток в DXF-файл">💾</button>
+      <button id="btnClearRemnants" type="button" data-i18n-title="btn.clearRemnantsTitle" title="Удалить все ручные остатки">🗑</button>
+      <button id="btnMeasure" type="button" data-i18n="btn.measure" data-i18n-title="btn.measureTitle" title="Измерить расстояние">📏 Линейка</button>
+      <button id="btnMeasureClear" type="button" data-i18n-title="btn.measureClearTitle" title="Очистить измерения">🗑</button>
     </div>
   </div>
 </div>
@@ -70,129 +71,129 @@
 <div class="group stock" id="stockGroup">
 <h3>
   <span class="icon"></span>
-  <span class="stock-title">Заготовка</span>
-  <span class="title-sub">(Лист)</span>
+  <span class="stock-title" data-i18n="stock.title">Заготовка</span>
+  <span class="title-sub" data-i18n="stock.subtitle">(Лист)</span>
   <span class="stock-mini-info" id="stockMiniInfo"></span>
-  <button type="button" id="btnToggleStock" class="stock-toggle" title="Свернуть заготовку">▾</button>
+  <button type="button" id="btnToggleStock" class="stock-toggle" data-i18n-title="stock.toggleTitle" title="Свернуть заготовку">▾</button>
 </h3>
 <div class="profile-row">
-<label>Профиль:</label>
+<label data-i18n="stock.profile">Профиль:</label>
 <select id="profileSelect"></select>
-<button type="button" id="btnNewProfile" title="Новый профиль">+</button>
-<button type="button" id="btnSaveProfile" title="Сохранить">💾</button>
-<button type="button" id="btnRenameProfile" title="Переименовать">✏</button>
-<button type="button" class="danger" id="btnDeleteProfile" title="Удалить">🗑</button>
+<button type="button" id="btnNewProfile" data-i18n-title="stock.newProfile" title="Новый профиль">+</button>
+<button type="button" id="btnSaveProfile" data-i18n-title="stock.saveProfile" title="Сохранить">💾</button>
+<button type="button" id="btnRenameProfile" data-i18n-title="stock.renameProfile" title="Переименовать">✏</button>
+<button type="button" class="danger" id="btnDeleteProfile" data-i18n-title="stock.deleteProfile" title="Удалить">🗑</button>
 </div>
-<div class="row"><label>X (ширина), мм</label><input id="inW" type="number" value="3000" step="1" min="1"></div>
-<div class="row"><label>Y (высота), мм</label><input id="inH" type="number" value="1500" step="1" min="1"></div>
+<div class="row"><label data-i18n="stock.width">X (ширина), мм</label><input id="inW" type="number" value="3000" step="1" min="1"></div>
+<div class="row"><label data-i18n="stock.height">Y (высота), мм</label><input id="inH" type="number" value="1500" step="1" min="1"></div>
 
 <div class="row" style="margin-top:6px; gap:4px;">
-  <button type="button" id="btnLoadStockDxf" style="flex:1; font-size:12px; padding:6px 4px;" title="Загрузить контур полного листа из DXF">📂 Лист из DXF</button>
-  <button type="button" id="btnLoadRemnantDxf" style="flex:1; font-size:12px; padding:6px 4px;" title="Загрузить контур остатка из DXF">📥 Остаток из DXF</button>
-  <button type="button" id="btnPickRemnant" style="flex:1; font-size:12px; padding:6px 4px;" title="Выбрать остаток из папки">📥 Из папки</button>
-  <button type="button" class="danger" id="btnClearStockDxf" title="Сбросить контур" style="display:none; flex:0 0 auto; padding:6px 8px;">✕</button>
-  <button type="button" class="danger" id="btnClearRemnantDxf" title="Сбросить остаток" style="display:none; flex:0 0 auto; padding:6px 8px;">✕</button>
+  <button type="button" id="btnLoadStockDxf" style="flex:1; font-size:12px; padding:6px 4px;" data-i18n="stock.loadSheetDxf" data-i18n-title="stock.loadSheetDxfTitle" title="Загрузить контур полного листа из DXF">📂 Лист из DXF</button>
+  <button type="button" id="btnLoadRemnantDxf" style="flex:1; font-size:12px; padding:6px 4px;" data-i18n="stock.loadRemnantDxf" data-i18n-title="stock.loadRemnantDxfTitle" title="Загрузить контур остатка из DXF">📥 Остаток из DXF</button>
+  <button type="button" id="btnPickRemnant" style="flex:1; font-size:12px; padding:6px 4px;" data-i18n="stock.pickRemnant" data-i18n-title="stock.pickRemnantTitle" title="Выбрать остаток из папки">📥 Из папки</button>
+  <button type="button" class="danger" id="btnClearStockDxf" data-i18n-title="stock.clearStockDxf" title="Сбросить контур" style="display:none; flex:0 0 auto; padding:6px 8px;">✕</button>
+  <button type="button" class="danger" id="btnClearRemnantDxf" data-i18n-title="stock.clearRemnantDxf" title="Сбросить остаток" style="display:none; flex:0 0 auto; padding:6px 8px;">✕</button>
 </div>
 <div class="hint" id="stockDxfInfo" style="display:none;color:#2a6a30"></div>
 <div class="hint" id="remnantDxfInfo" style="display:none;color:#8a5a00"></div>
 <input type="file" id="stockDxfInput" accept=".dxf" hidden>
 
-<div class="row"><label>Толщина, мм</label><input id="inThick" type="number" value="6" step="0.5" min="0.1"></div>
-<div class="row"><label>Плотность, кг/м³
-  <button type="button" class="help-btn" data-help="Сталь — 7850, Нержавейка — 7900, Алюминий — 2700, Латунь — 8500">?</button>
+<div class="row"><label data-i18n="stock.thickness">Толщина, мм</label><input id="inThick" type="number" value="6" step="0.5" min="0.1"></div>
+<div class="row"><label data-i18n="stock.density">Плотность, кг/м³
+  <button type="button" class="help-btn" data-i18n-title="stock.densityHelp" data-help="Сталь — 7850, Нержавейка — 7900, Алюминий — 2700, Латунь — 8500">?</button>
 </label>
 <select id="inDensity" class="wide">
-  <option value="7850" selected>Сталь (7850)</option>
-  <option value="7900">Нержавейка (7900)</option>
-  <option value="2700">Алюминий (2700)</option>
-  <option value="8500">Латунь (8500)</option>
+  <option value="7850" selected data-i18n="stock.densitySteel">Сталь (7850)</option>
+  <option value="7900" data-i18n="stock.densityStainless">Нержавейка (7900)</option>
+  <option value="2700" data-i18n="stock.densityAlu">Алюминий (2700)</option>
+  <option value="8500" data-i18n="stock.densityBrass">Латунь (8500)</option>
 </select></div>
-<div class="row"><label>Отступ от края, мм
-<button type="button" class="help-btn" data-help="Технологический отступ деталей от кромки листа">?</button>
+<div class="row"><label data-i18n="stock.edge">Отступ от края, мм
+<button type="button" class="help-btn" data-i18n-title="stock.edgeHelp" data-help="Технологический отступ деталей от кромки листа">?</button>
 </label><input id="inEdge" type="number" value="5" step="1" min="0"></div>
-<div class="row"><label>Ширина реза, мм (Kerf)
-<button type="button" class="help-btn" data-help="Ширина реза плазмы">?</button>
+<div class="row"><label data-i18n="stock.kerf">Ширина реза, мм (Kerf)
+<button type="button" class="help-btn" data-i18n-title="stock.kerfHelp" data-help="Ширина реза плазмы">?</button>
 </label><input id="inKerf" type="number" value="5" step="0.1" min="0"></div>
-<div class="row"><label>Зазор между деталями, мм
-<button type="button" class="help-btn" data-help="Расстояние между контурами деталей">?</button>
+<div class="row"><label data-i18n="stock.gap">Зазор между деталями, мм
+<button type="button" class="help-btn" data-i18n-title="stock.gapHelp" data-help="Расстояние между контурами деталей">?</button>
 </label><input id="inGap" type="number" value="2" step="0.5" min="0"></div>
-<div class="row"><label>Привязка, мм
-<button type="button" class="help-btn" data-help="Радиус притягивания. Shift — отключить.">?</button>
+<div class="row"><label data-i18n="stock.snap">Привязка, мм
+<button type="button" class="help-btn" data-i18n-title="stock.snapHelp" data-help="Радиус притягивания. Shift — отключить.">?</button>
 </label><input id="inSnapThreshold" type="number" value="10" step="1" min="0" max="50"></div>
-<div class="row"><label>Шаг сетки (Alt), мм
-<button type="button" class="help-btn" data-help="При перетаскивании с зажатым Alt — деталь движется ровно шагами по N мм.">?</button>
+<div class="row"><label data-i18n="stock.gridStep">Шаг сетки (Alt), мм
+<button type="button" class="help-btn" data-i18n-title="stock.gridStepHelp" data-help="При перетаскивании с зажатым Alt — деталь движется ровно шагами по N мм.">?</button>
 </label><input type="checkbox" id="inGridShow" title="Показывать сетку" style="width:auto;padding:0;margin:0;border:none;background:transparent;flex:0 0 auto;cursor:pointer"><input id="inGridStep" type="number" value="10" step="1" min="1" max="100"></div>
-<div class="row"><label>Шаг сетки остатка, мм
-<button type="button" class="help-btn" data-help="Точность контура полигонального остатка. Меньше — точнее, но медленнее. 10 мм — разумный компромисс.">?</button>
+<div class="row"><label data-i18n="stock.remnantGridStep">Шаг сетки остатка, мм
+<button type="button" class="help-btn" data-i18n-title="stock.remnantGridStepHelp" data-help="Точность контура полигонального остатка. Меньше — точнее, но медленнее. 10 мм — разумный компромисс.">?</button>
 </label><input id="inRemnantGridStep" type="number" value="10" step="1" min="2" max="50"></div>
-<div class="row"><label>Поворот</label>
+<div class="row"><label data-i18n="stock.rot">Поворот</label>
 <select id="inRot">
-<option value="4">4 угла (0/90/180/270)</option>
-<option value="2">только 90°</option>
-<option value="1">без поворота</option>
+<option value="4" data-i18n="stock.rot4">4 угла (0/90/180/270)</option>
+<option value="2" data-i18n="stock.rot2">только 90°</option>
+<option value="1" data-i18n="stock.rot1">без поворота</option>
 </select></div>
-<div class="row"><label>Стратегия расчёта
-<button type="button" class="help-btn" data-help="Авто — перебор 3-х стратегий.">?</button>
+<div class="row"><label data-i18n="stock.strategy">Стратегия расчёта
+<button type="button" class="help-btn" data-i18n-title="stock.strategyHelp" data-help="Авто — перебор 3-х стратегий.">?</button>
 </label>
 <select id="inStrategy" class="wide">
-<option value="all" selected>Авто — лучший результат (медленнее)</option>
-<option value="area">По площади (быстро)</option>
-<option value="width">По длине листа (X)</option>
-<option value="height">По ширине листа (Y)</option>
+<option value="all" selected data-i18n="stock.strategyAll">Авто — лучший результат (медленнее)</option>
+<option value="area" data-i18n="stock.strategyArea">По площади (быстро)</option>
+<option value="width" data-i18n="stock.strategyWidth">По длине листа (X)</option>
+<option value="height" data-i18n="stock.strategyHeight">По ширине листа (Y)</option>
 </select></div>
-<div class="hint">Итоговый зазор = kerf + gap = <span id="sumGap" class="sum">7</span> мм</div>
+<div class="hint"><span data-i18n="stock.sumGapPrefix">Итоговый зазор = kerf + gap =</span> <span id="sumGap" class="sum">7</span> <span data-i18n="stock.sumGapUnit">мм</span></div>
 <div class="limit-row">
-<div class="row" style="margin:0"><label>Макс. листов</label>
+<div class="row" style="margin:0"><label data-i18n="stock.maxSheets">Макс. листов</label>
 <input id="inMaxSheets" type="number" value="5" step="1" min="1" max="100"></div>
-<div class="hint" style="color:#8a5a00">Раскладка остановится при достижении лимита</div>
+<div class="hint" style="color:#8a5a00" data-i18n="stock.maxSheetsHint">Раскладка остановится при достижении лимита</div>
 </div>
 <div class="remnant-row">
 <div class="row" style="margin:0"><label>
-<input type="checkbox" id="inRemnantOn">Отрез делового отхода</label></div>
+<input type="checkbox" id="inRemnantOn"><span data-i18n="stock.remnantOn">Отрез делового отхода</span></label></div>
 <div class="row" style="margin:4px 0 0 0">
-<label style="font-size:11px">Мин. сторона остатка, мм</label>
+<label style="font-size:11px" data-i18n="stock.remnantMin">Мин. сторона остатка, мм</label>
 <input id="inRemnantMin" type="number" value="300" step="50" min="50"></div>
-<div class="hint">Отрезает пустую часть листа прямыми резами</div>
+<div class="hint" data-i18n="stock.remnantHint">Отрезает пустую часть листа прямыми резами</div>
 </div>
-<div class="hint" style="margin-top:6px">Параметры сохраняются автоматически</div>
+<div class="hint" style="margin-top:6px" data-i18n="stock.savedHint">Параметры сохраняются автоматически</div>
 </div>
 
 <div class="group">
-<h3>Детали</h3>
+<h3 data-i18n="parts.title">Детали</h3>
 <div class="job-row">
-<label>Задание:</label>
+<label data-i18n="parts.job">Задание:</label>
 <select id="jobSelect"></select>
-<button type="button" id="btnNewJob" title="Новое задание">+</button>
-<button type="button" id="btnRenameJob" title="Переименовать задание">✏</button>
-<button type="button" class="danger" id="btnDeleteJob" title="Удалить задание">🗑</button>
+<button type="button" id="btnNewJob" data-i18n-title="parts.newJob" title="Новое задание">+</button>
+<button type="button" id="btnRenameJob" data-i18n-title="parts.renameJob" title="Переименовать задание">✏</button>
+<button type="button" class="danger" id="btnDeleteJob" data-i18n-title="parts.deleteJob" title="Удалить задание">🗑</button>
 </div>
 <div class="row">
-<button id="btnAdd" style="flex:1">+ Добавить DXF (пакетно)</button>
-<button id="btnClear" class="danger">Очистить</button></div>
+<button id="btnAdd" style="flex:1" data-i18n="parts.add">+ Добавить DXF (пакетно)</button>
+<button id="btnClear" class="danger" data-i18n="parts.clear">Очистить</button></div>
 <input id="fileInput" type="file" accept=".dxf" multiple hidden>
 <div class="parts-filter">
-  <input type="text" id="partsSearch" placeholder="🔍 Поиск: имя, размер (100x50), кол-во, длина...">
+  <input type="text" id="partsSearch" data-i18n-placeholder="parts.search" placeholder="🔍 Поиск: имя, размер (100x50), кол-во, длина...">
   <label class="parts-filter-check">
     <input type="checkbox" id="partsFilterUnplaced">
-    Только неразложенные
+    <span data-i18n="parts.onlyUnplaced">Только неразложенные</span>
   </label>
   <span id="partsFilterInfo" class="parts-filter-info"></span>
 </div>
 <div id="partsTableWrap">
-<div class="empty">Файлы не добавлены. Перетащите DXF сюда.</div></div>
+<div class="empty" data-i18n="parts.empty">Файлы не добавлены. Перетащите DXF сюда.</div></div>
 <div class="batch-bar">
-<label>Кол-во выдел.:</label>
+<label data-i18n="parts.batchQty">Кол-во выдел.:</label>
 <input id="batchQty" type="number" min="1" value="1">
-<button class="small" id="btnApplyQty" title="Установить выделенным указанное количество">Применить</button>
-<button class="small" id="btnQtyInc" title="Прибавить +1">+1</button>
-<button class="small" id="btnQtyDec" title="Отнять −1">−1</button>
-<button class="small" id="btnQtyMul2" title="Умножить ×2">×2</button>
-<button class="small" id="btnQtyDiv2" title="Разделить ÷2">÷2</button>
-<button class="small" id="btnDupSelected" title="Дублировать строки">Дублировать</button>
-<button class="small danger" id="btnDelSelected">Удалить</button>
+<button class="small" id="btnApplyQty" data-i18n="parts.applyQty" data-i18n-title="parts.applyQtyTitle" title="Установить выделенным указанное количество">Применить</button>
+<button class="small" id="btnQtyInc" data-i18n-title="parts.qtyInc" title="Прибавить +1">+1</button>
+<button class="small" id="btnQtyDec" data-i18n-title="parts.qtyDec" title="Отнять −1">−1</button>
+<button class="small" id="btnQtyMul2" data-i18n-title="parts.qtyMul2" title="Умножить ×2">×2</button>
+<button class="small" id="btnQtyDiv2" data-i18n-title="parts.qtyDiv2" title="Разделить ÷2">÷2</button>
+<button class="small" id="btnDupSelected" data-i18n="parts.duplicate" data-i18n-title="parts.duplicateTitle" title="Дублировать строки">Дублировать</button>
+<button class="small danger" id="btnDelSelected" data-i18n="parts.delete">Удалить</button>
 <span class="sel-info" id="selInfo"></span></div>
 <div class="row" style="margin-top:6px">
-<button id="btnTransferUnplaced" style="flex:1" title="Перенести не поместившиеся детали в новое задание">⤵ Перенести непоместившиеся в новое задание</button>
+<button id="btnTransferUnplaced" style="flex:1" data-i18n="parts.transferUnplaced" data-i18n-title="parts.transferUnplacedTitle" title="Перенести не поместившиеся детали в новое задание">⤵ Перенести непоместившиеся в новое задание</button>
 </div>
 </div>
 
@@ -203,7 +204,7 @@
     <div id="coordsPanel" style="background: #1e1e1e; border-bottom: 1px solid #4a7fb5; padding: 6px 12px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; color: #fff; font-size: 12px; z-index: 10; flex-wrap: nowrap; overflow-x: auto;">
 
     <div id="coordInputsWrap" style="display: flex; align-items: center; gap: 12px; white-space: nowrap;">
-      <div style="font-weight: bold; color: #cfe4ff; font-size: 16px; border-right: 1px solid #4a7fb5; padding-right: 12px;" title="Координаты">📐</div>
+      <div style="font-weight: bold; color: #cfe4ff; font-size: 16px; border-right: 1px solid #4a7fb5; padding-right: 12px;" title="Координаты" data-i18n-title="coords.title">📐</div>
       
       <label style="display:flex; align-items:center; gap:4px; color: #cfe4ff; white-space: nowrap;">X: <input id="coordX" type="number" step="1" style="width: 55px; padding: 3px; border-radius: 3px; border: 1px solid #4a7fb5; background: #2b5a8a; color: #fff; font-weight: bold; text-align: center;"></label>
       <label style="display:flex; align-items:center; gap:4px; color: #cfe4ff; white-space: nowrap;">Y: <input id="coordY" type="number" step="1" style="width: 55px; padding: 3px; border-radius: 3px; border: 1px solid #4a7fb5; background: #2b5a8a; color: #fff; font-weight: bold; text-align: center;"></label>
@@ -217,17 +218,17 @@
 
   <div style="position: relative; flex: 1; min-height: 0;">
     <canvas id="canvas"></canvas>
-    <div id="canvasHint">ЛКМ на пустом — рамка выделения · ЛКМ на детали — тащить · Shift+рамка — добавить · R/Z — поворот/зеркало · Delete — убрать · Esc — снять выделение · Alt — шаг сетки · Пробел — Показать всё</div>
+    <div id="canvasHint" data-i18n="canvas.hint">ЛКМ на пустом — рамка выделения · ЛКМ на детали — тащить · Shift+рамка — добавить · R/Z — поворот/зеркало · Delete — убрать · Esc — снять выделение · Alt — шаг сетки · Пробел — Показать всё</div>
   </div>
 
   <div id="progressOverlay">
     <div class="progress-card">
       <div class="spinner"></div>
-      <div class="progress-title">Идёт расчёт раскладки</div>
-      <div class="progress-sub" id="progressSub">Подготовка...</div>
+      <div class="progress-title" data-i18n="progress.title">Идёт расчёт раскладки</div>
+      <div class="progress-sub" id="progressSub" data-i18n="progress.sub">Подготовка...</div>
       <div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill"></div></div>
       <div class="progress-pct" id="progressPct">0%</div>
-      <button id="btnCancelNest" class="progress-cancel-btn">✕ Отменить раскладку</button>
+      <button id="btnCancelNest" class="progress-cancel-btn" data-i18n="progress.cancel">✕ Отменить раскладку</button>
     </div>
   </div>
 </main>
@@ -237,45 +238,45 @@
 <div class="modal-overlay" id="autofitModal">
 <div class="modal-window">
 <div class="modal-header">
-<span>🎯 Подбор заготовки</span>
-<button class="close-btn" id="btnCloseAutofit" title="Закрыть">✕</button>
+<span data-i18n="autofit.title">🎯 Подбор заготовки</span>
+<button class="close-btn" id="btnCloseAutofit" data-i18n-title="common.close" title="Закрыть">✕</button>
 </div>
 <div class="modal-body">
-<div class="row"><label>Режим</label>
+<div class="row"><label data-i18n="autofit.mode">Режим</label>
 <select id="afMode" class="wide">
-<option value="fixX" selected>Фиксировать X (варьируем Y)</option>
-<option value="fixY">Фиксировать Y (варьируем X)</option>
-<option value="both">Оба свободны</option>
+<option value="fixX" selected data-i18n="autofit.modeFixX">Фиксировать X (варьируем Y)</option>
+<option value="fixY" data-i18n="autofit.modeFixY">Фиксировать Y (варьируем X)</option>
+<option value="both" data-i18n="autofit.modeBoth">Оба свободны</option>
 </select></div>
 <div class="af-dim" id="afXDim">
-<div class="row" style="margin:0 0 4px 0"><label>X, мм — диапазон</label></div>
+<div class="row" style="margin:0 0 4px 0"><label data-i18n="autofit.xRange">X, мм — диапазон</label></div>
 <div class="range-row">
 <input id="afXFrom" type="number" value="2000" step="100" min="1"><span>…</span>
 <input id="afXTo" type="number" value="4000" step="100" min="1">
-<span style="margin-left:8px">шаг</span><input id="afXStep" type="number" value="100" step="10" min="1"></div>
+<span style="margin-left:8px" data-i18n="autofit.step">шаг</span><input id="afXStep" type="number" value="100" step="10" min="1"></div>
 </div>
 <div class="af-dim" id="afYDim">
-<div class="row" style="margin:0 0 4px 0"><label>Y, мм — диапазон</label></div>
+<div class="row" style="margin:0 0 4px 0"><label data-i18n="autofit.yRange">Y, мм — диапазон</label></div>
 <div class="range-row">
 <input id="afYFrom" type="number" value="500" step="50" min="1"><span>…</span>
 <input id="afYTo" type="number" value="1000" step="50" min="1">
-<span style="margin-left:8px">шаг</span><input id="afYStep" type="number" value="50" step="10" min="1"></div>
+<span style="margin-left:8px" data-i18n="autofit.step">шаг</span><input id="afYStep" type="number" value="50" step="10" min="1"></div>
 </div>
-<div class="row"><label>Критерий лучшего</label>
+<div class="row"><label data-i18n="autofit.criterion">Критерий лучшего</label>
 <select id="afCriterion" class="wide">
-<option value="area" selected>Минимум площади закупки</option>
-<option value="sheets">Минимум листов</option>
-<option value="eff">Максимум КПД</option>
+<option value="area" selected data-i18n="autofit.critArea">Минимум площади закупки</option>
+<option value="sheets" data-i18n="autofit.critSheets">Минимум листов</option>
+<option value="eff" data-i18n="autofit.critEff">Максимум КПД</option>
 </select></div>
 <div class="af-count" id="afCount">—</div>
-<div class="hint">При подборе используется стратегия «по площади». Показываются 5 лучших вариантов.</div>
+<div class="hint" data-i18n="autofit.hint">При подборе используется стратегия «по площади». Показываются 5 лучших вариантов.</div>
 <div id="afStatus" style="font-size:12px;color:#8a5a00;margin-top:6px;min-height:16px"></div>
 <div id="afResults" style="display:none"></div>
 </div>
 <div class="modal-footer">
-<button id="btnAutoFit" class="primary">🎯 Подобрать</button>
-<button id="btnAutoFitStop" class="danger" disabled>Стоп</button>
-<button id="btnCloseAutofit2">Закрыть</button>
+<button id="btnAutoFit" class="primary" data-i18n="autofit.pick">🎯 Подобрать</button>
+<button id="btnAutoFitStop" class="danger" disabled data-i18n="common.stop">Стоп</button>
+<button id="btnCloseAutofit2" data-i18n="common.close">Закрыть</button>
 </div>
 </div>
 </div>
@@ -283,14 +284,14 @@
 <div class="modal-overlay" id="reportModal">
 <div class="modal-window" style="width:560px; max-width:95vw;">
 <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-<span>ℹ Информация о раскладке</span>
-<button class="close-btn" id="btnCloseReport" title="Закрыть" style="color:#004a99">✕</button>
+<span data-i18n="reportModal.title">ℹ Информация о раскладке</span>
+<button class="close-btn" id="btnCloseReport" data-i18n-title="common.close" title="Закрыть" style="color:#004a99">✕</button>
 </div>
 <div class="modal-body">
 <div id="reportContent" style="font-size:16px;color:#333;line-height:1.5">—</div>
 </div>
 <div class="modal-footer">
-<button id="btnCloseReport2">Закрыть</button>
+<button id="btnCloseReport2" data-i18n="common.close">Закрыть</button>
 </div>
 </div>
 </div>
@@ -298,22 +299,22 @@
 <div class="modal-overlay" id="arrayModal">
 <div class="modal-window" style="width:460px">
 <div class="modal-header" style="background:#f0eaff;border-bottom-color:#c9b8e8;color:#5a2a8a">
-<span>🔲 Массив деталей (SheetCam)</span>
-<button class="close-btn" id="btnCloseArray" title="Закрыть" style="color:#5a2a8a">✕</button>
+<span data-i18n="array.title">🔲 Массив деталей (SheetCam)</span>
+<button class="close-btn" id="btnCloseArray" data-i18n-title="common.close" title="Закрыть" style="color:#5a2a8a">✕</button>
 </div>
 <div class="modal-body">
-<div class="row"><label>Деталь</label>
+<div class="row"><label data-i18n="array.part">Деталь</label>
 <select id="arrayPartSelect" class="wide"></select></div>
-<div class="row" style="margin:2px 0"><label><input type="checkbox" id="arrayBySheet">По заготовке (авто рядов/колонок)</label></div>
+<div class="row" style="margin:2px 0"><label><input type="checkbox" id="arrayBySheet"><span data-i18n="array.bySheet">По заготовке (авто рядов/колонок)</span></label></div>
 <div class="array-grid">
-<div class="row"><label>Рядов (Y)</label><input id="arrayRows" type="number" min="1" max="100" value="2"></div>
-<div class="row"><label>Колонок (X)</label><input id="arrayCols" type="number" min="1" max="100" value="3"></div>
+<div class="row"><label data-i18n="array.rows">Рядов (Y)</label><input id="arrayRows" type="number" min="1" max="100" value="2"></div>
+<div class="row"><label data-i18n="array.cols">Колонок (X)</label><input id="arrayCols" type="number" min="1" max="100" value="3"></div>
 </div>
 <div class="array-grid">
-<div class="row"><label>Интервал X, мм</label><input id="arraySpacingX" type="number" min="0" step="1" value="5"></div>
-<div class="row"><label>Интервал Y, мм</label><input id="arraySpacingY" type="number" min="0" step="1" value="5"></div>
+<div class="row"><label data-i18n="array.spacingX">Интервал X, мм</label><input id="arraySpacingX" type="number" min="0" step="1" value="5"></div>
+<div class="row"><label data-i18n="array.spacingY">Интервал Y, мм</label><input id="arraySpacingY" type="number" min="0" step="1" value="5"></div>
 </div>
-<div class="row"><label>Поворот</label>
+<div class="row"><label data-i18n="array.angle">Поворот</label>
 <select id="arrayAngle" class="wide">
 <option value="0">0°</option>
 <option value="90">90°</option>
@@ -321,11 +322,11 @@
 <option value="270">270°</option>
 </select></div>
 <div class="array-preview-info" id="arrayPreviewInfo">—</div>
-<div class="hint">Предпросмотр массива отображается на холсте полупрозрачным.</div>
+<div class="hint" data-i18n="array.hint">Предпросмотр массива отображается на холсте полупрозрачным.</div>
 </div>
 <div class="modal-footer">
-<button id="btnArrayPlace" class="primary">✅ Разместить на листе</button>
-<button id="btnArrayCancel">Отмена</button>
+<button id="btnArrayPlace" class="primary" data-i18n="array.place">✅ Разместить на листе</button>
+<button id="btnArrayCancel" data-i18n="common.cancel">Отмена</button>
 </div>
 </div>
 </div>
@@ -333,18 +334,18 @@
 <div class="modal-overlay" id="labelsChoiceModal">
   <div class="modal-window" style="width:420px">
     <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-      <span>🏷 Печать этикеток</span>
-      <button class="close-btn" id="btnCloseLabelsChoice" title="Закрыть" style="color:#004a99">✕</button>
+      <span data-i18n="labelsChoice.title">🏷 Печать этикеток</span>
+      <button class="close-btn" id="btnCloseLabelsChoice" data-i18n-title="common.close" title="Закрыть" style="color:#004a99">✕</button>
     </div>
     <div class="modal-body">
       <div class="row" style="flex-direction:column;gap:8px">
-        <button id="btnPrintLabelsParts" class="primary" style="width:100%;padding:10px">📋 Этикетки деталей (раскладка)</button>
-        <button id="btnPrintLabelsRemnants" class="primary" style="width:100%;padding:10px">📦 Этикетки остатков (листы)</button>
+        <button id="btnPrintLabelsParts" class="primary" style="width:100%;padding:10px" data-i18n="labelsChoice.parts">📋 Этикетки деталей (раскладка)</button>
+        <button id="btnPrintLabelsRemnants" class="primary" style="width:100%;padding:10px" data-i18n="labelsChoice.remnants">📦 Этикетки остатков (листы)</button>
       </div>
-      <div class="hint" style="margin-top:10px">Этикетки остатков содержат QR-код и штрихкод для сканирования.</div>
+      <div class="hint" style="margin-top:10px" data-i18n="labelsChoice.hint">Этикетки остатков содержат QR-код и штрихкод для сканирования.</div>
     </div>
     <div class="modal-footer">
-      <button id="btnCloseLabelsChoice2">Закрыть</button>
+      <button id="btnCloseLabelsChoice2" data-i18n="common.close">Закрыть</button>
     </div>
   </div>
 </div>
@@ -352,21 +353,21 @@
 <div class="modal-overlay" id="remnantCatalogModal">
   <div class="modal-window" style="width:760px;max-width:calc(100vw - 40px)">
     <div class="modal-header" style="background:#eaf9ec;border-bottom-color:#9ed5a4;color:#1a6a25">
-      <span>📚 Каталог остатков</span>
-      <button class="close-btn" id="btnCloseRemnantCatalog" title="Закрыть" style="color:#1a6a25">✕</button>
+      <span data-i18n="remnantCatalog.title">📚 Каталог остатков</span>
+      <button class="close-btn" id="btnCloseRemnantCatalog" data-i18n-title="common.close" title="Закрыть" style="color:#1a6a25">✕</button>
     </div>
     <div class="modal-body">
       <div class="remnant-catalog-toolbar">
-        <input type="text" id="remnantCatalogSearch" placeholder="🔍 Поиск: размер (300x200), площадь, лист...">
+        <input type="text" id="remnantCatalogSearch" data-i18n-placeholder="remnantCatalog.search" placeholder="🔍 Поиск: размер (300x200), площадь, лист...">
         <span class="remnant-catalog-stats" id="remnantCatalogStats"></span>
       </div>
       <div class="remnant-catalog-list" id="remnantCatalogList"></div>
-      <div class="hint" style="margin-top:8px">
+      <div class="hint" style="margin-top:8px" data-i18n="remnantCatalog.hint">
         📍 — показать на холсте · 💾 — сохранить в DXF · 🗑 — удалить (только ручные остатки)
       </div>
     </div>
     <div class="modal-footer">
-      <button id="btnCloseRemnantCatalog2">Закрыть</button>
+      <button id="btnCloseRemnantCatalog2" data-i18n="common.close">Закрыть</button>
     </div>
   </div>
 </div>
@@ -374,56 +375,56 @@
 <div class="modal-overlay" id="reportsChoiceModal">
   <div class="modal-window" style="width:480px">
     <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-      <span>📄 Отчёты и печать</span>
-      <button class="close-btn" id="btnCloseReportsChoice" title="Закрыть" style="color:#004a99">✕</button>
+      <span data-i18n="reportsChoice.title">📄 Отчёты и печать</span>
+      <button class="close-btn" id="btnCloseReportsChoice" data-i18n-title="common.close" title="Закрыть" style="color:#004a99">✕</button>
     </div>
     <div class="modal-body">
       <div class="reports-choice-list">
         <button id="btnPrintReport" class="reports-choice-btn">
           <span class="rc-icon">🖨</span>
           <div class="rc-text">
-            <b>Печать отчёта</b>
-            <div class="rc-desc">Список деталей, параметры, КПД — A4 портрет</div>
+            <b data-i18n="reportsChoice.printReport">Печать отчёта</b>
+            <div class="rc-desc" data-i18n="reportsChoice.printReportDesc">Список деталей, параметры, КПД — A4 портрет</div>
           </div>
         </button>
         <button id="btnPrintLayout" class="reports-choice-btn">
           <span class="rc-icon">🗺</span>
           <div class="rc-text">
-            <b>Печать карты</b>
-            <div class="rc-desc">Схема раскладки по листам — A4 альбом</div>
+            <b data-i18n="reportsChoice.printLayout">Печать карты</b>
+            <div class="rc-desc" data-i18n="reportsChoice.printLayoutDesc">Схема раскладки по листам — A4 альбом</div>
           </div>
         </button>
         <button id="btnExportCsv" class="reports-choice-btn">
           <span class="rc-icon">📊</span>
           <div class="rc-text">
-            <b>Экспорт в CSV</b>
-            <div class="rc-desc">Спецификация для Excel (с координатами)</div>
+            <b data-i18n="reportsChoice.exportCsv">Экспорт в CSV</b>
+            <div class="rc-desc" data-i18n="reportsChoice.exportCsvDesc">Спецификация для Excel (с координатами)</div>
           </div>
         </button>        
         <button id="btnSaveHtml" class="reports-choice-btn">
           <span class="rc-icon">🖼</span>
           <div class="rc-text">
-            <b>Отчёт JPG</b>
-            <div class="rc-desc">Отчёт в виде изображения</div>
+            <b data-i18n="reportsChoice.reportJpg">Отчёт JPG</b>
+            <div class="rc-desc" data-i18n="reportsChoice.reportJpgDesc">Отчёт в виде изображения</div>
           </div>
         </button>
         <button id="btnSaveJpgSheets" class="reports-choice-btn">
           <span class="rc-icon">🖼</span>
           <div class="rc-text">
-            <b>Карта JPG</b>
-            <div class="rc-desc">Изображения листов по одному</div>
+            <b data-i18n="reportsChoice.mapJpg">Карта JPG</b>
+            <div class="rc-desc" data-i18n="reportsChoice.mapJpgDesc">Изображения листов по одному</div>
           </div>
         </button>
       </div>
     </div>
     <div class="modal-footer">
-      <button id="btnCloseReportsChoice2">Закрыть</button>
+      <button id="btnCloseReportsChoice2" data-i18n="common.close">Закрыть</button>
     </div>
   </div>
 </div>
 
 <div id="contextMenu" class="context-menu"></div>
-<div id="dropOverlay">Отпустите DXF-файлы для загрузки</div>
+<div id="dropOverlay" data-i18n="dropOverlay.text">Отпустите DXF-файлы для загрузки</div>
 <div id="printArea"></div>
 
 <script src="js/lib/dxf-parser.js"></script>
