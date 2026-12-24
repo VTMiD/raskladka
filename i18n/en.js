@@ -147,7 +147,6 @@ export const EN = {
   'job.defaultBase': 'Job',
   'job.chunkName': '{base} — {firstName}{more}',
   'job.andOthers': ' et al.',
-
   'parts.jobOption': '{name} — {n} pcs.',
   'parts.closeJobTab': 'Close job',
   'parts.newJobTitle': 'Create new job',
@@ -237,6 +236,12 @@ export const EN = {
   'advice.title': '📚 Knowledge base',
   'advice.next': '➡ Next',
   'advice.show': 'Show daily tips',
+  'advice.feedback': '📝 Have a question or idea?',
+  'advice.counter': 'Tip {i} of {total}',
+  'advice.searchPlaceholder': '🔍 Search tips...',
+  'advice.nothingFound': 'Nothing found.',
+  'advice.menuTitle': 'Knowledge base',
+  'advice.menuDesc': 'All tips by topic',
 
   // ═══ Statuses ═══
   'status.partFixedUnfix': 'Part is fixed — unfix it first',
@@ -393,7 +398,6 @@ export const EN = {
   'partsTable.selectedQtyMixed': ', qty: mixed',
   'partsTable.selectedCount': 'selected: {n}',
   'status.dragPartToCanvas': 'Drag "{name}" to canvas',
-
   'partsFilter.foundOfTotal': 'Found: {visible} of {total}',
   'partsFilter.shownOfTotal': 'Shown: {visible} of {total}',
   'partsFilter.total': 'Total {n}',
@@ -433,7 +437,6 @@ export const EN = {
   'ui.alertPathsError': 'Failed to set paths:',
   'ui.stockExpandTitle': 'Expand stock',
   'ui.duplicateModeActiveTitle': 'Duplicate mode active (Esc — exit)',
-
   'settings.stampTitle': 'Stamp data',
   'settings.stampDesc': 'Signers, material, litera',
   'settings.pathsTitle': 'Storage paths',
@@ -449,7 +452,6 @@ export const EN = {
   'settings.splashToggleDesc': 'Show startup animation',
   'settings.splashTest': 'Test splash',
   'settings.splashTestDesc': 'Play startup animation now',
-
   'status.checkingPaths': 'Checking and creating folders...',
   'status.pathsSaved': '✅ Paths saved, folders created',
   'status.noAutosave': 'No autosave available',
@@ -462,8 +464,7 @@ export const EN = {
   'status.measurementsCleared': 'Measurements cleared',
   'status.remnantCreated': '📦 Remnant: {w} × {h} mm',
 
-  'dropOverlay.text': 'Drop DXF files to load',
-    // ═══ shipment.js ═══
+  // ═══ shipment.js ═══
   'shipment.alertNestFirst': 'Run nesting first (button "Nest").',
   'shipment.alertNoParts': 'No parts in job.',
   'shipment.title': '📦 Collect shop package',
@@ -538,4 +539,6 @@ export const EN = {
   'shipment.progressJpgLabels': 'JPG labels...',
   'shipment.progressReady': 'Ready to save: {n} files',
   'shipment.noPermissionError': 'No permission to write to selected folder',
+
+  'dropOverlay.text': 'Drop DXF files to load',
 };

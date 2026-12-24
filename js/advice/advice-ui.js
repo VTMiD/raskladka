@@ -1,5 +1,6 @@
 // js/advice/advice-ui.js
-import { ADVICE, CATEGORIES, FEEDBACK } from './advice-data.js';
+import { getAdviceList, getCategories, FEEDBACK } from './advice-data.js';
+import { t, getLang } from '../../i18n/i18n.js';
 
 const ENABLED_KEY = 'raskladka.adviceEnabled';
 const DATE_KEY = 'raskladka.adviceDate';
@@ -9,13 +10,10 @@ export function isAdviceEnabled() {
   try { return localStorage.getItem(ENABLED_KEY) !== 'false'; }
   catch (_) { return true; }
 }
-
 export function setAdviceEnabled(enabled) {
-  try { localStorage.setItem(ENABLED_KEY, String(!!enabled)); }
-  catch (_) {}
+  try { localStorage.setItem(ENABLED_KEY, String(!!enabled)); } catch (_) {}
 }
 
-// ═══ PWA: установлено ли приложение и доступна ли установка ═══
 function isPwaInstalled() {
   try {
     if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
@@ -23,40 +21,35 @@ function isPwaInstalled() {
   } catch (_) {}
   return false;
 }
-
 function isPwaInstallAvailable() {
   const btn = document.getElementById('btnPwaInstall');
   return !!(btn && btn.style.display !== 'none');
 }
-
 function getPwaAdvice() {
   if (isPwaInstalled()) return null;
   if (!isPwaInstallAvailable()) return null;
+  try { if (localStorage.getItem(PWA_TIP_SHOWN_KEY) === '1') return null; } catch (_) {}
 
-  // Показываем один раз
-  try {
-    if (localStorage.getItem(PWA_TIP_SHOWN_KEY) === '1') return null;
-  } catch (_) {}
-
-  const idx = ADVICE.findIndex(a => a.title && a.title.includes('Установить как приложение'));
+  const list = getAdviceList();
+  const idx = list.findIndex(a =>
+    a.title && (a.title.includes('Установить как приложение') || a.title.includes('Install as app'))
+  );
   if (idx === -1) return null;
-
   try { localStorage.setItem(PWA_TIP_SHOWN_KEY, '1'); } catch (_) {}
-  return { advice: ADVICE[idx], index: idx };
+  return { advice: list[idx], index: idx };
 }
 
 export function getRandomAdvice() {
-  // Если доступна установка PWA и совет ещё не показывали — сначала он
   const pwa = getPwaAdvice();
   if (pwa) return pwa.advice;
-  return ADVICE[Math.floor(Math.random() * ADVICE.length)];
+  const list = getAdviceList();
+  return list[Math.floor(Math.random() * list.length)];
 }
 
-// ═══ Ссылки на обратную связь ═══
 function renderFeedbackLinks() {
   return `
     <span style="font-size: 13px; color: #555;">
-      📝 Есть вопрос или идея? →
+      ${t('advice.feedback')} →
       <a href="mailto:${FEEDBACK.email}" style="color: #004a99;">Email</a>
       ${FEEDBACK.max ? ` · <a href="${FEEDBACK.max}" target="_blank" rel="noopener" style="color: #004a99;">MAX</a>` : ''}
       ${FEEDBACK.telegram ? ` · <a href="${FEEDBACK.telegram}" target="_blank" rel="noopener" style="color: #004a99;">Telegram</a>` : ''}
@@ -65,7 +58,6 @@ function renderFeedbackLinks() {
   `;
 }
 
-// ═══ Баннер «Совет дня» ═══
 export function showAdviceBanner() {
   if (!isAdviceEnabled()) return;
   const today = new Date().toDateString();
@@ -76,9 +68,9 @@ export function showAdviceBanner() {
 
   document.getElementById('adviceBanner')?.remove();
 
-  // Сначала PWA-совет (если доступен и ещё не показан), иначе случайный
+  const list = getAdviceList();
   const pwa = getPwaAdvice();
-  let idx = pwa ? pwa.index : Math.floor(Math.random() * ADVICE.length);
+  let idx = pwa ? pwa.index : Math.floor(Math.random() * list.length);
 
   const banner = document.createElement('div');
   banner.id = 'adviceBanner';
@@ -92,41 +84,35 @@ export function showAdviceBanner() {
   `;
 
   function renderBanner() {
-    const advice = ADVICE[idx];
+    const advice = list[idx];
     banner.innerHTML = `
       <div style="font-size: 26px; line-height: 1;">💡</div>
       <div style="flex: 1;">
         <div style="font-weight: 700; margin-bottom: 4px; font-size: 16px;">${advice.title}</div>
         <div style="font-size: 14px; color: #222; line-height: 1.45;">${advice.text}</div>
-        <div style="font-size: 13px; margin-top: 8px;">
-          ${renderFeedbackLinks()}
-        </div>
+        <div style="font-size: 13px; margin-top: 8px;">${renderFeedbackLinks()}</div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-          <span style="font-size: 11px; color: #888;">Совет ${idx + 1} из ${ADVICE.length}</span>
-          <button id="adviceBannerNext" style="padding: 3px 10px; font-size: 12px; background: #fff; border: 1px solid #4a90d9; color: #004a99; border-radius: 4px; cursor: pointer;">➡ Следующий</button>
+          <span style="font-size: 11px; color: #888;">${t('advice.counter', { i: idx + 1, total: list.length })}</span>
+          <button id="adviceBannerNext" style="padding: 3px 10px; font-size: 12px; background: #fff; border: 1px solid #4a90d9; color: #004a99; border-radius: 4px; cursor: pointer;">${t('advice.next')}</button>
         </div>
       </div>
-      <button id="adviceBannerClose" style="background: transparent; border: none; font-size: 20px; cursor: pointer; color: #004a99; padding: 0 4px; line-height: 1;" title="Закрыть">✕</button>
+      <button id="adviceBannerClose" style="background: transparent; border: none; font-size: 20px; cursor: pointer; color: #004a99; padding: 0 4px; line-height: 1;" title="${t('common.close')}">✕</button>
     `;
-
     banner.querySelector('#adviceBannerClose').onclick = () => banner.remove();
-    banner.querySelector('#adviceBannerNext').onclick = () => {
-      idx = (idx + 1) % ADVICE.length;
-      renderBanner();
-    };
+    banner.querySelector('#adviceBannerNext').onclick = () => { idx = (idx + 1) % list.length; renderBanner(); };
   }
 
   renderBanner();
   document.body.appendChild(banner);
-
   setTimeout(() => banner.remove(), 30000);
 }
 
-// ═══ Модалка «📚 База знаний» ═══
 export function showAdviceModal() {
   document.getElementById('adviceModal')?.remove();
 
-  let _currentCategory = 'Все';
+  const list = getAdviceList();
+  const categories = getCategories();
+  let _currentCategory = categories[0];
   let _searchQuery = '';
 
   const modal = document.createElement('div');
@@ -135,22 +121,21 @@ export function showAdviceModal() {
   modal.innerHTML = `
     <div class="modal-window" style="width: 720px; max-width: 95vw;">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99;font-size:16px;">
-        <span>📚 База знаний</span>
+        <span>${t('advice.title')}</span>
         <button class="close-btn" id="adviceModalClose" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body" style="padding: 0;">
         <div style="display: flex; gap: 4px; padding: 10px 16px 0; border-bottom: 2px solid #c9e0f5; flex-wrap: wrap;" id="adviceTabs"></div>
         <div style="padding: 10px 16px;">
-          <input type="text" id="adviceSearch" placeholder="🔍 Поиск по советам..." style="width: 100%; padding: 6px 10px; border: 1px solid #bbb; border-radius: 4px; font-size: 13px; box-sizing: border-box;">
+          <input type="text" id="adviceSearch" placeholder="${t('advice.searchPlaceholder')}" style="width: 100%; padding: 6px 10px; border: 1px solid #bbb; border-radius: 4px; font-size: 13px; box-sizing: border-box;">
         </div>
         <div id="adviceList" style="max-height: 340px; overflow-y: auto; padding: 0 16px 10px;"></div>
       </div>
       <div class="modal-footer" style="justify-content: space-between; align-items:center; gap: 10px;">
         <div>${renderFeedbackLinks()}</div>
-        <button id="adviceModalOk" class="primary" style="font-size: 14px; padding: 8px 18px;">Закрыть</button>
+        <button id="adviceModalOk" class="primary" style="font-size: 14px; padding: 8px 18px;">${t('common.close')}</button>
       </div>
-    </div>
-  `;
+    </div>`;
   document.body.appendChild(modal);
 
   const tabsEl = modal.querySelector('#adviceTabs');
@@ -159,7 +144,7 @@ export function showAdviceModal() {
 
   function renderTabs() {
     tabsEl.innerHTML = '';
-    CATEGORIES.forEach(cat => {
+    categories.forEach(cat => {
       const btn = document.createElement('button');
       btn.textContent = cat;
       btn.style.cssText = `
@@ -168,25 +153,21 @@ export function showAdviceModal() {
         color: ${cat === _currentCategory ? '#004a99' : '#888'};
         border-bottom: 3px solid ${cat === _currentCategory ? '#4a90d9' : 'transparent'};
       `;
-      btn.onclick = () => {
-        _currentCategory = cat;
-        renderTabs();
-        renderList();
-      };
+      btn.onclick = () => { _currentCategory = cat; renderTabs(); renderList(); };
       tabsEl.appendChild(btn);
     });
   }
 
   function renderList() {
     const q = _searchQuery.toLowerCase().trim();
-    const filtered = ADVICE.filter(a => {
-      if (_currentCategory !== 'Все' && a.category !== _currentCategory) return false;
+    const filtered = list.filter(a => {
+      if (_currentCategory !== categories[0] && a.category !== _currentCategory) return false;
       if (!q) return true;
       return (a.title + ' ' + a.text + ' ' + (a.category || '')).toLowerCase().includes(q);
     });
 
     if (!filtered.length) {
-      listEl.innerHTML = '<div style="padding: 20px; text-align: center; color: #888;">Ничего не найдено.</div>';
+      listEl.innerHTML = `<div style="padding: 20px; text-align: center; color: #888;">${t('advice.nothingFound')}</div>`;
       return;
     }
 
@@ -197,15 +178,10 @@ export function showAdviceModal() {
           ${a.title}
         </div>
         <div style="font-size: 13px; color: #222; line-height: 1.5;">${a.text}</div>
-      </div>
-    `).join('');
+      </div>`).join('');
   }
 
-  searchEl.oninput = () => {
-    _searchQuery = searchEl.value;
-    renderList();
-  };
-
+  searchEl.oninput = () => { _searchQuery = searchEl.value; renderList(); };
   const close = () => modal.remove();
   modal.querySelector('#adviceModalClose').onclick = close;
   modal.querySelector('#adviceModalOk').onclick = close;
@@ -215,48 +191,40 @@ export function showAdviceModal() {
   renderList();
 }
 
-// ═══ Блок в «ℹ Информация» ═══
 export function renderAdviceInReport() {
   const box = document.getElementById('reportContent');
   if (!box) return;
   if (document.getElementById('adviceReportBlock')) return;
 
+  const list = getAdviceList();
   let idx = parseInt(localStorage.getItem('raskladka.adviceReportIdx') || '0', 10);
-  if (isNaN(idx) || idx < 0 || idx >= ADVICE.length) idx = 0;
+  if (isNaN(idx) || idx < 0 || idx >= list.length) idx = 0;
 
   function render() {
     const block = document.getElementById('adviceReportBlock');
     if (!block) return;
-    const advice = ADVICE[idx];
+    const advice = list[idx];
     const enabled = isAdviceEnabled();
 
     block.innerHTML = `
-      <div style="font-weight: 700; color: #004a99; margin-bottom: 6px; font-size: 15px;">📚 База знаний</div>
-      <div style="color: #222; margin-bottom: 10px; line-height: 1.5;">
-        <b>${advice.title}</b>: ${advice.text}
-      </div>
-      <div style="margin-bottom: 10px;">
-        ${renderFeedbackLinks()}
-      </div>
+      <div style="font-weight: 700; color: #004a99; margin-bottom: 6px; font-size: 15px;">${t('advice.title')}</div>
+      <div style="color: #222; margin-bottom: 10px; line-height: 1.5;"><b>${advice.title}</b>: ${advice.text}</div>
+      <div style="margin-bottom: 10px;">${renderFeedbackLinks()}</div>
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-        <span style="font-size: 12px; color: #888;">Совет ${idx + 1} из ${ADVICE.length}</span>
-        <button id="adviceNextBtn" style="padding: 4px 12px; font-size: 12px; background: #eaf4ff; border: 1px solid #4a90d9; color: #004a99; border-radius: 4px; cursor: pointer;">➡ Следующий</button>
+        <span style="font-size: 12px; color: #888;">${t('advice.counter', { i: idx + 1, total: list.length })}</span>
+        <button id="adviceNextBtn" style="padding: 4px 12px; font-size: 12px; background: #eaf4ff; border: 1px solid #4a90d9; color: #004a99; border-radius: 4px; cursor: pointer;">${t('advice.next')}</button>
       </div>
       <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #333; cursor: pointer;">
         <input type="checkbox" id="adviceEnabledCheck" ${enabled ? 'checked' : ''} style="cursor: pointer;">
-        Показывать советы дня
-      </label>
-    `;
+        ${t('advice.show')}
+      </label>`;
 
     block.querySelector('#adviceNextBtn').onclick = () => {
-      idx = (idx + 1) % ADVICE.length;
+      idx = (idx + 1) % list.length;
       try { localStorage.setItem('raskladka.adviceReportIdx', String(idx)); } catch (_) {}
       render();
     };
-
-    block.querySelector('#adviceEnabledCheck').onchange = (e) => {
-      setAdviceEnabled(e.target.checked);
-    };
+    block.querySelector('#adviceEnabledCheck').onchange = (e) => setAdviceEnabled(e.target.checked);
   }
 
   const block = document.createElement('div');
@@ -266,26 +234,21 @@ export function renderAdviceInReport() {
   render();
 }
 
-// ═══ Наблюдатель за «ℹ Информация» ═══
 function initReportObserver() {
   const target = document.getElementById('reportContent');
   if (!target) return;
   renderAdviceInReport();
   const obs = new MutationObserver(() => {
-    if (!document.getElementById('adviceReportBlock')) {
-      renderAdviceInReport();
-    }
+    if (!document.getElementById('adviceReportBlock')) renderAdviceInReport();
   });
   obs.observe(target, { childList: true, subtree: false });
 }
 
-// ═══ Наблюдатель за меню «🛠 Инструменты» ═══
 function initToolsMenuObserver() {
   const obs = new MutationObserver(() => {
     const dropdown = document.getElementById('toolsDropdown');
     if (!dropdown) return;
     if (dropdown.querySelector('#btnShowAdvice')) return;
-
     const items = dropdown.querySelectorAll('.dropdown-item');
     if (!items.length) return;
 
@@ -295,18 +258,13 @@ function initToolsMenuObserver() {
     adviceItem.innerHTML = `
       <span class="di-icon" style="font-size:18px;">📚</span>
       <div class="di-text">
-        <div class="di-title" style="font-size:14px; font-weight:600;">База знаний</div>
-        <div class="di-desc" style="font-size:12px;">Все советы по темам</div>
-      </div>
-    `;
-    adviceItem.addEventListener('click', () => {
-      showAdviceModal();
-      dropdown.style.display = 'none';
-    });
+        <div class="di-title" style="font-size:14px; font-weight:600;">${t('advice.menuTitle')}</div>
+        <div class="di-desc" style="font-size:12px;">${t('advice.menuDesc')}</div>
+      </div>`;
+    adviceItem.addEventListener('click', () => { showAdviceModal(); dropdown.style.display = 'none'; });
 
     const lastItem = items[items.length - 1];
     const parent = lastItem ? lastItem.parentNode : dropdown;
-
     const sep = document.createElement('div');
     sep.className = 'dropdown-sep';
     sep.style.cssText = 'height:1px; background:#e0e0e0; margin:4px 0;';
@@ -316,7 +274,6 @@ function initToolsMenuObserver() {
   obs.observe(document.body, { childList: true, subtree: true });
 }
 
-// ═══ ГЛАВНАЯ ФУНКЦИЯ ═══
 export function initAdvice() {
   initReportObserver();
   initToolsMenuObserver();

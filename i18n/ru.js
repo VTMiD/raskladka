@@ -147,7 +147,6 @@ export const RU = {
   'job.defaultBase': 'Задание',
   'job.chunkName': '{base} — {firstName}{more}',
   'job.andOthers': ' и др.',
-
   'parts.jobOption': '{name} — {n} дет.',
   'parts.closeJobTab': 'Закрыть задание',
   'parts.newJobTitle': 'Создать новое задание',
@@ -160,7 +159,7 @@ export const RU = {
   'canvas.dropNewSheet': 'Отпустите — будет создан новый лист',
   'canvas.fixCount': '📌 Зафиксировано: {n}',
 
-  // ═══ Canvas render (draw-ui / render) ═══
+  // ═══ Canvas render ═══
   'render.mm': '{v} мм',
   'render.mm1': '{v} мм',
   'render.cutsCount': 'Резов: {n}',
@@ -237,6 +236,12 @@ export const RU = {
   'advice.title': '📚 База знаний',
   'advice.next': '➡ Следующий',
   'advice.show': 'Показывать советы дня',
+  'advice.feedback': '📝 Есть вопрос или идея?',
+  'advice.counter': 'Совет {i} из {total}',
+  'advice.searchPlaceholder': '🔍 Поиск по советам...',
+  'advice.nothingFound': 'Ничего не найдено.',
+  'advice.menuTitle': 'База знаний',
+  'advice.menuDesc': 'Все советы по темам',
 
   // ═══ Статусы ═══
   'status.partFixedUnfix': 'Деталь зафиксирована — снимите фиксацию',
@@ -393,7 +398,6 @@ export const RU = {
   'partsTable.selectedQtyMixed': ', кол-во: разное',
   'partsTable.selectedCount': 'выделено: {n}',
   'status.dragPartToCanvas': 'Перетащите «{name}» на холст',
-
   'partsFilter.foundOfTotal': 'Найдено: {visible} из {total}',
   'partsFilter.shownOfTotal': 'Показано: {visible} из {total}',
   'partsFilter.total': 'Всего {n}',
@@ -433,7 +437,6 @@ export const RU = {
   'ui.alertPathsError': 'Ошибка настройки путей:',
   'ui.stockExpandTitle': 'Развернуть заготовку',
   'ui.duplicateModeActiveTitle': 'Режим дублирования активен (Esc — выход)',
-
   'settings.stampTitle': 'Данные для штампа',
   'settings.stampDesc': 'ФИО подписантов, материал, литера',
   'settings.pathsTitle': 'Настройки хранения данных',
@@ -449,7 +452,6 @@ export const RU = {
   'settings.splashToggleDesc': 'Показывать анимацию запуска',
   'settings.splashTest': 'Тест заставки',
   'settings.splashTestDesc': 'Проиграть анимацию запуска сейчас',
-
   'status.checkingPaths': 'Проверка и создание папок...',
   'status.pathsSaved': '✅ Пути сохранены, папки созданы',
   'status.noAutosave': 'Нет доступных автосохранений',
@@ -462,8 +464,7 @@ export const RU = {
   'status.measurementsCleared': 'Измерения очищены',
   'status.remnantCreated': '📦 Остаток: {w} × {h} мм',
 
-  'dropOverlay.text': 'Отпустите DXF-файлы для загрузки',
-    // ═══ shipment.js ═══
+  // ═══ shipment.js ═══
   'shipment.alertNestFirst': 'Сначала выполните раскладку (кнопка «Разложить»).',
   'shipment.alertNoParts': 'В задании нет деталей.',
   'shipment.title': '📦 Собрать комплект в цех',
@@ -538,4 +539,6 @@ export const RU = {
   'shipment.progressJpgLabels': 'JPG этикетки...',
   'shipment.progressReady': 'Готово к сохранению: {n} файлов',
   'shipment.noPermissionError': 'Нет разрешения на запись в выбранную папку',
+
+  'dropOverlay.text': 'Отпустите DXF-файлы для загрузки',
 };
