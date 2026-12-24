@@ -1,5 +1,6 @@
 import { $ } from './utils.js';
 import { state } from './state.js';
+import { t } from '../i18n/i18n.js';
 
 // Сколько экземпляров каждой детали (по индексу строки) реально разложено
 export function placedCountsByIdx(){
@@ -14,9 +15,9 @@ export function placedCountsByIdx(){
 
 // Статус раскладки для детали: { key, icon, title }
 export function statusOf(done, qty){
-  if(qty > 0 && done >= qty) return { key:'full',    icon:'✓', title:`Разложено полностью: ${done} из ${qty}` };
-  if(done > 0)               return { key:'partial', icon:'◐', title:`Разложено частично: ${done} из ${qty}` };
-  return                            { key:'none',    icon:'○', title:`Не разложено: 0 из ${qty}` };
+  if(qty > 0 && done >= qty) return { key:'full',    icon:'✓', title: t('partStatus.full', { done, qty }) };
+  if(done > 0)               return { key:'partial', icon:'◐', title: t('partStatus.partial', { done, qty }) };
+  return                            { key:'none',    icon:'○', title: t('partStatus.none', { done: 0, qty }) };
 }
 
 // Обновить статус существующих строк таблицы без полной перерисовки

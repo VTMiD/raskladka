@@ -19,6 +19,7 @@ import {
   saveLastSelectedProfile, getLastSelectedProfile
 } from '../js/dialogs/shipment-settings.js';
 import { saveDirHandle, getDirHandle } from '../js/storage-indexeddb.js';
+import { t } from '../i18n/i18n.js';
 
 const PATHS_KEY = 'raskladka.paths.v1';
 
@@ -120,11 +121,11 @@ async function blobToBase64(blob) {
 
 export function openShipmentModal() {
   if (!state.sheets.length) {
-    alert('Сначала выполните раскладку (кнопка «Разложить»).');
+    alert(t('shipment.alertNestFirst'));
     return;
   }
   if (!state.parts.length) {
-    alert('В задании нет деталей.');
+    alert(t('shipment.alertNoParts'));
     return;
   }
 
@@ -137,8 +138,8 @@ export function openShipmentModal() {
   const fullProjectName = getCurrentProjectName() || (projectBase + '.dxfnest.json');
 
   const destLabel = _sessionDirHandle
-    ? 'Выбрано: ' + _sessionDirHandle.name + ' (полный путь скрыт браузером)'
-    : (shopPath || '(путь не задан — файлы скачаются в загрузки браузера. Задайте путь в ⚙ → «Настройки хранения данных»)');
+    ? t('shipment.destChosen', { name: _sessionDirHandle.name })
+    : (shopPath || t('shipment.destNotSet'));
   const destStyle = _sessionDirHandle
     ? 'color:#1a6a25;font-weight:600'
     : '';
@@ -149,16 +150,16 @@ export function openShipmentModal() {
   modal.innerHTML = `
     <div class="modal-window" style="width:750px; max-width:95vw;">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>📦 Собрать комплект в цех</span>
+        <span>${t('shipment.title')}</span>
         <button class="close-btn" data-role="close" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body" style="padding: 16px;">
         <div style="background:#f5f5f5;padding:8px 12px;border-radius:4px;margin-bottom:12px;font-size:13px">
-          Листов: <b>${state.sheets.length}</b> ·
-          Разложено: <b>${totalPlaced}</b> из <b>${totalTask}</b>
-          ${unplaced > 0 ? `<span style="color:#b00"> · не поместилось: <b>${unplaced}</b></span>` : ''}
+          ${t('shipment.sheets')}: <b>${state.sheets.length}</b> ·
+          ${t('shipment.placed')}: <b>${totalPlaced}</b> ${t('shipment.of')} <b>${totalTask}</b>
+          ${unplaced > 0 ? `<span style="color:#b00"> · ${t('shipment.unplaced')}: <b>${unplaced}</b></span>` : ''}
           <br>
-          Проект: <b style="font-family:monospace;">${projectBase}</b>
+          ${t('shipment.project')}: <b style="font-family:monospace;">${projectBase}</b>
         </div>
 
         <div style="margin-bottom:16px; background:#fff; padding:10px; border:1px solid #c9e0f5; border-radius:6px;">
@@ -166,20 +167,20 @@ export function openShipmentModal() {
           <div style="display:flex; gap:10px; align-items:center; margin-bottom: 10px;">
             <div style="flex:1;">
               <label style="font-weight:600;font-size:13px;color:#004a99;display:block;margin-bottom:4px">
-                Выбрать сохранённый комплект
+                ${t('shipment.selectProfile')}
               </label>
               <select id="shipment-profile-select" style="width:100%; padding:8px; border:1px solid #bbb; border-radius:4px; font-size:14px; font-weight: bold; color: #004a99;">
-                <option value="">— Текущие настройки (не сохранён) —</option>
+                <option value="">${t('shipment.profileCurrent')}</option>
               </select>
             </div>
             <div style="display:flex; gap:6px; margin-top: 18px;">
-               <button id="shipment-profile-save" style="padding:8px 12px; font-size:13px; background:#eaf9ec; border:1px solid #9ed5a4; color:#1a6a25; border-radius:4px; cursor:pointer; white-space:nowrap;" title="Сохранить текущий выбор как новый комплект">💾 Сохранить как...</button>
-               <button id="shipment-profile-delete" style="padding:8px 12px; font-size:13px; background:#fdecec; border:1px solid #f0b8b8; color:#b00; border-radius:4px; cursor:pointer;" title="Удалить выбранный комплект">🗑</button>
+               <button id="shipment-profile-save" style="padding:8px 12px; font-size:13px; background:#eaf9ec; border:1px solid #9ed5a4; color:#1a6a25; border-radius:4px; cursor:pointer; white-space:nowrap;" title="${t('shipment.saveProfileTitle')}">${t('shipment.saveProfileBtn')}</button>
+               <button id="shipment-profile-delete" style="padding:8px 12px; font-size:13px; background:#fdecec; border:1px solid #f0b8b8; color:#b00; border-radius:4px; cursor:pointer;" title="${t('shipment.deleteProfileTitle')}">🗑</button>
             </div>
           </div>
 
           <label style="font-weight:600;font-size:13px;color:#004a99;display:block;margin-bottom:4px">
-            Имя файлов (префикс)
+            ${t('shipment.baseName')}
           </label>
           <input type="text" data-role="base-name" value="${formatShipmentName(projectBase)}"
                  style="width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:4px;font-size:18px;font-family:monospace;box-sizing:border-box; font-weight: bold; color:#004a99; background:#fff;">
@@ -189,36 +190,36 @@ export function openShipmentModal() {
           <div style="flex:1.2; display:flex; flex-direction:column; gap:12px;">
             <div style="border:1px solid #c9e0f5; border-radius:6px; overflow:hidden;">
               <div style="background:#eaf4ff; padding:6px 12px; font-weight:bold; color:#004a99; font-size:13px;">
-                Основной комплект
+                ${t('shipment.mainSet')}
               </div>
               <div style="padding:6px 12px;">
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0;">
                   <input type="checkbox" id="chk-gcode" data-role="include-gcode" checked>
-                  <span><b>G-code (.tap)</b> — файлы для станка, по листам</span>
+                  <span><b>${t('shipment.gcode')}</b> — ${t('shipment.gcodeDesc')}</span>
                 </label>
-                <label title="Режет общие линии между деталями один раз (требует зазора 0 мм)" style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0; color:#004a99;">
+                <label title="${t('shipment.commonLineTitle')}" style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0; color:#004a99;">
                   <input type="checkbox" id="chk-common-line" data-role="common-line">
-                  <span><b>Единый рез (Common Line)</b></span>
+                  <span><b>${t('shipment.commonLine')}</b></span>
                 </label>
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0;">
                   <input type="checkbox" id="chk-report" data-role="include-report" checked>
-                  <span><b>HTML Отчёт</b> — спецификация деталей</span>
+                  <span><b>${t('shipment.reportHtml')}</b> — ${t('shipment.reportHtmlDesc')}</span>
                 </label>
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:6px 8px; background:#fff8e1; border-radius:4px; margin-top:4px;">
                   <input type="checkbox" id="chk-player" data-role="include-player" checked>
-                  <span><b>🎬 HTML Плеер</b> — анимация резки (по листам)</span>
+                  <span><b>${t('shipment.playerHtml')}</b> — ${t('shipment.playerHtmlDesc')}</span>
                 </label>
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0; color:#004a99; font-weight:600;">
                   <input type="checkbox" id="chk-qr" data-role="include-qr">
-                  <span><b>📱 QR-код проекта</b> — SVG для сканирования</span>
+                  <span><b>${t('shipment.qr')}</b> — ${t('shipment.qrDesc')}</span>
                 </label>
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0;">
                   <input type="checkbox" id="chk-map" data-role="include-map">
-                  <span><b>HTML Карта раскроя</b> — открывается в браузере (только карты)</span>
+                  <span><b>${t('shipment.mapHtml')}</b> — ${t('shipment.mapHtmlDesc')}</span>
                 </label>
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0;">
                   <input type="checkbox" id="chk-dxf" data-role="include-dxf">
-                  <span><b>DXF</b> — по листам (каждый отдельно)</span>
+                  <span><b>${t('shipment.dxf')}</b> — ${t('shipment.dxfDesc')}</span>
                 </label>
               </div>
             </div>
@@ -227,44 +228,44 @@ export function openShipmentModal() {
           <div style="flex:0.8; display:flex; flex-direction:column; gap:12px;">
             <div style="border:1px solid #ddd; border-radius:6px; overflow:hidden;">
               <div style="background:#f5f5f5; padding:6px 12px; font-weight:bold; color:#555; font-size:13px;">
-                PDF (для печати)
+                ${t('shipment.pdf')}
               </div>
               <div style="padding:6px 12px;">
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0;">
                   <input type="checkbox" id="chk-pdf-map" data-role="pdf-map">
-                  <span>PDF Карта раскроя</span>
+                  <span>${t('shipment.pdfMap')}</span>
                 </label>
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0;">
                   <input type="checkbox" id="chk-pdf-spec" data-role="pdf-spec">
-                  <span>PDF Спецификация</span>
+                  <span>${t('shipment.pdfSpec')}</span>
                 </label>
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0;">
                   <input type="checkbox" id="chk-pdf-report" data-role="pdf-report">
-                  <span>PDF Отчёт (полный)</span>
+                  <span>${t('shipment.pdfReport')}</span>
                 </label>
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0;">
                   <input type="checkbox" id="chk-pdf-labels" data-role="pdf-labels">
-                  <span>PDF Этикетки</span>
+                  <span>${t('shipment.pdfLabels')}</span>
                 </label>
               </div>
             </div>
 
             <div style="border:1px solid #ddd; border-radius:6px; overflow:hidden;">
               <div style="background:#f5f5f5; padding:6px 12px; font-weight:bold; color:#555; font-size:13px;">
-                JPG (просмотр на телефоне)
+                ${t('shipment.jpg')}
               </div>
               <div style="padding:6px 12px;">
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0;">
                   <input type="checkbox" id="chk-jpg-map" data-role="jpg-map" checked>
-                  <span>JPG Карта раскроя</span>
+                  <span>${t('shipment.jpgMap')}</span>
                 </label>
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0;">
                   <input type="checkbox" id="chk-jpg-report" data-role="jpg-report">
-                  <span>JPG Отчёт</span>
+                  <span>${t('shipment.jpgReport')}</span>
                 </label>
                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 0;">
                   <input type="checkbox" id="chk-jpg-labels" data-role="jpg-labels">
-                  <span>JPG Этикетки</span>
+                  <span>${t('shipment.jpgLabels')}</span>
                 </label>
               </div>
             </div>
@@ -274,7 +275,7 @@ export function openShipmentModal() {
         <div data-role="dest-box" style="padding:8px 10px;background:${_sessionDirHandle ? '#eaf9ec' : (shopPath ? '#eaf9ec' : '#fff8e1')};
                     border:1px solid ${_sessionDirHandle ? '#9ed5a4' : (shopPath ? '#9ed5a4' : '#f0d9a8')};
                     border-radius:4px;font-size:12px">
-          📁 <b>Куда сохранится:</b><br>
+          📁 <b>${t('shipment.destTitle')}</b><br>
           <span data-role="dest-path" style="font-family:monospace;word-break:break-all;${destStyle}">
             ${destLabel}
           </span>
@@ -284,12 +285,12 @@ export function openShipmentModal() {
           <div style="background:#e0e0e0;border-radius:4px;height:8px;overflow:hidden">
             <div data-role="progress-bar" style="background:#0066cc;height:100%;width:0%;transition:width .2s"></div>
           </div>
-          <div data-role="progress-text" style="font-size:11px;color:#555;margin-top:4px">Готов…</div>
+          <div data-role="progress-text" style="font-size:11px;color:#555;margin-top:4px">${t('shipment.ready')}</div>
         </div>
       </div>
       <div class="modal-footer">
-        <button data-role="do" class="primary" style="font-size:14px; padding:8px 20px;">📦 Собрать и сохранить</button>
-        <button data-role="cancel" style="font-size:14px; padding:8px 20px;">Отмена</button>
+        <button data-role="do" class="primary" style="font-size:14px; padding:8px 20px;">${t('shipment.collectBtn')}</button>
+        <button data-role="cancel" style="font-size:14px; padding:8px 20px;">${t('common.cancel')}</button>
       </div>
     </div>`;
   document.body.appendChild(modal);
@@ -314,7 +315,7 @@ export function openShipmentModal() {
     const profiles = getShipmentProfiles();
     const names = Object.keys(profiles).sort();
 
-    profileSelect.innerHTML = '<option value="">— Текущие настройки (не сохранён) —</option>';
+    profileSelect.innerHTML = `<option value="">${t('shipment.profileCurrent')}</option>`;
     for (const name of names) {
       const opt = document.createElement('option');
       opt.value = name;
@@ -342,25 +343,25 @@ export function openShipmentModal() {
   };
 
   btnSaveProfile.onclick = () => {
-    const name = prompt('Введите название комплекта (например, "На станок", "Полный пакет"):');
+    const name = prompt(t('shipment.promptSaveProfile'));
     if (!name || !name.trim()) return;
     const trimmed = name.trim();
     saveProfile(trimmed, CHECKBOX_IDS);
     updateProfileList();
     profileSelect.value = trimmed;
     saveLastSelectedProfile(trimmed);
-    setStatus(`Комплект «${trimmed}» сохранён`);
+    setStatus(t('shipment.profileSaved', { name: trimmed }));
   };
 
   btnDeleteProfile.onclick = () => {
     const name = profileSelect.value;
-    if (!name) { alert('Выберите комплект для удаления'); return; }
-    if (!confirm(`Удалить комплект «${name}»?`)) return;
+    if (!name) { alert(t('shipment.alertSelectProfile')); return; }
+    if (!confirm(t('shipment.confirmDeleteProfile', { name }))) return;
     deleteProfile(name);
     updateProfileList();
     profileSelect.value = '';
     saveLastSelectedProfile('');
-    setStatus(`Комплект «${name}» удалён`);
+    setStatus(t('shipment.profileDeleted', { name }));
   };
 
   const progressBox  = q('[data-role="progress"]');
@@ -379,7 +380,7 @@ export function openShipmentModal() {
     const boxEl = q('[data-role="dest-box"]');
     if (!destEl || !boxEl) return;
     if (handle) {
-      destEl.textContent = 'Выбрано: ' + handle.name + ' (полный путь скрыт браузером)';
+      destEl.textContent = t('shipment.destChosen', { name: handle.name });
       destEl.style.color = '#1a6a25';
       destEl.style.fontWeight = '600';
       boxEl.style.background = '#eaf9ec';
@@ -405,12 +406,12 @@ export function openShipmentModal() {
         }
 
         if (isChanged) {
-          const answer = confirm(`Вы изменили настройки комплекта «${currentProfile}».\n\nСохранить эти изменения в профиль «${currentProfile}»?`);
+          const answer = confirm(t('shipment.confirmUpdateProfile', { name: currentProfile }));
           if (answer) {
             saveProfile(currentProfile, CHECKBOX_IDS);
-            setStatus(`Комплект «${currentProfile}» обновлён`);
+            setStatus(t('shipment.profileUpdated', { name: currentProfile }));
           } else {
-            setStatus(`Сборка без сохранения изменений в профиль`);
+            setStatus(t('shipment.profileNotSaved'));
           }
         }
       }
@@ -441,20 +442,20 @@ export function openShipmentModal() {
 
     const anyChecked = Object.values(want).some(v => v);
     if (!anyChecked) {
-      alert('Выберите хотя бы один пункт.');
+      alert(t('shipment.alertSelectAtLeastOne'));
       return;
     }
 
     if (want.commonLine) {
       const layoutParams = readParams();
       if (layoutParams.gap > 0.1) {
-        alert('⚠ Для работы функции «Единый рез» (Общая линия) необходимо установить зазор между деталями равным 0 мм.\n\nСейчас в параметрах заготовки стоит зазор: ' + layoutParams.gap + ' мм.\n\nПожалуйста, измените зазор на 0 и нажмите «Разложить» заново.');
+        alert(t('shipment.alertCommonLineGap', { gap: layoutParams.gap }));
         return;
       }
     }
 
     doBtn.disabled = true;
-    doBtn.textContent = '⏳ Собираю…';
+    doBtn.textContent = t('shipment.collecting');
 
     try {
       const files = await buildShipmentFiles(base, fullProjectName, want, (frac, text) => {
@@ -474,7 +475,7 @@ export function openShipmentModal() {
         } catch (err) {
           if (err.name === 'AbortError') {
             doBtn.disabled = false;
-            doBtn.textContent = '📦 Собрать и сохранить';
+            doBtn.textContent = t('shipment.collectBtn');
             return;
           }
           console.warn('[shipment] directory picker failed:', err);
@@ -486,7 +487,7 @@ export function openShipmentModal() {
 
       for (let i = 0; i < total; i++) {
         const f = files[i];
-        setProgress(0.5 + 0.5 * (i + 1) / total, `Сохранение ${i + 1} из ${total}: ${f.name}`);
+        setProgress(0.5 + 0.5 * (i + 1) / total, t('shipment.savingProgress', { i: i + 1, total, name: f.name }));
         try {
           const res = await saveShipmentFile(f, _shipmentDirHandle);
           if (res.downloaded) downloaded++;
@@ -498,17 +499,17 @@ export function openShipmentModal() {
         }
       }
 
-      setProgress(1, `Готово: ${saved + downloaded} файлов` + (errors ? `, ошибок: ${errors}` : ''));
+      setProgress(1, t('shipment.doneFiles', { n: saved + downloaded }) + (errors ? t('shipment.errorsSuffix', { n: errors }) : ''));
       setStatus(
-        `Комплект: ${saved} на сервер, ${downloaded} скачано` +
-        (errors ? `, ошибок: ${errors}` : '')
+        t('shipment.resultStatus', { saved, downloaded }) +
+        (errors ? t('shipment.errorsSuffix', { n: errors }) : '')
       );
       setTimeout(close, 1200);
     } catch (e) {
       console.error('[shipment]', e);
-      alert('Ошибка сборки: ' + e.message);
+      alert(t('shipment.alertBuildError', { msg: e.message }));
       doBtn.disabled = false;
-      doBtn.textContent = '📦 Собрать и сохранить';
+      doBtn.textContent = t('shipment.collectBtn');
     }
   };
 }
@@ -528,7 +529,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
 
   if (want.gcode) {
     for (let si = 0; si < total; si++) {
-      progress((si / Math.max(total, 1)) * 0.05, `G-code: лист ${si + 1} из ${total}...`);
+      progress((si / Math.max(total, 1)) * 0.05, t('shipment.progressGcode', { i: si + 1, total }));
       const fileName = getGcodeFileName(si, projectBase, thickness, ext);
       const ctx = {
         fileName,
@@ -573,7 +574,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
     }
 
     for (let si = 0; si < total; si++) {
-      progress(0.05 + (si / Math.max(total, 1)) * 0.02, `DXF: лист ${si + 1} из ${total}...`);
+      progress(0.05 + (si / Math.max(total, 1)) * 0.02, t('shipment.progressDxf', { i: si + 1, total }));
       try {
         const dxfText = buildDxfSingleSheet(si);
         const countOnSheet = state.sheets[si].placed.length;
@@ -587,7 +588,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   }
 
   if (want.qr) {
-    progress(0.06, 'QR-код проекта...');
+    progress(0.06, t('shipment.progressQr'));
     try {
       const svgStr = makeQrSvg(`PROJECT:${fullProjectName}`, { cellSize: 10, margin: 4 });
       if (svgStr) {
@@ -597,7 +598,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   }
 
   if (want.mapHtml) {
-    progress(0.08, 'HTML карта (только карты)...');
+    progress(0.08, t('shipment.progressMapHtml'));
     try {
       const html = await buildLayoutHtml({ includeSpec: false });
       files.push({ name: `${projectBase}_Karta.html`, content: html, mime: 'text/html;charset=utf-8' });
@@ -605,7 +606,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   }
 
   if (want.reportHtml) {
-    progress(0.10, 'HTML отчёт...');
+    progress(0.10, t('shipment.progressReportHtml'));
     try {
       const html = buildReportHtml();
       files.push({ name: `${projectBase}_Otchet.html`, content: html, mime: 'text/html;charset=utf-8' });
@@ -614,7 +615,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
 
   if (want.playerHtml) {
     for (let si = 0; si < total; si++) {
-      progress(0.12 + (si / Math.max(total, 1)) * 0.08, `Плеер: лист ${si + 1} из ${total}...`);
+      progress(0.12 + (si / Math.max(total, 1)) * 0.08, t('shipment.progressPlayer', { i: si + 1, total }));
       try {
         const html = getPlayerHtmlForSheet(si, {
           projectBase,
@@ -632,7 +633,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   }
 
   if (want.mapPdf) {
-    progress(0.22, 'PDF карта...');
+    progress(0.22, t('shipment.progressPdfMap'));
     try {
       const html = await buildLayoutHtml({ includeSpec: false });
       const blob = await generatePdfBlob(html, 'landscape');
@@ -647,7 +648,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   }
 
   if (want.specPdf) {
-    progress(0.35, 'PDF спецификация...');
+    progress(0.35, t('shipment.progressPdfSpec'));
     try {
       const html = buildSpecificationHtml();
       const blob = await generatePdfBlob(html, 'portrait');
@@ -662,7 +663,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   }
 
   if (want.reportPdf) {
-    progress(0.48, 'PDF отчёт...');
+    progress(0.48, t('shipment.progressPdfReport'));
     try {
       const html = buildReportHtml();
       const blob = await generatePdfBlob(html, 'landscape');
@@ -677,7 +678,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   }
 
   if (want.labelsPdf) {
-    progress(0.55, 'PDF этикетки...');
+    progress(0.55, t('shipment.progressPdfLabels'));
     try {
       const html = await buildLabelsHtml();
       const blob = await generatePdfBlob(html, 'portrait');
@@ -692,7 +693,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   }
 
   if (want.mapJpg) {
-    progress(0.65, 'JPG карта...');
+    progress(0.65, t('shipment.progressJpgMap'));
     try {
       const html = await buildLayoutHtml({ includeSpec: false });
       const blobs = await generateJpgPages(html, 0.92);
@@ -709,7 +710,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   }
 
   if (want.reportJpg) {
-    progress(0.80, 'JPG отчёт...');
+    progress(0.80, t('shipment.progressJpgReport'));
     try {
       const html = buildReportHtml();
       const blobs = await generateJpgPages(html, 0.92);
@@ -726,7 +727,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
   }
 
   if (want.labelsJpg) {
-    progress(0.90, 'JPG этикетки...');
+    progress(0.90, t('shipment.progressJpgLabels'));
     try {
       const html = await buildLabelsHtml();
       const blobs = await generateJpgPages(html, 0.92);
@@ -742,7 +743,7 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
     } catch (e) { console.warn('[shipment] JPG этикетки:', e); }
   }
 
-  progress(1, `Готово к сохранению: ${files.length} файлов`);
+  progress(1, t('shipment.progressReady', { n: files.length }));
   return files;
 }
 
@@ -778,7 +779,7 @@ async function saveShipmentFile(file, dirHandle = null) {
 
       const permission = await handle.requestPermission({ mode: 'readwrite' });
       if (permission !== 'granted') {
-        throw new Error('Нет разрешения на запись в выбранную папку');
+        throw new Error(t('shipment.noPermissionError'));
       }
 
       const fileHandle = await handle.getFileHandle(file.name, { create: true });

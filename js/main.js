@@ -31,34 +31,27 @@ import { bindLayersUI } from './layers.js';
 import { initSplash } from './splash.js';
 import { initHelp } from './help/help.js';
 
-// ═══ ПРИВЯЗКА НОВОЙ КНОПКИ «📥 ИЗ ПАПКИ» ═══
 import { bindRemnantPickerUI } from './remnants/remnant-picker.js';
-
-// ═══ ПРИВЯЗКА КНОПКИ «💾» (СОХРАНЕНИЕ ОСТАТКА) ═══
 import { saveRemnantToDisk } from './canvas-remnant.js';
-
-// ═══ PWA ═══
 import { initPwa } from '../pwa/install.js';
-
-// ═══ i18n ═══
-import { initI18n, getLang, setLang } from '../i18n/i18n.js';
+import { initI18n, getLang, setLang, t } from '../i18n/i18n.js';
 
 function initNestRunner() {
   const btnNest = $('btnNest');
   if (!btnNest) return;
-  btnNest.title = '▶ Разложить (F7)';
+  btnNest.title = t('btn.nestTitle');
 
   btnNest.addEventListener('click', async () => {
-    if (!state.parts.length) { alert('Добавьте хотя бы один DXF'); return; }
+    if (!state.parts.length) { alert(t('alert.addDxfFirst')); return; }
     if (state.sheets.some(sh => sh.cuts && sh.cuts.length)) {
-      if (!confirm('Внимание: при новой раскладке все резы листа будут удалены. Продолжить?')) return;
+      if (!confirm(t('confirm.clearCutsOnNest'))) return;
     }
 
     const originalText = btnNest.textContent;
     btnNest.disabled = true;
     btnNest.textContent = '⏳ 0%';
     setStatus('');
-    setProgress(0, 'Подготовка...');
+    setProgress(0, t('progress.sub'));
     showProgress();
     await sleep(60);
 
@@ -75,7 +68,7 @@ function initNestRunner() {
         if (pct < 1) btnNest.textContent = `⏳ ${Math.round(pct * 100)}%`;
         else btnNest.textContent = originalText;
       };
-	  import('./cut-order.js').then(m => m.assignCutOrderAllSheets());
+      import('./cut-order.js').then(m => m.assignCutOrderAllSheets());
 
       let result;
       if (params.strategy === 'genetic' && !hasFixed) {
@@ -86,7 +79,7 @@ function initNestRunner() {
       }
 
       if ((result && result.cancelled) || isCancelRequested()) {
-        setStatus('Раскладка отменена');
+        setStatus(t('status.nestCancelled'));
         return;
       }
 
@@ -95,7 +88,7 @@ function initNestRunner() {
       const dt = (performance.now() - t0).toFixed(0);
 
       state.sheets = sheets;
-	  import('./cut-order.js').then(m => m.assignCutOrderAllSheets());
+      import('./cut-order.js').then(m => m.assignCutOrderAllSheets());
       state.selectedPart = null;
       state.selectedParts = [];
       state.measurements = [];
@@ -112,14 +105,14 @@ function initNestRunner() {
       const job = getActiveJob();
       if (job) job.paramsSnapshot = { ...params };
 
-      setProgress(1, 'Готово');
+      setProgress(1, t('progress.done'));
       updateReport(unplaced, dt);
 
       const stratInfo = result.strategyUsed ? ` · ${result.strategyUsed}` : '';
       const placedTotal = sheets.reduce((s, sh) => s + sh.placed.length, 0);
       const baseMsg = unplaced.length
-          ? `Не поместилось ${unplaced.length} дет. (лимит ${params.maxSheets} л.)`
-          : `Готово · ${placedTotal} дет. на ${sheets.length} л.`;
+          ? t('status.nestDoneUnplaced', { n: unplaced.length, max: params.maxSheets })
+          : t('status.nestDone', { placed: placedTotal, sheets: sheets.length });
       setStatus(baseMsg + stratInfo);
 
       draw();
@@ -128,7 +121,7 @@ function initNestRunner() {
       pushHistory();
     } catch (err) {
       setStatus('');
-      alert('Ошибка: ' + err.message);
+      alert(t('status.error', { msg: err.message }));
     } finally {
       hideProgress();
       btnNest.disabled = false;
@@ -157,7 +150,7 @@ try {
   renderProfileSelect();
 } catch (e) { console.error('Ошибка инициализации профилей:', e); }
 
-if (!state.jobs.length) createJob('Задание №1');
+if (!state.jobs.length) createJob(t('job.defaultName', { n: 1 }));
 try { initHistory(); } catch (e) { console.error('initHistory:', e); }
 
 safeBind('bindProfileUI',        bindProfileUI);
@@ -169,9 +162,7 @@ safeBind('bindExportsUI',        bindExportsUI);
 safeBind('bindArrayUI',          bindArrayUI);
 safeBind('bindFixingUI',         bindFixingUI);
 safeBind('bindRemnantCatalogUI', bindRemnantCatalogUI);
-
 safeBind('bindRemnantPickerUI',  bindRemnantPickerUI);
-
 safeBind('bindLayersUI',         bindLayersUI);
 safeBind('initUI',               initUI);
 safeBind('initDialogs',          initDialogs);
@@ -196,9 +187,9 @@ try { renderPartsTable(); } catch (e) { console.error('renderPartsTable:', e); }
 try { draw(); } catch (e) { console.error('draw:', e); }
 
 if (typeof DxfParser === 'undefined') {
-  window.addEventListener('load', () => setStatus('⚠ Не удалось загрузить dxf-parser.'));
+  window.addEventListener('load', () => setStatus(t('alert.dxfParserMissing')));
 }
-if (!HAS_OPEN_PICKER) setStatus('⚠ Запоминание папки — только Chrome/Edge.');
+if (!HAS_OPEN_PICKER) setStatus(t('alert.folderPickerChromeOnly'));
 
 console.log('[init] Приложение запущено');
 
@@ -211,12 +202,15 @@ initSplash();
 initPwa();
 initI18n();
 
-// ═══ Кнопка переключения языка ═══
+// ═══ Кнопка переключения языка (шарик-флаг текущего языка) ═══
 const btnLang = document.getElementById('btnLang');
 if (btnLang) {
   const updateLangBtn = () => {
-    btnLang.textContent = getLang() === 'ru' ? '🌐 EN' : '🌐 RU';
-    btnLang.title = getLang() === 'ru' ? 'Switch to English' : 'Переключить на русский';
+    const lang = getLang(); // 'ru' или 'en' — ТЕКУЩИЙ язык
+    btnLang.classList.toggle('lang-ru', lang === 'ru');
+    btnLang.classList.toggle('lang-en', lang === 'en');
+    btnLang.title = lang === 'ru' ? 'Переключить на English' : 'Switch to Русский';
+    btnLang.setAttribute('aria-label', lang === 'ru' ? 'Switch to English' : 'Переключить на русский');
   };
   updateLangBtn();
   btnLang.addEventListener('click', () => {
@@ -226,7 +220,7 @@ if (btnLang) {
   document.addEventListener('lang-change', updateLangBtn);
 }
 
-// ═══ ПРИВЯЗКА КНОПКИ "ЗАДАНИЯ" ═══
+// ═══ КНОПКА "ЗАДАНИЯ" ═══
 const btnJobs = document.getElementById('btnOpenJobsModal');
 if (btnJobs) {
   btnJobs.addEventListener('click', () => {
@@ -234,7 +228,7 @@ if (btnJobs) {
   });
 }
 
-// ═══ ПРИВЯЗКА КНОПКИ "В ЦЕХ" ═══
+// ═══ КНОПКА "В ЦЕХ" ═══
 const btnShipment = document.getElementById('btnShipment');
 if (btnShipment) {
   btnShipment.addEventListener('click', () => {
@@ -244,12 +238,12 @@ if (btnShipment) {
       }
     }).catch(err => {
       console.error('Ошибка загрузки модуля shipment:', err);
-      alert('Не удалось загрузить модуль сборки комплекта: ' + err.message);
+      alert(t('alert.shipmentLoadFailed', { msg: err.message }));
     });
   });
 }
 
-// ═══ ПРИВЯЗКА КНОПКИ «💾» (СОХРАНЕНИЕ ОСТАТКА) ═══
+// ═══ КНОПКА «💾» (СОХРАНЕНИЕ ОСТАТКА) ═══
 const _btnSaveRemnant = document.getElementById('btnSaveRemnant');
 if (_btnSaveRemnant) {
   _btnSaveRemnant.addEventListener('click', async () => {
@@ -263,7 +257,7 @@ if (_btnSaveRemnant) {
         }
       }
     }
-    alert('Нет несохранённых остатков.\n\nСначала нажмите «📦 Остаток» и кликните в свободную область листа.');
+    alert(t('alert.noUnsavedRemnants'));
   });
 }
 

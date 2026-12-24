@@ -1,3 +1,5 @@
+import { t } from '../i18n/i18n.js';
+
 export const state = {
   jobs: [],
   activeJobId: null,
@@ -44,17 +46,17 @@ export const state = {
 
   // ─── СЛОИ ───
   layers: [
-    { id: 1, name: 'Детали', color: '#ff5555', order: 1, visible: true },
-    { id: 2, name: 'Рез остатка', color: '#2a9a3c', order: 2, visible: true }
+    { id: 1, name: t('layers.parts'), color: '#ff5555', order: 1, visible: true },
+    { id: 2, name: t('layers.remnantCut'), color: '#2a9a3c', order: 2, visible: true }
   ],
 
-  // ─── ПАЛИТРЫ ТЕМ (Цвета по умолчанию) ───
+  // ─── ПАЛИТРЫ ТЕМ ───
   themes: {
     sheetcam: {
-      bg: '#3a3a3a',      // Фон за холстом (стол)
-      sheet: '#2a0505',   // Фон листа (подложка)
-      text: '#ffffff',    // Цвет текста
-      accent: '#ff8c00'   // Акцентный цвет (кнопки, рамки)
+      bg: '#3a3a3a',
+      sheet: '#2a0505',
+      text: '#ffffff',
+      accent: '#ff8c00'
     },
     default: {
       bg: '#2b2b2b',
@@ -94,7 +96,7 @@ export function createJob(name){
   const id = 'job_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
   const job = {
     id,
-    name: name || `Задание №${state.jobs.length + 1}`,
+    name: name || t('job.defaultName', { n: state.jobs.length + 1 }),
     parts: [],
     sheets: [],
     selectedRows: new Set(),

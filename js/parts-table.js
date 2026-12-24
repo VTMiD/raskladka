@@ -4,8 +4,8 @@ import { state } from './state.js';
 import { draw } from './canvas.js';
 import { placedCountsByIdx, statusOf, refreshPartsStatus } from './part-status.js';
 import { pushHistory } from './history.js';
-// Импортируем функцию открытия окна
-import { openJobsModal } from './parts.js'; 
+import { openJobsModal } from './parts.js';
+import { t } from '../i18n/i18n.js';
 
 // ─── Авто-выделение содержимого поля при фокусе ───
 function attachAutoSelect(el){
@@ -65,8 +65,8 @@ function matchesQuery(p, placedCount, query){
   ];
   const joined = ' | ' + haystacks.join(' | ') + ' | ';
 
-  for(const t of tokens){
-    if(joined.indexOf(t) === -1) return false;
+  for(const token of tokens){
+    if(joined.indexOf(token) === -1) return false;
   }
   return true;
 }
@@ -83,11 +83,11 @@ function highlightName(text, query){
   const lower = original.toLowerCase();
   const ranges = [];
 
-  for(const t of tokens){
+  for(const token of tokens){
     let i = 0;
-    while((i = lower.indexOf(t, i)) !== -1){
-      ranges.push([i, i + t.length]);
-      i += t.length;
+    while((i = lower.indexOf(token, i)) !== -1){
+      ranges.push([i, i + token.length]);
+      i += token.length;
     }
   }
 
@@ -163,11 +163,12 @@ export function applyPartsFilter(){
   const info = $('partsFilterInfo');
   if(info){
     if(rawQ || onlyUnplaced){
-      const foundStr = rawQ ? `Найдено: ${visible} из ${total}` : `Показано: ${visible} из ${total}`;
-      info.textContent = foundStr;
+      info.textContent = rawQ
+        ? t('partsFilter.foundOfTotal', { visible, total })
+        : t('partsFilter.shownOfTotal', { visible, total });
       info.className = 'parts-filter-info active';
     } else {
-      info.textContent = total ? `Всего ${total}` : '';
+      info.textContent = total ? t('partsFilter.total', { n: total }) : '';
       info.className = 'parts-filter-info';
     }
   }
@@ -177,28 +178,28 @@ export function renderPartsTable(){
   const wrap = $('partsTableWrap');
   if(!wrap) return;
   if(!state.parts.length){
-    wrap.innerHTML = '<div class="empty">Файлы не добавлены. Перетащите DXF сюда.</div>';
+    wrap.innerHTML = `<div class="empty">${t('parts.empty')}</div>`;
     updateSelInfo(); return;
   }
   const placed = placedCountsByIdx();
   const rows = state.parts.map((p, i) => {
     const sel = state.selectedRows.has(i) ? ' selected' : '';
-    const lenStr = (p.length >= 10000) ? (p.length/1000).toFixed(2)+' м' : Math.round(p.length)+' мм';
+    const lenStr = (p.length >= 10000) ? (p.length/1000).toFixed(2)+' ' + t('units.m') : Math.round(p.length)+' ' + t('units.mm');
     const st = statusOf(placed[i] || 0, p.qty || 0);
     return `<tr data-row="${i}" class="${sel} row-${st.key}">
 <td class="status ${st.key}" title="${st.title}">${st.icon}</td>
-<td data-edit="name" data-idx="${i}" style="cursor:text" title="Клик — ввод количества · 2× клик — переименовать">${escapeHtml(p.name)}</td>
+<td data-edit="name" data-idx="${i}" style="cursor:text" title="${t('partsTable.nameCellTitle')}">${escapeHtml(p.name)}</td>
 <td class="num" style="cursor:default">${p.width.toFixed(1)}×${p.height.toFixed(1)}</td>
-<td class="num" style="cursor:default" title="Длина контуров">${lenStr}</td>
-<td class="num qty-cell" title="Клик — редактировать количество"><input type="number" min="1" value="${p.qty}" data-idx="${i}"></td>
-<td class="del" data-del="${i}" title="Удалить">✕</td></tr>`;
+<td class="num" style="cursor:default" title="${t('partsTable.contourLengthTitle')}">${lenStr}</td>
+<td class="num qty-cell" title="${t('partsTable.qtyCellTitle')}"><input type="number" min="1" value="${p.qty}" data-idx="${i}"></td>
+<td class="del" data-del="${i}" title="${t('partsTable.deleteTitle')}">✕</td></tr>`;
   }).join('');
   wrap.innerHTML = `<table><thead><tr>
-<th style="width:26px" title="✓ — разложено полностью, ◐ — частично, ○ — не разложено"></th>
-<th style="min-width:110px">Деталь (клик — кол-во, 2× — правка)</th>
-<th style="width:80px">Размер</th>
-<th style="width:80px">Длина 1 шт</th>
-<th style="width:60px">Кол-во</th>
+<th style="width:26px" title="${t('partsTable.statusHeaderTitle')}"></th>
+<th style="min-width:110px">${t('partsTable.nameHeader')}</th>
+<th style="width:80px">${t('partsTable.sizeHeader')}</th>
+<th style="width:80px">${t('partsTable.lengthHeader')}</th>
+<th style="width:60px">${t('partsTable.qtyHeader')}</th>
 <th style="width:30px"></th></tr></thead><tbody>${rows}</tbody></table>`;
 
   wrap.querySelectorAll('tr').forEach(tr => {
@@ -220,19 +221,16 @@ export function renderPartsTable(){
       updateSelectionUI();
     });
 
-    // ═══ ОБРАБОТЧИК ПКМ ДЛЯ ТАБЛИЦЫ ═══
     tr.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       const idx = +tr.dataset.row;
       
-      // Если строка не выделена, выделяем её
       if (!state.selectedRows.has(idx)) {
         state.selectedRows.clear();
         state.selectedRows.add(idx);
         updateSelectionUI();
       }
 
-      // Показываем контекстное меню
       const menu = document.getElementById('contextMenu');
       if (!menu) return;
       
@@ -241,16 +239,14 @@ export function renderPartsTable(){
       
       const item = document.createElement('div');
       item.className = 'context-menu-item';
-      item.textContent = `📁 Перенести выделенные (${state.selectedRows.size}) в задание...`;
+      item.textContent = t('partsTable.moveToJob', { n: state.selectedRows.size });
       item.onclick = () => {
         menu.style.display = 'none';
-        // Вызываем НАШУ новую функцию
         openJobsModal(); 
       };
       
       menu.appendChild(item);
       
-      // Позиционируем меню
       menu.style.left = Math.min(e.clientX, window.innerWidth - 300) + 'px';
       menu.style.top = Math.min(e.clientY, window.innerHeight - 100) + 'px';
     });
@@ -260,9 +256,9 @@ export function renderPartsTable(){
     tr.addEventListener('mousedown', e => { dragStartTarget = e.target; });
 
     tr.addEventListener('dragstart', e => {
-      const t = dragStartTarget;
+      const target = dragStartTarget;
       dragStartTarget = null;
-      if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.closest('[data-del]'))){
+      if(target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.closest('[data-del]'))){
         e.preventDefault(); return;
       }
       const idx = +tr.dataset.row;
@@ -272,7 +268,7 @@ export function renderPartsTable(){
       state._dropHandled = false;
       e.dataTransfer.effectAllowed = 'copy';
       try { e.dataTransfer.setData('text/plain', String(idx)); } catch(_){}
-      setStatus(`Перетащите «${part.name}» на холст`);
+      setStatus(t('status.dragPartToCanvas', { name: part.name }));
     });
 
     tr.addEventListener('dragend', () => {
@@ -349,7 +345,7 @@ export function renderPartsTable(){
       if(clickTimer){ clearTimeout(clickTimer); clickTimer = null; }
       const idx = +td.dataset.idx;
       const old = state.parts[idx].name;
-      const v = prompt('Новое имя детали:', old);
+      const v = prompt(t('partsTable.renamePrompt'), old);
       if(v !== null && v.trim() && v.trim() !== old){
         state.parts[idx].name = v.trim();
         renderPartsTable();
@@ -393,7 +389,6 @@ function removePartByIndex(idx){
   state.selectedRows.clear();
   for(const s of ns) state.selectedRows.add(s);
 
-  // ─── Сброс выделения на холсте, т.к. placedIdx сдвинулись ───
   state.selectedPart = null;
   state.selectedParts = [];
 
@@ -431,11 +426,11 @@ export function updateSelInfo(){
   const cur = [...qtySet].sort((a,b) => a - b);
   let curText = '';
   if(cur.length === 1){
-    curText = `, кол-во: ${cur[0]}`;
+    curText = t('partsTable.selectedQtyOne', { q: cur[0] });
   } else if(cur.length > 1 && cur.length <= 4){
-    curText = `, кол-во: ${cur.join(', ')}`;
+    curText = t('partsTable.selectedQtyList', { list: cur.join(', ') });
   } else if(cur.length > 4){
-    curText = `, кол-во: разное`;
+    curText = t('partsTable.selectedQtyMixed');
   }
-  el.textContent = `выделено: ${n}${curText}`;
+  el.textContent = t('partsTable.selectedCount', { n }) + curText;
 }
