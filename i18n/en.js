@@ -138,13 +138,27 @@ export const EN = {
 
   // ═══ Coords / canvas ═══
   'coords.title': 'Coordinates',
-  'canvas.hint': 'LMB on empty — selection box · LMB on part — drag · Shift+box — add · R/Z — rotate/mirror · Delete — remove · Esc — deselect · Alt — grid step · Space — Show all',
+  'canvas.hint': 'LMB — select · Shift+click / Ctrl+click — add/remove · Shift+box — add by box · LMB on part — drag · R/Z — rotate/mirror · Delete — remove · Esc — deselect all · Alt — grid step',
   'canvas.dropNewSheet': 'Drop — a new sheet will be created',
+  'canvas.fixCount': '📌 Fixed: {n}',
+
+  // ═══ Canvas render (draw-ui / render) ═══
+  'render.mm': '{v} mm',
+  'render.mm1': '{v} mm',
+  'render.cutsCount': 'Cuts: {n}',
+  'canvas.previewHintDxf': 'DXF stock preview — add parts and press "Nest"',
+  'canvas.previewHint': 'Add parts and press "Nest"',
+  'canvas.unitMm': 'mm',
+  'canvas.thicknessOffset': 'thickness {thickness} mm · offset {edge} mm',
+  'canvas.scale': 'Scale: {pct}%',
+  'canvas.fitAll': 'Fit all',
 
   // ═══ Progress ═══
   'progress.title': 'Nesting in progress',
   'progress.sub': 'Preparing...',
   'progress.cancel': '✕ Cancel nesting',
+  'progress.nestOnRemnant': 'Nesting on remnant...',
+  'progress.done': 'Done',
 
   // ═══ Autofit ═══
   'autofit.title': '🎯 Stock fit',
@@ -254,14 +268,28 @@ export const EN = {
   'context.deletePart': '🗑 Delete part',
   'context.close': '✖ Close',
 
-  // ═══ Additional statuses ═══
+  // ═══ Additional statuses (canvas-context / fixing) ═══
   'status.error': 'Error: {msg}',
   'status.movedToLayer': 'Moved to layer "{name}": {n} pcs.',
   'status.selectPartsFirst': 'Select parts first',
   'status.cutNumberAssigned': 'Part assigned number {n}',
-
-  // ═══ Canvas render ═══
-  'render.mm': '{v} mm',
-  'render.mm1': '{v} mm',
-  'render.cutsCount': 'Cuts: {n}',
+  'status.obstacleRemoved': '🗑 No-go zone removed ({w} × {h} mm, sheet {sheet}). Ctrl+Z — undo',
+  'status.areaHasParts': '⚠ Area contains parts — move them or choose another spot',
+  'status.areaEmptyOutside': '⚠ Area is empty or outside sheet',
+  'status.obstacleCreated': '🚫 No-go zone: {w} × {h} mm',
+  'status.noPartsToFix': 'No parts to fix',
+  'status.fixedCount': 'Fixed: {n} pcs.',
+  'status.unfixedCount': 'Unfixed: {n} pcs.',
+  'status.selectPartFirst': 'Select a part on canvas first',
+  'status.partFixedEmoji': 'Part fixed 📌',
+  'status.unfixDone': 'Unfixed',
+  'status.unfixedPartsList': 'unfixed {n} pcs.',
+  'status.obstaclesRemovedList': 'no-go zones removed: {n}',
+  'status.nothingToUnfix': 'No fixed parts or no-go zones',
+  'status.noParts': 'No parts',
+  'status.nestFirst': 'Run nesting first ("Nest")',
+  'status.remnantNestCancelled': 'Remnant nesting cancelled',
+  'status.remnantNestDone': 'On remnant: fixed {fixed}, total on sheets {placed}',
+  'status.remnantUnplaced': ', unplaced {n}',
+  'confirm.fullRelayout': 'No fixed parts or no-go zones — full re-nesting will be performed. Continue?',
 };

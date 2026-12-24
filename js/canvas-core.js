@@ -1,12 +1,13 @@
 import { state } from './state.js';
 import { readParams } from './params.js';
 import { pointInRing, polysCollide, isPartInsideSheetPolygon } from './geometry.js';
+import { t } from '../i18n/i18n.js';
 
 export const canvas = document.getElementById('canvas');
 export const ctx = canvas.getContext('2d');
 
-// Обновленная подсказка с учетом Shift/Ctrl
-export const DEFAULT_HINT = 'ЛКМ — выделить · Shift+клик / Ctrl+клик — добавить/убрать · Shift+рамка — добавить рамкой · ЛКМ на детали — тащить · R/Z — поворот/зеркало · Delete — убрать · Esc — снять всё · Alt — шаг сетки';
+// Подсказка с учетом Shift/Ctrl — через t()
+export const DEFAULT_HINT = t('canvas.hint');
 
 export function screenToWorld(px, py){
   const v = state.view; if(!v) return null;
@@ -120,7 +121,6 @@ export function findNearestFreePosition(sheet, pl, x, y, W, H, buffer){
     ySet.add(ob[3] - myH);
   }
 
-  // Учитываем запретные зоны как препятствия
   if (sheet.obstacles && sheet.obstacles.length) {
     for (const obs of sheet.obstacles) {
       xSet.add(obs.x1 - myW - buffer);
@@ -159,5 +159,5 @@ export function updateFixCount(){
   if(!el) return;
   let n = 0;
   for(const sh of state.sheets) for(const pl of sh.placed) if(pl._fixed) n++;
-  el.textContent = `📌 Зафиксировано: ${n}`;
+  el.textContent = t('canvas.fixCount', { n });
 }

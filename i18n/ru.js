@@ -138,13 +138,27 @@ export const RU = {
 
   // ═══ Координаты / канвас ═══
   'coords.title': 'Координаты',
-  'canvas.hint': 'ЛКМ на пустом — рамка выделения · ЛКМ на детали — тащить · Shift+рамка — добавить · R/Z — поворот/зеркало · Delete — убрать · Esc — снять выделение · Alt — шаг сетки · Пробел — Показать всё',
+  'canvas.hint': 'ЛКМ — выделить · Shift+клик / Ctrl+клик — добавить/убрать · Shift+рамка — добавить рамкой · ЛКМ на детали — тащить · R/Z — поворот/зеркало · Delete — убрать · Esc — снять всё · Alt — шаг сетки',
   'canvas.dropNewSheet': 'Отпустите — будет создан новый лист',
+  'canvas.fixCount': '📌 Зафиксировано: {n}',
+
+  // ═══ Canvas render (draw-ui / render) ═══
+  'render.mm': '{v} мм',
+  'render.mm1': '{v} мм',
+  'render.cutsCount': 'Резов: {n}',
+  'canvas.previewHintDxf': 'Предпросмотр заготовки из DXF — добавьте детали и нажмите «Разложить»',
+  'canvas.previewHint': 'Добавьте детали и нажмите «Разложить»',
+  'canvas.unitMm': 'мм',
+  'canvas.thicknessOffset': 'толщина {thickness} мм · отступ {edge} мм',
+  'canvas.scale': 'Масштаб: {pct}%',
+  'canvas.fitAll': 'Всё',
 
   // ═══ Прогресс ═══
   'progress.title': 'Идёт расчёт раскладки',
   'progress.sub': 'Подготовка...',
   'progress.cancel': '✕ Отменить раскладку',
+  'progress.nestOnRemnant': 'Раскладка на остатке...',
+  'progress.done': 'Готово',
 
   // ═══ Подбор заготовки ═══
   'autofit.title': '🎯 Подбор заготовки',
@@ -254,14 +268,28 @@ export const RU = {
   'context.deletePart': '🗑 Удалить деталь',
   'context.close': '✖ Закрыть',
 
-  // ═══ Дополнительные статусы ═══
+  // ═══ Дополнительные статусы (canvas-context / fixing) ═══
   'status.error': 'Ошибка: {msg}',
   'status.movedToLayer': 'Перенесено в слой «{name}»: {n} дет.',
   'status.selectPartsFirst': 'Сначала выделите детали',
   'status.cutNumberAssigned': 'Деталь назначена номером {n}',
-
-  // ═══ Canvas render ═══
-  'render.mm': '{v} мм',
-  'render.mm1': '{v} мм',
-  'render.cutsCount': 'Резов: {n}',
+  'status.obstacleRemoved': '🗑 Запретная зона удалена ({w} × {h} мм, лист {sheet}). Ctrl+Z — вернуть',
+  'status.areaHasParts': '⚠ В области есть детали — уберите их или выберите другое место',
+  'status.areaEmptyOutside': '⚠ Область пустая или за пределами листа',
+  'status.obstacleCreated': '🚫 Запретная зона: {w} × {h} мм',
+  'status.noPartsToFix': 'Нет деталей для фиксации',
+  'status.fixedCount': 'Зафиксировано: {n} дет.',
+  'status.unfixedCount': 'Фиксация снята: {n} дет.',
+  'status.selectPartFirst': 'Сначала выделите деталь на холсте',
+  'status.partFixedEmoji': 'Деталь зафиксирована 📌',
+  'status.unfixDone': 'Фиксация снята',
+  'status.unfixedPartsList': 'фиксация снята с {n} дет.',
+  'status.obstaclesRemovedList': 'удалено запретных зон: {n}',
+  'status.nothingToUnfix': 'Нет зафиксированных деталей и запретных зон',
+  'status.noParts': 'Нет деталей',
+  'status.nestFirst': 'Сначала выполните раскладку («Разложить»)',
+  'status.remnantNestCancelled': 'Раскладка на остатке отменена',
+  'status.remnantNestDone': 'На остатке: зафиксировано {fixed}, всего на листах {placed}',
+  'status.remnantUnplaced': ', не поместилось {n}',
+  'confirm.fullRelayout': 'Зафиксированных деталей и запретных зон нет — будет выполнена полная перекладка заново. Продолжить?',
 };

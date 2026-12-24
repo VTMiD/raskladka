@@ -7,6 +7,7 @@ import { placedCountsByIdx, refreshPartsStatus } from './part-status.js';
 import { pushHistory, initHistory, updateButtons } from './history.js';
 import { partCollidesAt } from './canvas-core.js';
 import { polysCollide, isPartInsideSheetPolygon } from './geometry.js';
+import { t } from '../i18n/i18n.js';
 
 import { openAddPartsModal, loadFiles } from './parts-add.js';
 import { renderPartsTable, applyPartsFilter, updateSelectionUI } from './parts-table.js';
@@ -21,13 +22,12 @@ export function renderJobSelect(){
       const partsCount = j.parts.reduce((s, p) => s + (p.qty || 0), 0);
       const opt = document.createElement('option');
       opt.value = j.id;
-      opt.textContent = `${j.name} — ${partsCount} дет.`;
+      opt.textContent = t('parts.jobOption', { name: j.name, n: partsCount });
       if(j.id === state.activeJobId) opt.selected = true;
       sel.appendChild(opt);
     }
   }
 
-  // ═══ ВКЛАДКИ ЗАДАНИЙ НАД ХОЛСТОМ ═══
   const tabsBar = document.getElementById('jobTabsBar');
   if (tabsBar) {
     tabsBar.innerHTML = '';
@@ -46,7 +46,7 @@ export function renderJobSelect(){
         const closeBtn = document.createElement('span');
         closeBtn.className = 'job-tab-close';
         closeBtn.textContent = '✕';
-        closeBtn.title = 'Закрыть задание';
+        closeBtn.title = t('parts.closeJobTab');
         closeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           openDeleteJobDialog(j.id);
@@ -58,7 +58,7 @@ export function renderJobSelect(){
         if (j.id !== state.activeJobId) {
           switchJob(j.id);
           refreshJobView();
-          setStatus(`Активное задание: ${j.name}`);
+          setStatus(t('status.activeJob', { name: j.name }));
         }
       };
 
@@ -68,15 +68,15 @@ export function renderJobSelect(){
     const addBtn = document.createElement('div');
     addBtn.className = 'job-tab-add';
     addBtn.textContent = '+';
-    addBtn.title = 'Создать новое задание';
+    addBtn.title = t('parts.newJobTitle');
     addBtn.onclick = () => {
-      const suggested = `Задание №${state.jobs.length + 1}`;
-      const name = prompt('Название нового задания:', suggested);
+      const suggested = t('job.defaultName', { n: state.jobs.length + 1 });
+      const name = prompt(t('parts.newJobPrompt'), suggested);
       if (name === null) return;
       const job = createJob((name || '').trim() || suggested);
       switchJob(job.id);
       refreshJobView();
-      setStatus(`Создано: ${job.name}`);
+      setStatus(t('status.jobCreated', { name: job.name }));
     };
 
     tabsBar.appendChild(addBtn);
@@ -97,30 +97,30 @@ export function bindJobUI(){
     refreshJobView();
     initHistory();
     updateButtons();
-    if(job) setStatus('Активное задание: ' + job.name);
+    if(job) setStatus(t('status.activeJob', { name: job.name }));
   });
 
   $('btnNewJob')?.addEventListener('click', () => {
-    const suggested = `Задание №${state.jobs.length + 1}`;
-    const name = prompt('Название нового задания:', suggested);
+    const suggested = t('job.defaultName', { n: state.jobs.length + 1 });
+    const name = prompt(t('parts.newJobPrompt'), suggested);
     if(name === null) return;
     const job = createJob((name || '').trim() || suggested);
     switchJob(job.id);
     refreshJobView();
     initHistory();
-    setStatus(`Создано: ${job.name}`);
+    setStatus(t('status.jobCreated', { name: job.name }));
   });
 
   $('btnRenameJob')?.addEventListener('click', () => {
     const job = getActiveJob(); if(!job) return;
     const old = job.name;
-    const v = prompt('Новое имя задания:', old);
+    const v = prompt(t('parts.renameJobPrompt'), old);
     if(v === null) return;
     const newName = v.trim() || old;
     if(newName === old) return;
     renameJob(job.id, newName);
     renderJobSelect();
-    setStatus('Задание переименовано: ' + job.name);
+    setStatus(t('status.jobRenamed', { name: job.name }));
     pushHistory();
   });
 
@@ -128,20 +128,20 @@ export function bindJobUI(){
 }
 
 function transferUnplaced(){
-  if(!state.parts.length){ setStatus('Нет деталей в задании'); return; }
+  if(!state.parts.length){ setStatus(t('status.noPartsInJob')); return; }
 
   if(!state.sheets.length){
     const totalQty = state.parts.reduce((s, p) => s + p.qty, 0);
-    if(!totalQty){ setStatus('Нечего переносить'); return; }
-    if(!confirm(`Раскладка не выполнена. Перенести все ${totalQty} дет. в новое задание?`)) return;
-    const name = `Задание №${state.jobs.length + 1} (остатки)`;
+    if(!totalQty){ setStatus(t('status.nothingToTransfer')); return; }
+    if(!confirm(t('confirm.transferAll', { n: totalQty }))) return;
+    const name = t('job.defaultRemainderName', { n: state.jobs.length + 1 });
     const newJob = createJob(name);
     newJob.parts = state.parts.map(p => ({...p}));
     newJob.paramsSnapshot = getActiveJob()?.paramsSnapshot || null;
     switchJob(newJob.id);
     refreshJobView();
     initHistory();
-    setStatus(`Перенесено ${totalQty} дет. в «${name}»`);
+    setStatus(t('status.transferredCount', { n: totalQty, name }));
     return;
   }
 
@@ -154,21 +154,21 @@ function transferUnplaced(){
   }
 
   const totalLeft = remaining.reduce((s, p) => s + p.qty, 0);
-  if(!totalLeft){ setStatus('Все детали разложены — переносить нечего'); return; }
-  if(!confirm(`Перенести ${totalLeft} дет. (не поместившихся) в новое задание?`)) return;
+  if(!totalLeft){ setStatus(t('status.allPlacedNothingTransfer')); return; }
+  if(!confirm(t('confirm.transferLeft', { n: totalLeft }))) return;
 
-  const name = `Задание №${state.jobs.length + 1} (остатки)`;
+  const name = t('job.defaultRemainderName', { n: state.jobs.length + 1 });
   const newJob = createJob(name);
   newJob.parts = remaining;
   newJob.paramsSnapshot = getActiveJob()?.paramsSnapshot || null;
   switchJob(newJob.id);
   refreshJobView();
   initHistory();
-  setStatus(`Перенесено ${totalLeft} дет. в «${name}»`);
+  setStatus(t('status.transferredCount', { n: totalLeft, name }));
 }
 
-function applyQtyModifier(modifier, statusTemplate){
-  if(!state.selectedRows.size){ setStatus('Ничего не выделено'); return; }
+function applyQtyModifier(modifier, statusKey){
+  if(!state.selectedRows.size){ setStatus(t('status.nothingSelected')); return; }
   let changed = 0;
   for(const idx of state.selectedRows){
     const p = state.parts[idx];
@@ -182,10 +182,10 @@ function applyQtyModifier(modifier, statusTemplate){
   renderPartsTable();
   refreshPartsStatus();
   if(changed > 0){
-    setStatus(statusTemplate.replace('{n}', changed));
+    setStatus(t(statusKey, { n: changed }));
     pushHistory();
   } else {
-    setStatus('Количество не изменилось');
+    setStatus(t('status.qtyUnchanged'));
   }
 }
 
@@ -197,7 +197,7 @@ export function bindPartsUI(){
 
   $('btnClear')?.addEventListener('click', () => {
     if(!state.parts.length) return;
-    if(!confirm('Удалить все детали?')) return;
+    if(!confirm(t('confirm.clearAllParts'))) return;
     state.parts = []; state.sheets = [];
     state.selectedRows.clear();
     state.selectedPart = null;
@@ -260,7 +260,7 @@ export function bindPartsUI(){
     dragCounter = 0;
     dropOverlay?.classList.remove('active');
     const files = [...e.dataTransfer.files].filter(f => /\.dxf$/i.test(f.name));
-    if(!files.length){ setStatus('Нет DXF-файлов среди перетащенных'); return; }
+    if(!files.length){ setStatus(t('status.noDxfInDrop')); return; }
     await loadFiles(files);
   });
 
@@ -273,7 +273,7 @@ export function bindPartsUI(){
   }
 
   $('btnApplyQty')?.addEventListener('click', () => {
-    if(!state.selectedRows.size){ setStatus('Ничего не выделено'); return; }
+    if(!state.selectedRows.size){ setStatus(t('status.nothingSelected')); return; }
     const q = Math.max(1, parseInt($('batchQty').value, 10) || 1);
     let changed = false;
     for(const idx of state.selectedRows){
@@ -283,28 +283,28 @@ export function bindPartsUI(){
       }
     }
     renderPartsTable();
-    setStatus(`Установлено кол-во ${q} для ${state.selectedRows.size} деталей`);
+    setStatus(t('status.qtyApplied', { q, n: state.selectedRows.size }));
     if(changed) pushHistory();
   });
 
-  $('btnQtyInc')?.addEventListener('click', () => applyQtyModifier(q => q + 1, 'Прибавлено +1 к {n} дет.'));
-  $('btnQtyDec')?.addEventListener('click', () => applyQtyModifier(q => q - 1, 'Отнято −1 у {n} дет.'));
-  $('btnQtyMul2')?.addEventListener('click', () => applyQtyModifier(q => q * 2, 'Умножено ×2 у {n} дет.'));
-  $('btnQtyDiv2')?.addEventListener('click', () => applyQtyModifier(q => Math.max(1, Math.floor(q / 2)), 'Разделено ÷2 у {n} дет.'));
+  $('btnQtyInc')?.addEventListener('click', () => applyQtyModifier(q => q + 1, 'status.qtyIncDone'));
+  $('btnQtyDec')?.addEventListener('click', () => applyQtyModifier(q => q - 1, 'status.qtyDecDone'));
+  $('btnQtyMul2')?.addEventListener('click', () => applyQtyModifier(q => q * 2, 'status.qtyMul2Done'));
+  $('btnQtyDiv2')?.addEventListener('click', () => applyQtyModifier(q => Math.max(1, Math.floor(q / 2)), 'status.qtyDiv2Done'));
 
   $('btnDupSelected')?.addEventListener('click', () => {
-    if(!state.selectedRows.size){ setStatus('Ничего не выделено'); return; }
+    if(!state.selectedRows.size){ setStatus(t('status.nothingSelected')); return; }
     const sorted = [...state.selectedRows].sort((a,b)=>a-b);
     const copies = sorted.map(i => ({...state.parts[i]}));
     for(const c of copies) state.parts.push(c);
     state.selectedRows.clear();
     renderPartsTable();
-    setStatus(`Дублировано ${copies.length} деталей`);
+    setStatus(t('status.duplicatedParts', { n: copies.length }));
     pushHistory();
   });
   $('btnDelSelected')?.addEventListener('click', () => {
-    if(!state.selectedRows.size){ setStatus('Ничего не выделено'); return; }
-    if(!confirm(`Удалить ${state.selectedRows.size} выделенных?`)) return;
+    if(!state.selectedRows.size){ setStatus(t('status.nothingSelected')); return; }
+    if(!confirm(t('confirm.deleteSelected', { n: state.selectedRows.size }))) return;
     const sorted = [...state.selectedRows].sort((a,b)=>b-a);
     for(const i of sorted){
       state.parts.splice(i, 1);
@@ -337,25 +337,23 @@ export function bindPartsUI(){
 }
 
 // ═══════════════════════════════════════════════════════════════
-// ДИАЛОГ ЗАКРЫТИЯ ЗАДАНИЯ (крестик на вкладке)
+// ДИАЛОГ ЗАКРЫТИЯ ЗАДАНИЯ
 // ═══════════════════════════════════════════════════════════════
 export function openDeleteJobDialog(jobId) {
   const job = state.jobs.find(j => j.id === jobId);
   if (!job) return;
 
   if (state.jobs.length <= 1) {
-    alert('Нельзя удалить последнее задание');
+    alert(t('alert.cannotDeleteLastJob'));
     return;
   }
 
-  // Считаем, сколько деталей этого задания разложено на листах
   const placedCount = (job.sheets || []).reduce(
     (s, sh) => s + (sh.placed || []).length, 0
   );
 
-  // Если деталей нет — просто подтверждение и удаление
   if (placedCount === 0) {
-    if (!confirm(`Удалить задание «${job.name}»?`)) return;
+    if (!confirm(t('confirm.deleteJob', { name: job.name }))) return;
     deleteJob(jobId);
     const next = getActiveJob();
     if (next && next.paramsSnapshot) {
@@ -364,11 +362,10 @@ export function openDeleteJobDialog(jobId) {
     refreshJobView();
     initHistory();
     updateButtons();
-    if (next) setStatus('Активное задание: ' + next.name);
+    if (next) setStatus(t('status.activeJob', { name: next.name }));
     return;
   }
 
-  // Есть разложенные детали — открываем диалог
   const otherJobs = state.jobs.filter(j => j.id !== jobId);
 
   const modal = document.createElement('div');
@@ -376,43 +373,42 @@ export function openDeleteJobDialog(jobId) {
   modal.innerHTML = `
     <div class="modal-window" style="width:540px">
       <div class="modal-header" style="background:#fff8e1;border-bottom-color:#f0c419;color:#6a4c00">
-        <span>⚠ Закрытие задания «${job.name}»</span>
+        <span>${t('deleteJob.title', { name: job.name })}</span>
         <button class="close-btn" id="btnCloseDelJob" style="color:#6a4c00">✕</button>
       </div>
       <div class="modal-body">
         <p style="font-size:15px; margin:0 0 12px; color:#333;">
-          В задании <b>${placedCount}</b> разложенных деталей на листах.
+          ${t('deleteJob.placedInfo', { n: placedCount })}
         </p>
         <p style="font-size:13px; color:#555; margin:0 0 14px;">
-          Что сделать перед удалением задания?
+          ${t('deleteJob.whatToDo')}
         </p>
 
         <div style="display:flex; flex-direction:column; gap:10px;">
           
           <div style="border:1px solid #c9e0f5; background:#eaf4ff; border-radius:6px; padding:10px 12px;">
-            <div style="font-weight:600; color:#004a99; margin-bottom:6px;">📁 Перенести детали в другое задание</div>
+            <div style="font-weight:600; color:#004a99; margin-bottom:6px;">${t('deleteJob.transferHeader')}</div>
             <div style="display:flex; gap:8px; align-items:center;">
               <select id="delJobTarget" style="flex:1; padding:6px; border:1px solid #4a90d9; border-radius:4px; font-size:13px;">
                 ${otherJobs.map(j => `<option value="${j.id}">${j.name}</option>`).join('')}
               </select>
               <button id="btnTransferAndDelete" class="primary" style="background:#004a99; border-color:#003a7a; white-space:nowrap;">
-                ➡ Перенести и закрыть
+                ${t('deleteJob.transferAndClose')}
               </button>
             </div>
           </div>
 
-          <!-- ═══ НОВАЯ КНОПКА: В СПИСОК ДЛЯ РАСПРЕДЕЛЕНИЯ ═══ -->
           <button id="btnUnplaceAndDelete" style="padding:10px 12px; text-align:left; background:#f0f9ec; border:1px solid #9ed5a4; color:#1a6a25; border-radius:6px; font-size:13px; cursor:pointer;">
-            📋 <b>Перенести в список для распределения</b><br>
-            <span style="font-size:11px; color:#2a6a30;">Детали станут неразложенными и перейдут в активное задание.</span>
+            ${t('deleteJob.unplaceAndClose')}<br>
+            <span style="font-size:11px; color:#2a6a30;">${t('deleteJob.unplaceHint')}</span>
           </button>
 
           <button id="btnDeleteJobForce" class="danger" style="padding:10px 12px; text-align:left; background:#fdeaea; border:1px solid #f5c2c2; color:#a00; border-radius:6px; font-size:13px;">
-            🗑 <b>Удалить задание вместе с деталями</b><br>
-            <span style="font-size:11px; color:#b66;">Разложенные детали будут потеряны (без возможности восстановления).</span>
+            ${t('deleteJob.deleteForce')}<br>
+            <span style="font-size:11px; color:#b66;">${t('deleteJob.deleteForceHint')}</span>
           </button>
 
-          <button id="btnCancelDeleteJob" style="padding:8px 12px;">Отмена</button>
+          <button id="btnCancelDeleteJob" style="padding:8px 12px;">${t('common.cancel')}</button>
         </div>
       </div>
     </div>
@@ -424,11 +420,10 @@ export function openDeleteJobDialog(jobId) {
   modal.querySelector('#btnCancelDeleteJob').onclick = close;
   modal.addEventListener('click', e => { if (e.target === modal) close(); });
 
-  // 1. Перенос и удаление
   modal.querySelector('#btnTransferAndDelete').onclick = () => {
     const targetId = modal.querySelector('#delJobTarget').value;
     const targetJob = state.jobs.find(j => j.id === targetId);
-    if (!targetJob) { alert('Задание не выбрано'); return; }
+    if (!targetJob) { alert(t('alert.jobNotSelected')); return; }
 
     transferAllPartsToJob(jobId, targetId);
 
@@ -441,29 +436,23 @@ export function openDeleteJobDialog(jobId) {
     initHistory();
     updateButtons();
     close();
-    setStatus(`Детали перенесены в «${targetJob.name}», задание «${job.name}» закрыто`);
+    setStatus(t('status.transferredAndClosed', { target: targetJob.name, source: job.name }));
   };
 
-  // 2. ═══ ЛОГИКА ДЛЯ НОВОЙ КНОПКИ ═══
   modal.querySelector('#btnUnplaceAndDelete').onclick = () => {
-    if (!confirm(`Все ${placedCount} разложенных деталей станут неразложенными и перейдут в список активного задания. Задание «${job.name}» будет удалено. Продолжить?`)) return;
+    if (!confirm(t('confirm.unplaceAndDelete', { n: placedCount, name: job.name }))) return;
 
-    // Определяем целевое (активное) задание, в которое вернём детали
     let targetJob = getActiveJob();
     if (targetJob.id === jobId) {
-      // Если удаляем активное задание, берём первое из оставшихся
       targetJob = state.jobs.find(j => j.id !== jobId);
     }
 
-    // Возвращаем детали в список целевого задания
     for (const part of job.parts) {
       targetJob.parts.push({ ...part });
     }
 
-    // Удаляем задание (листы и разложенные детали просто уничтожаются)
     deleteJob(jobId);
 
-    // Переключаемся на целевое задание и обновляем вид
     if (targetJob.id !== state.activeJobId) {
       switchJob(targetJob.id);
     }
@@ -476,12 +465,11 @@ export function openDeleteJobDialog(jobId) {
     initHistory();
     updateButtons();
     close();
-    setStatus(`Задание «${job.name}» удалено, ${placedCount} дет. возвращены в список для распределения`);
+    setStatus(t('status.jobDeletedUnplaced', { name: job.name, n: placedCount }));
   };
 
-  // 3. Удаление без переноса
   modal.querySelector('#btnDeleteJobForce').onclick = () => {
-    if (!confirm(`Точно удалить задание «${job.name}» вместе с ${placedCount} разложенными деталями?`)) return;
+    if (!confirm(t('confirm.deleteJobForce', { name: job.name, n: placedCount }))) return;
     deleteJob(jobId);
     const next = getActiveJob();
     if (next && next.paramsSnapshot) {
@@ -491,7 +479,7 @@ export function openDeleteJobDialog(jobId) {
     initHistory();
     updateButtons();
     close();
-    setStatus(`Задание «${job.name}» удалено`);
+    setStatus(t('status.jobDeleted', { name: job.name }));
   };
 }
 
@@ -573,7 +561,7 @@ function fitsOnSheet(sheet, pl, buffer, W, H, params) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// СТАРЫЙ ФУНКЦИОНАЛ: openJobsModal и связанные (восстановлено)
+// openJobsModal и связанные
 // ═══════════════════════════════════════════════════════════════
 
 export function openJobsModal() {
@@ -586,13 +574,13 @@ export function openJobsModal() {
   modal.innerHTML = `
     <div class="modal-window" style="width:500px">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>📁 Перенести в задание</span>
+        <span>${t('jobsModal.title')}</span>
         <button class="close-btn" id="btnCloseJobs" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body" id="jobsListContainer" style="max-height:60vh; overflow-y:auto; padding: 0;">
       </div>
       <div class="modal-footer">
-        <button id="btnCancelJobs">Отмена</button>
+        <button id="btnCancelJobs">${t('common.cancel')}</button>
       </div>
     </div>
   `;
@@ -622,23 +610,23 @@ function renderJobsList() {
     <div style="padding: 15px; background:#f9f9f9; border-bottom:2px solid #c9e0f5;">
       
       <div style="font-weight:bold; margin-bottom:8px; font-size:13px; color:#004a99;">
-        Распределить выделенные (${selectedCount} шт.) по новым заданиям:
+        ${t('jobsModal.distributeHeader', { n: selectedCount })}
       </div>
       
       <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
-         <label style="font-size:12px; white-space:nowrap; color:#333;">По сколько деталей:</label>
+         <label style="font-size:12px; white-space:nowrap; color:#333;">${t('jobsModal.perJob')}</label>
          <input type="number" id="distributeCount" value="1" min="1" max="${Math.max(1, selectedCount)}" style="width:60px; padding:4px; border:1px solid #bbb; border-radius:4px; text-align:center;">
-         <button id="btnDistributeJobs" class="primary" style="flex:1; padding:8px;">📄 Распределить</button>
+         <button id="btnDistributeJobs" class="primary" style="flex:1; padding:8px;">${t('jobsModal.distributeBtn')}</button>
       </div>
 
       <button id="btnCreateJobAndTransfer" class="primary" style="width:100%; padding:8px; background:#eaf4ff; color:#004a99; border:1px solid #4a90d9;">
-        + Создать одно новое задание (все в одну)
+        ${t('jobsModal.createOneAndTransfer')}
       </button>
     </div>
   `;
 
   if (otherJobs.length > 0) {
-    html += `<div class="hint" style="margin-top:15px; padding:0 10px; font-weight:600; color:#555;">Или выберите существующее задание:</div>`;
+    html += `<div class="hint" style="margin-top:15px; padding:0 10px; font-weight:600; color:#555;">${t('jobsModal.orExisting')}</div>`;
     
     html += otherJobs.map(job => {
       const partsCount = job.parts.reduce((s, p) => s + (p.qty || 0), 0);
@@ -646,16 +634,16 @@ function renderJobsList() {
         <div style="display:flex; align-items:center; padding:10px; border-bottom:1px solid #eee; background:#fff;">
           <div style="flex:1;">
             <div style="font-weight:bold; color:#333;">${job.name}</div>
-            <div style="font-size:11px; color:#888;">Деталей: ${partsCount}</div>
+            <div style="font-size:11px; color:#888;">${t('jobsModal.partsCount', { n: partsCount })}</div>
           </div>
           <button class="small primary" data-job-id="${job.id}" data-action="transfer" style="background:#e8f4ff; color:#004a99; border-color:#4a90d9;">
-            ⬅ Перенести
+            ${t('jobsModal.transferBtn')}
           </button>
         </div>
       `;
     }).join('');
   } else {
-    html += `<div style="text-align:center; padding:15px; color:#888;">Нет других заданий.</div>`;
+    html += `<div style="text-align:center; padding:15px; color:#888;">${t('jobsModal.noOtherJobs')}</div>`;
   }
 
   container.innerHTML = html;
@@ -670,10 +658,10 @@ function renderJobsList() {
   if (btnCreateOne) {
     btnCreateOne.onclick = () => {
       if (!state.selectedRows || !state.selectedRows.size) {
-        alert('Сначала выделите детали в таблице.');
+        alert(t('alert.selectPartsInTable'));
         return;
       }
-      const name = prompt('Название нового задания:', `Задание №${state.jobs.length + 1}`);
+      const name = prompt(t('parts.newJobPrompt'), t('job.defaultName', { n: state.jobs.length + 1 }));
       if (!name) return;
       
       const currentJob = getActiveJob();
@@ -698,7 +686,7 @@ function renderJobsList() {
       refreshJobView();
       renderPartsTable();
       pushHistory();
-      setStatus(`Все выделенные детали перенесены в «${name}»`);
+      setStatus(t('status.transferredSelectedToNew', { name }));
     };
   }
 
@@ -709,7 +697,7 @@ function renderJobsList() {
       const perJob = Math.max(1, parseInt(countInput.value, 10) || 1);
       
       if (!state.selectedRows || !state.selectedRows.size) {
-        alert('Сначала выделите детали в таблице.');
+        alert(t('alert.selectPartsInTable'));
         return;
       }
       
@@ -725,15 +713,19 @@ function distributeSelectedParts(perJob) {
   const indices = [...state.selectedRows].sort((a, b) => b - a);
   const selectedParts = [...state.selectedRows].sort((a,b)=>a-b).map(idx => currentJob.parts[idx]).filter(Boolean);
 
-  if (!confirm(`Создать новые задания по ${perJob} дет. (всего ${selectedParts.length} дет.)?`)) return;
+  if (!confirm(t('confirm.distributeBy', { perJob, total: selectedParts.length }))) return;
 
   const paramsSnapshot = currentJob.paramsSnapshot ? { ...currentJob.paramsSnapshot } : null;
-  const baseName = currentJob.name.replace(/№\d+/, '').trim() || 'Задание';
+  const baseName = currentJob.name.replace(/№\d+/, '').trim() || t('job.defaultBase');
   let createdJobs = 0;
 
   for (let i = 0; i < selectedParts.length; i += perJob) {
     const chunk = selectedParts.slice(i, i + perJob);
-    const jobName = `${baseName} — ${chunk[0].name.replace(/\.dxf$/i, '')}${chunk.length > 1 ? ' и др.' : ''}`;
+    const jobName = t('job.chunkName', {
+      base: baseName,
+      firstName: chunk[0].name.replace(/\.dxf$/i, ''),
+      more: chunk.length > 1 ? t('job.andOthers') : '',
+    });
     
     const newJob = createJob(jobName);
     newJob.paramsSnapshot = paramsSnapshot;
@@ -755,12 +747,12 @@ function distributeSelectedParts(perJob) {
   refreshJobView();
   renderPartsTable();
   pushHistory();
-  setStatus(`Создано ${createdJobs} заданий (по ${perJob} дет.)`);
+  setStatus(t('status.jobsCreated', { n: createdJobs, perJob }));
 }
 
 export function transferSelectedToJob(targetJobId) {
   if (!state.selectedRows || !state.selectedRows.size) {
-    alert('Сначала выделите детали в таблице слева (кликните по строкам в списке деталей).');
+    alert(t('alert.selectPartsInTable'));
     return;
   }
 
@@ -768,11 +760,11 @@ export function transferSelectedToJob(targetJobId) {
   if (!targetJob) return;
 
   if (targetJobId === state.activeJobId) {
-    alert('Это текущее задание. Выберите другое.');
+    alert(t('alert.currentJob'));
     return;
   }
 
-  if (!confirm(`Перенести ${state.selectedRows.size} выделенных деталей в задание «${targetJob.name}»?`)) return;
+  if (!confirm(t('confirm.transferSelected', { n: state.selectedRows.size, name: targetJob.name }))) return;
 
   const currentJob = getActiveJob();
   if (!currentJob) return;
@@ -802,5 +794,5 @@ export function transferSelectedToJob(targetJobId) {
   refreshJobView();
   pushHistory();
   
-  alert(`Перенесено деталей: ${transferredNames.length}. Теперь можно переключиться на задание «${targetJob.name}» и разложить их.`);
+  alert(t('alert.transferredToJob', { n: transferredNames.length, name: targetJob.name }));
 }
