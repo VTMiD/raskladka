@@ -938,6 +938,7 @@ tr.flash-scroll { background: #fff3cd !important; transition: background .3s; }
 }
 /* ═══ Кнопка переключения языка — шарик-флаг ═══ */
 #btnLang {
+  display: inline-block;
   width: 28px !important;
   height: 28px !important;
   min-width: 28px !important;
@@ -945,6 +946,10 @@ tr.flash-scroll { background: #fff3cd !important; transition: background .3s; }
   border-radius: 50% !important;
   border: 2px solid #cfe4ff !important;
   background: transparent !important;
+  background-clip: padding-box !important;
+  -webkit-mask-image: -webkit-radial-gradient(circle, #fff 100%, #000 100%);
+  mask-image: radial-gradient(circle, #fff 100%, #000 100%);
+  isolation: isolate;
   cursor: pointer;
   flex-shrink: 0;
   overflow: hidden;
