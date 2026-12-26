@@ -1,5 +1,5 @@
 // sw.js — в корне сайта (рядом с index.html)
-const CACHE_NAME = 'raskladka-pwa-v39';
+const CACHE_NAME = 'raskladka-pwa-v62';
 const ASSETS_API = './api/pwa-assets';
 
 const CORE_ASSETS = [

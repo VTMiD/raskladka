@@ -5,6 +5,7 @@ import { readParams } from '../params.js';
 import { makeQrPngDataUri } from '../qr-barcode.js';
 import { getCurrentProjectName } from '../project-io.js';
 import { getFinanceParams } from './finance.js';
+import { t } from '../../i18n/i18n.js';
 
 import { buildReportHtml } from './report-table.js';
 import { doPrint, printPartDrawing, printPartsDrawing, buildPartDrawingHtml } from './report-print.js';
@@ -14,7 +15,7 @@ export { doPrint, printPartDrawing, printPartsDrawing, buildPartDrawingHtml };
 
 const pad2 = n => String(n).padStart(2, '0');
 const fmtLen = mm => (!isFinite(mm) || mm <= 0) ? '0'
-  : (mm >= 10000 ? (mm / 1000).toFixed(2) + ' м' : Math.round(mm).toLocaleString('ru-RU') + ' мм');
+  : (mm >= 10000 ? (mm / 1000).toFixed(2) + ' ' + t('units.m') : Math.round(mm).toLocaleString('ru-RU') + ' ' + t('units.mm'));
 
 export function computeUnplacedList(){
   const planned = {}, placed = {};
@@ -83,56 +84,56 @@ export function updateReport(unplaced, dt){
   if (totalCost > 0) {
     finHtml = `
       <div style="margin-top: 15px; border-top: 2px solid #ccc; padding-top: 10px;">
-        <div style="font-weight: bold; font-size: 16px; margin-bottom: 8px; color:#a05200;">💰 Финансы</div>
+                <div style="font-weight: bold; font-size: 16px; margin-bottom: 8px; color:#a05200;">${t('reportPanel.finance')}</div>
         <table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.4;">
           <thead>
             <tr style="background: #f0f0f0; border-bottom: 1px solid #ccc;">
-              <th style="text-align: left; padding: 4px;">Наименование</th>
-              <th style="text-align: center; padding: 4px;">Ед. изм.</th>
-              <th style="text-align: center; padding: 4px;">Кол-во</th>
-              <th style="text-align: right; padding: 4px;">Цена</th>
-              <th style="text-align: right; padding: 4px;">Сумма</th>
+              <th style="text-align: left; padding: 4px;">${t('report.finName')}</th>
+              <th style="text-align: center; padding: 4px;">${t('report.finUnit')}</th>
+              <th style="text-align: center; padding: 4px;">${t('report.finQty')}</th>
+              <th style="text-align: right; padding: 4px;">${t('report.finPrice')}</th>
+              <th style="text-align: right; padding: 4px;">${t('report.finSum')}</th>
             </tr>
           </thead>
           <tbody>
             ${fin.kgPrice > 0 ? `
             <tr style="border-bottom: 1px solid #eee; background:#eaf4ff;">
-              <td style="padding: 4px; font-weight:bold; color:#004a99;">Металл (вес)</td>
-              <td style="text-align: center;">кг</td>
+              <td style="padding: 4px; font-weight:bold; color:#004a99;">${t('reportPanel.metalWeight')}</td>
+              <td style="text-align: center;">${t('report.unitKg')}</td>
               <td style="text-align: center;">${totalWeight.toFixed(2)}</td>
               <td style="text-align: right;">${fin.kgPrice}</td>
               <td style="text-align: right; font-weight:600;">${(totalWeight * fin.kgPrice).toFixed(2)}</td>
             </tr>` : `
             <tr style="border-bottom: 1px solid #eee;">
-              <td style="padding: 4px;">Металл (площадь)</td>
-              <td style="text-align: center;">м²</td>
+              <td style="padding: 4px;">${t('reportPanel.metalArea')}</td>
+              <td style="text-align: center;">${t('report.unitM2')}</td>
               <td style="text-align: center;">${(usedArea/1e6).toFixed(2)}</td>
               <td style="text-align: right;">${fin.materialPrice}</td>
               <td style="text-align: right; font-weight:600;">${costMaterial.toFixed(2)}</td>
             </tr>`}
             <tr style="border-bottom: 1px solid #eee;">
-              <td style="padding: 4px;">Работа станка</td>
-              <td style="text-align: center;">ч</td>
+              <td style="padding: 4px;">${t('report.finMachine')}</td>
+              <td style="text-align: center;">${t('report.unitHour')}</td>
               <td style="text-align: center;">${timeHours.toFixed(2)}</td>
               <td style="text-align: right;">${fin.machineHour}</td>
               <td style="text-align: right; font-weight:600;">${costMachine.toFixed(2)}</td>
             </tr>
             <tr style="border-bottom: 1px solid #eee;">
-              <td style="padding: 4px;">Резка (длина)</td>
-              <td style="text-align: center;">м</td>
+              <td style="padding: 4px;">${t('reportPanel.finCut')}</td>
+              <td style="text-align: center;">${t('report.unitM')}</td>
               <td style="text-align: center;">${(totalCutLength/1000).toFixed(2)}</td>
               <td style="text-align: right;">${fin.cutPrice}</td>
               <td style="text-align: right; font-weight:600;">${costCut.toFixed(2)}</td>
             </tr>
             <tr style="border-bottom: 1px solid #ccc;">
-              <td style="padding: 4px;">Врезки</td>
-              <td style="text-align: center;">шт</td>
+              <td style="padding: 4px;">${t('report.finPierce')}</td>
+              <td style="text-align: center;">${t('report.unitPcs')}</td>
               <td style="text-align: center;">${totalPierces}</td>
               <td style="text-align: right;">${fin.piercePrice}</td>
               <td style="text-align: right; font-weight:600;">${costPierce.toFixed(2)}</td>
             </tr>
             <tr style="font-weight: bold; font-size: 16px; background: #fff8e1;">
-              <td colspan="4" style="text-align: right; padding: 6px;">ИТОГО:</td>
+              <td colspan="4" style="text-align: right; padding: 6px;">${t('report.total')}:</td>
               <td style="text-align: right; padding: 6px; color: #a05200;">${totalCost.toFixed(2)}</td>
             </tr>
           </tbody>
@@ -146,25 +147,25 @@ export function updateReport(unplaced, dt){
     const items = Object.entries(c).map(([n, k]) => `<div style="padding-left:10px; color:#b00;">• ${esc(n)} ×${k}</div>`).join('');
     unplacedHtml = `
       <div style="margin-top: 15px; padding: 10px; background: #fdeaea; border: 1px solid #f5c2c2; border-radius: 6px;">
-        <div style="font-weight: bold; color: #b00; font-size: 15px; margin-bottom: 4px;">⚠ Не поместились (${unplacedList.length}):</div>
+        <div style="font-weight: bold; color: #b00; font-size: 15px; margin-bottom: 4px;">${t('reportPanel.unplacedTitle', { n: unplacedList.length })}</div>
         ${items}
       </div>`;
   }
 
   el.innerHTML = `
     <div style="line-height: 1.5; font-size: 16px;">
-      <div><b>Листов:</b> ${state.sheets.length} <span style="color:#888; font-size:14px;">(лимит ${params.maxSheets})</span></div>
-      <div><b>Задано деталей:</b> ${totalTask}</div>
-      <div><b>Разложено:</b> <span class="good">${totalPlaced}</span></div>
-      <div><b>Врезок:</b> ${totalPierces}</div>
-      <div><b>Длина реза:</b> <span class="len">${(totalCutLength/1000).toFixed(2)} м</span></div>
-      <div><b>КПД:</b> ${eff.toFixed(1)}%</div>
-      <div><b>Вес металла:</b> <span style="color:#004a99; font-weight:bold;">${totalWeight.toFixed(2)} кг</span></div>
-      ${remnantCount>0 ? `<div><b>Деловой отход:</b> <span class="rem">${remnantCount} шт (${(remnantArea/1e6).toFixed(2)} м²)</span></div>` : ''}
-      ${cutCount>0 ? `<div><b>Резы листа:</b> ${cutCount} шт (${cutLen.toFixed(0)} мм)</div>` : ''}
+      <div><b>${t('reportPanel.sheets')}:</b> ${state.sheets.length} <span style="color:#888; font-size:14px;">(${t('report.limit')} ${params.maxSheets})</span></div>
+      <div><b>${t('reportPanel.plan')}:</b> ${totalTask}</div>
+      <div><b>${t('reportPanel.placed')}:</b> <span class="good">${totalPlaced}</span></div>
+      <div><b>${t('reportPanel.pierces')}:</b> ${totalPierces}</div>
+      <div><b>${t('reportPanel.cutLength')}:</b> <span class="len">${(totalCutLength/1000).toFixed(2)} ${t('report.unitM')}</span></div>
+      <div><b>${t('report.efficiency')}:</b> ${eff.toFixed(1)}%</div>
+      <div><b>${t('report.weight')}:</b> <span style="color:#004a99; font-weight:bold;">${totalWeight.toFixed(2)} ${t('report.unitKg')}</span></div>
+      ${remnantCount>0 ? `<div><b>${t('reportPanel.remnant')}:</b> <span class="rem">${remnantCount} ${t('report.unitPcs')} (${(remnantArea/1e6).toFixed(2)} ${t('report.unitM2')})</span></div>` : ''}
+      ${cutCount>0 ? `<div><b>${t('reportPanel.sheetCuts')}:</b> ${cutCount} ${t('report.unitPcs')} (${cutLen.toFixed(0)} ${t('units.mm')})</div>` : ''}
       ${finHtml}
       ${unplacedHtml}
-      ${dt !== undefined ? `<div style="font-size:12px; color:#888; text-align:right; margin-top:10px;">Расчет: ${dt} мс</div>` : ''}
+      ${dt !== undefined ? `<div style="font-size:12px; color:#888; text-align:right; margin-top:10px;">${t('reportPanel.calcTime', { dt })}</div>` : ''}
     </div>
   `;
 }

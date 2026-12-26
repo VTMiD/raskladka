@@ -5,6 +5,7 @@ import { makeQrPngDataUri } from '../qr-barcode.js';
 import { doPrint } from './report-print.js';
 import { getCurrentProjectName } from '../project-io.js';
 import { escapeHtml as esc } from '../utils.js';
+import { t } from '../../i18n/i18n.js';
 
 function pad2(n) { return String(n).padStart(2, '0'); }
 
@@ -100,9 +101,9 @@ function buildPartSvg(part) {
 
 async function buildPartCell(part, qty, dateStr) {
   let shift = '';
-  try { shift = localStorage.getItem('raskladka.shift.v1') || 'Смена №1'; } catch(_){}
+  try { shift = localStorage.getItem('raskladka.shift.v1') || t('ui.shiftPlaceholder'); } catch(_){}
 
-  let jobName = 'Задание';
+  let jobName = t('labels.defaultJob');
   if (state.jobs && state.activeJobId) {
     const job = state.jobs.find(j => j.id === state.activeJobId);
     if (job) jobName = job.name;
@@ -114,17 +115,17 @@ async function buildPartCell(part, qty, dateStr) {
   const svgDrawing = buildPartSvg(part);
 
   const qrHtml = qrPng
-    ? `<img src="${qrPng}" style="width:100%;height:100%;object-fit:contain;display:block;">`
+    ? `<img src="${qrPng}" style="width:70mm;height:70mm;object-fit:contain;display:block;margin:0 auto;">`
     : '';
 
   return `<div class="part-label-card">
     <div class="part-label-header">
-      <div class="part-label-title">ДЕТАЛЬ</div>
+      <div class="part-label-title">${t('labels.partTitle')}</div>
       <div class="part-label-name">${esc(part.name)}</div>
       <div class="part-label-top-info">
-        <span>Габариты: <b>${Math.round(part.width)}×${Math.round(part.height)}</b></span>
-        <span>Толщина: <b>${params.thickness} мм</b></span>
-        <span>Кол-во: <b>${qty} шт</b></span>
+        <span>${t('labels.dims')}: <b>${Math.round(part.width)}×${Math.round(part.height)}</b></span>
+        <span>${t('labels.thickness')}: <b>${params.thickness} ${t('units.mm')}</b></span>
+        <span>${t('labels.qty')}: <b>${qty} ${t('report.unitPcs')}</b></span>
       </div>
       <div class="part-label-sub-info">
         <span>${esc(jobName)}</span>
@@ -141,19 +142,19 @@ async function buildRemnantCell(r, dateStr) {
   const qrData = `R${Math.round(r.w)}X${Math.round(r.h)}`;
   const qrPng = makeQrPngDataUri(qrData, { cellSize: 12, margin: 2 });
   let shift = '';
-  try { shift = localStorage.getItem('raskladka.shift.v1') || 'Смена №1'; } catch(_){}
+  try { shift = localStorage.getItem('raskladka.shift.v1') || t('ui.shiftPlaceholder'); } catch(_){}
 
   const qrHtml = qrPng
-    ? `<img src="${qrPng}" style="width:100%;height:100%;object-fit:contain;display:block;">`
+    ? `<img src="${qrPng}" style="width:70mm;height:70mm;object-fit:contain;display:block;margin:0 auto;">`
     : '';
 
   return `<div class="part-label-card">
     <div class="part-label-header">
-      <div class="part-label-title">ОСТАТОК</div>
-      <div class="part-label-name">Деловой отход</div>
+      <div class="part-label-title">${t('labels.remnantTitle')}</div>
+      <div class="part-label-name">${t('labels.remnantName')}</div>
       <div class="part-label-top-info">
-        <span>Габариты: <b>${Math.round(r.w)}×${Math.round(r.h)}</b></span>
-        <span>Площадь: <b>${((r.w * r.h) / 1e6).toFixed(3)} м²</b></span>
+        <span>${t('labels.dims')}: <b>${Math.round(r.w)}×${Math.round(r.h)}</b></span>
+        <span>${t('labels.area')}: <b>${((r.w * r.h) / 1e6).toFixed(3)} ${t('report.unitM2')}</b></span>
         <span>${esc(shift)}</span>
       </div>
     </div>
@@ -165,19 +166,19 @@ async function buildSheetCell(item, dateStr) {
   const qrData = `SHEET:${item.W}x${item.H}x${item.T}`;
   const qrPng = makeQrPngDataUri(qrData, { cellSize: 12, margin: 2 });
   let shift = '';
-  try { shift = localStorage.getItem('raskladka.shift.v1') || 'Смена №1'; } catch(_){}
+  try { shift = localStorage.getItem('raskladka.shift.v1') || t('ui.shiftPlaceholder'); } catch(_){}
 
   const qrHtml = qrPng
-    ? `<img src="${qrPng}" style="width:100%;height:100%;object-fit:contain;display:block;">`
+   ? `<img src="${qrPng}" style="width:70mm;height:70mm;object-fit:contain;display:block;margin:0 auto;">`
     : '';
 
   return `<div class="part-label-card">
     <div class="part-label-header">
-      <div class="part-label-title">ЛИСТ ${item.num} из ${item.total}</div>
-      <div class="part-label-name">Готовый раскрой</div>
+      <div class="part-label-title">${t('labels.sheetTitle', { num: item.num, total: item.total })}</div>
+      <div class="part-label-name">${t('labels.sheetName')}</div>
       <div class="part-label-top-info">
-        <span>Габариты: <b>${item.W}×${item.H}×${item.T}</b></span>
-        <span>Деталей: <b>${item.placed} шт</b></span>
+        <span>${t('labels.dims')}: <b>${item.W}×${item.H}×${item.T}</b></span>
+        <span>${t('labels.partsCount')}: <b>${item.placed} ${t('report.unitPcs')}</b></span>
         <span>${esc(shift)}</span>
       </div>
     </div>
@@ -186,12 +187,12 @@ async function buildSheetCell(item, dateStr) {
 }
 
 export async function buildLabelsHtml() {
-  if (!state.parts.length) return '<p style="text-align:center;padding:40px;font-size:16px;color:#999">Нет деталей для печати.</p>';
+  if (!state.parts.length) return `<p style="text-align:center;padding:40px;font-size:16px;color:#999">${t('labels.noParts')}</p>`;
 
   const now = new Date();
   const dateStr = `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${pad2(now.getFullYear())}`;
 
-  let projectName = 'Без проекта';
+  let projectName = t('labels.noProject');
   try {
     const pName = getCurrentProjectName();
     if (pName) projectName = pName.replace(/\.dxfnest\.json$/i, '');
@@ -204,20 +205,20 @@ export async function buildLabelsHtml() {
 
   return `<div class="labels-print-wrap">
     <div class="labels-header">
-      <h1>Этикетки деталей</h1>
+      <h1>${t('labels.headerParts')}</h1>
       <div class="labels-meta">
-        <span>Проект: <b>${esc(projectName)}</b></span>
-        <span>Дата: ${esc(dateStr)}</span>
-        <span>Типов: ${state.parts.length} (Всего шт: ${totalQty})</span>
+        <span>${t('labels.project')}: <b>${esc(projectName)}</b></span>
+        <span>${t('report.date')}: ${esc(dateStr)}</span>
+        <span>${t('labels.typesCount', { n: state.parts.length, qty: totalQty })}</span>
       </div>
     </div>
     ${pagesHtml}
-    <div class="labels-footer">Сгенерировано автоматически</div>
+    <div class="labels-footer">${t('labels.footer')}</div>
   </div>`;
 }
 
 export async function printLabels() {
-  if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
+  if (!state.parts.length) { alert(t('labels.alertAddParts')); return; }
   doPrint(await buildLabelsHtml(), 'portrait');
 }
 
@@ -230,11 +231,11 @@ export async function buildRemnantLabelsHtml() {
     }
   }
 
-  if (!remnants.length) return '<p style="text-align:center;padding:40px;font-size:16px;color:#999">Остатков не найдено.</p>';
+  if (!remnants.length) return `<p style="text-align:center;padding:40px;font-size:16px;color:#999">${t('labels.noRemnants')}</p>`;
 
   const now = new Date();
   const dateStr = `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${pad2(now.getFullYear())}`;
-  let projectName = 'Без проекта';
+  let projectName = t('labels.noProject');
   try {
     const pName = getCurrentProjectName();
     if (pName) projectName = pName.replace(/\.dxfnest\.json$/i, '');
@@ -245,25 +246,25 @@ export async function buildRemnantLabelsHtml() {
 
   return `<div class="labels-print-wrap">
     <div class="labels-header">
-      <h1>Этикетки остатков</h1>
+      <h1>${t('labels.headerRemnants')}</h1>
       <div class="labels-meta">
-        <span>Проект: <b>${esc(projectName)}</b></span>
-        <span>Дата: ${esc(dateStr)}</span>
-        <span>Всего: ${remnants.length}</span>
+        <span>${t('labels.project')}: <b>${esc(projectName)}</b></span>
+        <span>${t('report.date')}: ${esc(dateStr)}</span>
+        <span>${t('labels.total')}: ${remnants.length}</span>
       </div>
     </div>
     ${pagesHtml}
-    <div class="labels-footer">Сгенерировано автоматически</div>
+    <div class="labels-footer">${t('labels.footer')}</div>
   </div>`;
 }
 
 export async function buildSheetLabelsHtml() {
-  if (!state.sheets.length) return '<p style="text-align:center;padding:40px;font-size:16px;color:#999">Раскладка не выполнена.</p>';
+  if (!state.sheets.length) return `<p style="text-align:center;padding:40px;font-size:16px;color:#999">${t('labels.noSheets')}</p>`;
 
   const params = readParams();
   const now = new Date();
   const dateStr = `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${pad2(now.getFullYear())}`;
-  let projectName = 'Без проекта';
+  let projectName = t('labels.noProject');
   try {
     const pName = getCurrentProjectName();
     if (pName) projectName = pName.replace(/\.dxfnest\.json$/i, '');
@@ -281,14 +282,14 @@ export async function buildSheetLabelsHtml() {
 
   return `<div class="labels-print-wrap">
     <div class="labels-header">
-      <h1>Этикетки листов</h1>
+      <h1>${t('labels.headerSheets')}</h1>
       <div class="labels-meta">
-        <span>Проект: <b>${esc(projectName)}</b></span>
-        <span>Дата: ${esc(dateStr)}</span>
+        <span>${t('labels.project')}: <b>${esc(projectName)}</b></span>
+        <span>${t('report.date')}: ${esc(dateStr)}</span>
       </div>
     </div>
     ${pagesHtml}
-    <div class="labels-footer">Сгенерировано автоматически</div>
+    <div class="labels-footer">${t('labels.footer')}</div>
   </div>`;
 }
 
@@ -299,19 +300,19 @@ export function buildTestLabelsHtml() {
   const dateStr = `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${pad2(now.getFullYear())}`;
 
   const qrHtml = qrPng
-    ? `<img src="${qrPng}" style="width:100%;height:100%;object-fit:contain;display:block;">`
+    ? `<img src="${qrPng}" style="width:70mm;height:70mm;object-fit:contain;display:block;margin:0 auto;">`
     : '';
 
   return `<div class="test-labels-wrap">
     <div class="test-labels-header">
-      <h1>Тест камеры</h1>
-      <div class="test-labels-meta">Дата: ${esc(dateStr)}</div>
+      <h1>${t('labels.testTitle')}</h1>
+      <div class="test-labels-meta">${t('report.date')}: ${esc(dateStr)}</div>
     </div>
     <div class="test-labels-page pdf-page">
       <div class="test-label">
-        <div class="test-label-name">Тестовый QR-код</div>
+        <div class="test-label-name">${t('labels.testName')}</div>
         <div class="test-label-qr">${qrHtml}</div>
-        <div class="test-label-info">Наведите камеру для проверки</div>
+        <div class="test-label-info">${t('labels.testHint')}</div>
         <div class="test-label-date">${esc(dateStr)}</div>
       </div>
     </div>

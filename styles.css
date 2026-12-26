@@ -724,21 +724,23 @@ tr.flash-scroll { background: #fff3cd !important; transition: background .3s; }
 .part-labels-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 5mm;
-  padding: 0 5mm;
+  gap: 4mm;
+  padding: 0 4mm;
 }
 
 .part-label-card {
   border: 2px solid #000;
   border-radius: 6px;
-  padding: 3mm 4mm;
+  padding: 2.5mm 3.5mm;
   display: flex;
   flex-direction: column;
   background: #fff;
   page-break-inside: avoid;
   break-inside: avoid;
   box-sizing: border-box;
-  height: 130mm;
+  height: 134mm;
+  padding: 2.5mm 3.5mm 3mm;
+  overflow: hidden;
 }
 
 .part-label-header {
@@ -762,20 +764,20 @@ tr.flash-scroll { background: #fff3cd !important; transition: background .3s; }
 }
 
 .part-label-name {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: bold;
   word-break: break-all;
   line-height: 1.1;
-  margin-bottom: 1mm;
+  margin-bottom: 0.8mm;
 }
 
 .part-label-top-info {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 10px;
   color: #333;
   background: #f0f0f0;
-  padding: 1mm 2mm;
+  padding: 0.8mm 1.5mm;
   border-radius: 3px;
   white-space: nowrap;
 }
@@ -796,7 +798,7 @@ tr.flash-scroll { background: #fff3cd !important; transition: background .3s; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1mm;
+  padding: 0.5mm;
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -804,13 +806,14 @@ tr.flash-scroll { background: #fff3cd !important; transition: background .3s; }
 .part-label-qr-big {
   flex: 0 0 auto;
   width: 100%;
-  height: 45mm;
+  height: 42mm;
   display: flex;
   justify-content: center;
   align-items: center;
   margin-top: 1mm;
+  margin-bottom: 1mm;
+  overflow: hidden;
 }
-
 .part-label-qr-big svg {
   width: 100%;
   height: 100%;
@@ -982,4 +985,49 @@ tr.flash-scroll { background: #fff3cd !important; transition: background .3s; }
     linear-gradient(90deg, #3c3b6e 0% 45%, transparent 45%),
     linear-gradient(180deg, #3c3b6e 0% 54%, transparent 54%) !important;
   background-size: 100% 100% !important;
+}
+/* ═══ Этикетки: заполнение A4 без пустого низа ═══ */
+.part-labels-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  grid-template-rows: 1fr 1fr !important;
+  gap: 4mm !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
+  padding: 3mm 5mm !important;
+}
+
+.part-label-card {
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 2mm 3.5mm 2.5mm !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box !important;
+}
+
+/* Чертеж детали — меньше */
+.part-label-drawing {
+  flex: 0 1 36mm !important;
+  height: 36mm !important;
+  max-height: 36mm !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  margin: 0.5mm 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+/* QR — крупный, но вписывается в остаток карточки */
+.part-label-qr-big {
+  flex: 1 1 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0.5mm 0 0 0 !important;
+  overflow: hidden !important;
 }

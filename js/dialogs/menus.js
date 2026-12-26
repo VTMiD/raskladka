@@ -6,6 +6,7 @@ import { buildReportHtml, buildLayoutHtml, doPrint } from '../report/report.js';
 import { buildLabelsHtml, buildSheetLabelsHtml, buildRemnantLabelsHtml } from '../report/labels.js';
 import { buildSpecificationHtml } from '../report/spec.js';
 import { getCurrentProjectName, buildDefaultFileName } from '../project-io.js';
+import { t } from '../../i18n/i18n.js';
 
 import { ensureProjectSaved, openSaveProjectDialog, loadProjectFromServer, openQrProjectDialog, openProjectPicker } from './project-manager.js';
 import { saveReportToFolder } from './pdf-maker.js';
@@ -63,70 +64,70 @@ function setupReports() {
         id: 'reportsDropdown',
         triggerBtn: btn,
         items: [
-            { action: 'save-map-pdf',    icon: '📄', title: 'Сохранить карту PDF', desc: '→ Проекты\\Отчеты' },
-            { action: 'save-report-pdf', icon: '📄', title: 'Сохранить отчёт PDF', desc: '→ Проекты\\Отчеты' },
-            { action: 'save-spec-pdf',   icon: '📊', title: 'Сохранить спецификацию PDF', desc: '→ Проекты\\Отчеты' },
+            { action: 'save-map-pdf',    icon: '📄', title: t('menu.reports.saveMapPdf'), desc: t('menu.reports.toProjectReports') },
+            { action: 'save-report-pdf', icon: '📄', title: t('menu.reports.saveReportPdf'), desc: t('menu.reports.toProjectReports') },
+            { action: 'save-spec-pdf',   icon: '📊', title: t('menu.reports.saveSpecPdf'), desc: t('menu.reports.toProjectReports') },
             { type: 'sep' },
-            { action: 'print-layout', icon: '🖨', title: 'Печать карты', desc: 'Диалог печати' },
-            { action: 'print-report', icon: '🖨', title: 'Печать отчёта', desc: 'Диалог печати' },
-            { action: 'print-spec',   icon: '🖨', title: 'Печать спецификации', desc: 'Диалог печати' },
+            { action: 'print-layout', icon: '🖨', title: t('menu.reports.printMap'), desc: t('menu.reports.printDialog') },
+            { action: 'print-report', icon: '🖨', title: t('menu.reports.printReport'), desc: t('menu.reports.printDialog') },
+            { action: 'print-spec',   icon: '🖨', title: t('menu.reports.printSpec'), desc: t('menu.reports.printDialog') },
             { type: 'sep' },
-            { action: 'save-map-jpg',    icon: '🖼', title: 'Сохранить карту JPG', desc: '→ Изображения листов по одному' },
-            { action: 'save-report-jpg', icon: '🖼', title: 'Сохранить отчёт JPG', desc: '→ Картинка в загрузки' },
+            { action: 'save-map-jpg',    icon: '🖼', title: t('menu.reports.saveMapJpg'), desc: t('menu.reports.saveMapJpgDesc') },
+            { action: 'save-report-jpg', icon: '🖼', title: t('menu.reports.saveReportJpg'), desc: t('menu.reports.saveReportJpgDesc') },
             { type: 'sep' },
-            { action: 'save-player-html', icon: '🎬', title: 'Сохранить HTML-плеер', desc: 'Автономная симуляция резки' },
-            { action: 'export-csv', icon: '📊', title: 'Экспорт в CSV', desc: 'Спецификация для Excel' },
+            { action: 'save-player-html', icon: '🎬', title: t('menu.reports.savePlayerHtml'), desc: t('menu.reports.savePlayerHtmlDesc') },
+            { action: 'export-csv', icon: '📊', title: t('menu.reports.exportCsv'), desc: t('menu.reports.exportCsvDesc') },
             { type: 'sep' },
-            { action: 'print-remnants', icon: '📦', title: 'Печать остатков', desc: 'Листы + Активные + Архив' },
-            { action: 'save-remnants-pdf', icon: '📄', title: 'Сохранить остатки PDF', desc: '→ Остаток\\Отчеты' },
+            { action: 'print-remnants', icon: '📦', title: t('menu.reports.printRemnants'), desc: t('menu.reports.printRemnantsDesc') },
+            { action: 'save-remnants-pdf', icon: '📄', title: t('menu.reports.saveRemnantsPdf'), desc: t('menu.reports.toRemnantsReports') },
         ],
         onAction: async (action) => {
             if (action === 'save-map-pdf') {
-                if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
+                if (!state.sheets.length) { alert(t('alert.nestFirst')); return; }
                 await ensureProjectSaved();
                 const html = await buildLayoutHtml({ includeSpec: false });
                 await saveReportToFolder({
-                    key: null, defaultName: makeProjectReportName('KartaRs'), dialogTitle: '📄 Сохранить карту PDF',
+                    key: null, defaultName: makeProjectReportName('KartaRs'), dialogTitle: t('menu.reports.dialogSaveMapPdf'),
                     html, orientation: 'landscape', category: 'projects', subfolder: 'Отчеты',
                     destinationHint: makeDestinationHint('projects', 'Отчеты'),
                 });
             } else if (action === 'save-report-pdf') {
-                if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
+                if (!state.parts.length) { alert(t('alert.addPartsFirst')); return; }
                 await ensureProjectSaved();
                 const html = await buildReportHtml();
                 await saveReportToFolder({
-                    key: null, defaultName: makeProjectReportName('OtchetRS'), dialogTitle: '📄 Сохранить отчёт PDF',
+                    key: null, defaultName: makeProjectReportName('OtchetRS'), dialogTitle: t('menu.reports.dialogSaveReportPdf'),
                     html, orientation: 'portrait', category: 'projects', subfolder: 'Отчеты',
                     destinationHint: makeDestinationHint('projects', 'Отчеты'),
                 });
             } else if (action === 'save-spec-pdf') {
-                if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
+                if (!state.parts.length) { alert(t('alert.addPartsFirst')); return; }
                 await ensureProjectSaved();
                 const html = await buildSpecificationHtml();
                 await saveReportToFolder({
-                    key: null, defaultName: makeProjectReportName('Spec'), dialogTitle: '📊 Сохранить спецификацию PDF',
+                    key: null, defaultName: makeProjectReportName('Spec'), dialogTitle: t('menu.reports.dialogSaveSpecPdf'),
                     html, orientation: 'portrait', category: 'projects', subfolder: 'Отчеты',
                     destinationHint: makeDestinationHint('projects', 'Отчеты'),
                 });
             } else if (action === 'print-layout') {
-                if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
+                if (!state.sheets.length) { alert(t('alert.nestFirst')); return; }
                 await ensureProjectSaved();
                 const html = await buildLayoutHtml({ includeSpec: false });
-                const name = await askFileNameWithPath({ title: '🖨 Печать карты', defaultName: makeProjectReportName('KartaRs'), saveLabel: '🖨 Печать' });
+                const name = await askFileNameWithPath({ title: t('menu.reports.dialogPrintMap'), defaultName: makeProjectReportName('KartaRs'), saveLabel: t('menu.reports.printBtn') });
                 if (!name) return;
                 doPrint(html, 'landscape', name);
             } else if (action === 'print-report') {
-                if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
-                if (!state.sheets.length && !confirm('Раскладка не выполнена. Напечатать отчёт только по заданию (план)?')) return;
+                if (!state.parts.length) { alert(t('alert.addPartsFirst')); return; }
+                if (!state.sheets.length && !confirm(t('confirm.printReportNoNesting'))) return;
                 await ensureProjectSaved();
                 const html = await buildReportHtml();
-                const name = await askFileNameWithPath({ title: '🖨 Печать отчёта', defaultName: makeProjectReportName('OtchetRS'), saveLabel: '🖨 Печать' });
+                const name = await askFileNameWithPath({ title: t('menu.reports.dialogPrintReport'), defaultName: makeProjectReportName('OtchetRS'), saveLabel: t('menu.reports.printBtn') });
                 if (!name) return;
                 doPrint(html, 'portrait', name);
             } else if (action === 'print-spec') {
-                if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
+                if (!state.parts.length) { alert(t('alert.addPartsFirst')); return; }
                 const html = await buildSpecificationHtml();
-                const name = await askFileNameWithPath({ title: '🖨 Печать спецификации', defaultName: makeProjectReportName('Spec'), saveLabel: '🖨 Печать' });
+                const name = await askFileNameWithPath({ title: t('menu.reports.dialogPrintSpec'), defaultName: makeProjectReportName('Spec'), saveLabel: t('menu.reports.printBtn') });
                 if (!name) return;
                 doPrint(html, 'portrait', name);
             } else if (action === 'save-map-jpg') {
@@ -136,16 +137,15 @@ function setupReports() {
                 await ensureProjectSaved();
                 const oldBtn = document.getElementById('btnSaveHtml'); if (oldBtn) oldBtn.click();
             } else if (action === 'save-player-html') {
-                if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
+                if (!state.sheets.length) { alert(t('alert.nestFirst')); return; }
                 import('../../GsCAM/export-player.js').then(m => {
                     const projName = makeProjectReportName('Player').replace(/[^a-zA-Z0-9_\-]/g, '_');
                     m.downloadPlayerHtmlForSheet(0, { projectBase: projName, theme: localStorage.getItem('raskladka.theme') || 'default' });
-                    setStatus('Автономный HTML-плеер скачан');
+                    setStatus(t('status.playerDownloaded'));
                 });
             } else if (action === 'export-csv') {
                 import('../report/report-csv.js').then(m => m.exportSpecToCSV());
             } else if (action === 'print-remnants') {
-                // ═══ ПЕЧАТЬ ОСТАТКОВ ═══
                 const { buildRemnantsReportHtml } = await import('../report/report.js');
 
                 const modal = document.createElement('div');
@@ -153,25 +153,25 @@ function setupReports() {
                 modal.innerHTML = `
                   <div class="modal-window" style="width:420px">
                     <div class="modal-header" style="background:#eaf9ec;border-bottom-color:#9ed5a4;color:#1a6a25">
-                      <span>📦 Печать остатков</span>
+                      <span>${t('menu.reports.modalPrintRemnantsTitle')}</span>
                       <button class="close-btn" id="prClose" style="color:#1a6a25">✕</button>
                     </div>
                     <div class="modal-body">
                       <div style="display:flex; flex-direction:column; gap:10px;">
                         <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px;">
-                          <input type="checkbox" id="prSheets" checked> 📄 Полные листы
+                          <input type="checkbox" id="prSheets" checked> ${t('menu.reports.modalSheets')}
                         </label>
                         <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px;">
-                          <input type="checkbox" id="prActive" checked> 📥 Активные остатки
+                          <input type="checkbox" id="prActive" checked> ${t('menu.reports.modalActive')}
                         </label>
                         <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px;">
-                          <input type="checkbox" id="prArchive"> 📦 Архив
+                          <input type="checkbox" id="prArchive"> ${t('menu.reports.modalArchive')}
                         </label>
                       </div>
                     </div>
                     <div class="modal-footer">
-                      <button id="prPrint" class="primary">🖨 Печать</button>
-                      <button id="prCancel">Отмена</button>
+                      <button id="prPrint" class="primary">${t('menu.reports.printBtn')}</button>
+                      <button id="prCancel">${t('common.cancel')}</button>
                     </div>
                   </div>
                 `;
@@ -186,7 +186,7 @@ function setupReports() {
                     const includeActive = modal.querySelector('#prActive').checked;
                     const includeArchive = modal.querySelector('#prArchive').checked;
                     if (!includeSheets && !includeActive && !includeArchive) {
-                        alert('Выберите хотя бы одну группу');
+                        alert(t('menu.reports.alertSelectAtLeastOne'));
                         return;
                     }
                     close();
@@ -195,9 +195,9 @@ function setupReports() {
                     const pad = n => String(n).padStart(2, '0');
                     const dateStr = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
                     const name = await askFileNameWithPath({
-                        title: '🖨 Печать остатков',
-                        defaultName: `Остатки_${dateStr}`,
-                        saveLabel: '🖨 Печать',
+                        title: t('menu.reports.dialogPrintRemnants'),
+                        defaultName: t('menu.reports.defaultRemnantsName', { date: dateStr }),
+                        saveLabel: t('menu.reports.printBtn'),
                     });
                     if (name) doPrint(html, 'portrait', name);
                 };
@@ -210,8 +210,8 @@ function setupReports() {
                 const html = await buildRemnantsReportHtml({ includeSheets: true, includeActive: true, includeArchive: true });
                 await saveReportToFolder({
                     key: null,
-                    defaultName: `Остатки_${dateStr}`,
-                    dialogTitle: '📄 Сохранить остатки PDF',
+                    defaultName: t('menu.reports.defaultRemnantsName', { date: dateStr }),
+                    dialogTitle: t('menu.reports.dialogSaveRemnantsPdf'),
                     html,
                     orientation: 'portrait',
                     category: 'remnants',
@@ -230,14 +230,15 @@ function setupExport() {
     oldBtnAll.style.display = 'none'; oldBtnSplit.style.display = 'none';
 
     const newBtn = document.createElement('button');
-    newBtn.id = 'btnExportMenu'; newBtn.textContent = '💾 Экспорт DXF'; newBtn.title = 'Экспорт в DXF';
+    newBtn.id = 'btnExportMenu'; newBtn.textContent = t('menu.export.btn');
+    newBtn.title = t('menu.export.title');
     oldBtnAll.parentNode.insertBefore(newBtn, oldBtnAll);
 
     createDropdownMenu({
         id: 'exportDropdown', triggerBtn: newBtn,
         items: [
-            { action: 'export-split', icon: '📄', title: 'По листам', desc: 'Каждый лист — отдельный DXF (для станка)' },
-            { action: 'export-all', icon: '🗂', title: 'Все листы', desc: 'Все листы в один DXF (для просмотра)' },
+            { action: 'export-split', icon: '📄', title: t('menu.export.split'), desc: t('menu.export.splitDesc') },
+            { action: 'export-all', icon: '🗂', title: t('menu.export.all'), desc: t('menu.export.allDesc') },
         ],
         onAction: (action) => {
             if (action === 'export-all') oldBtnAll.click();
@@ -252,47 +253,47 @@ function setupLabels() {
     const btn = document.getElementById('btnPrintLabels');
     if (!btn) return;
     const newBtn = btn.cloneNode(true);
-    newBtn.id = 'btnPrintLabelsMenu'; newBtn.textContent = '🏷 Этикетки';
+    newBtn.id = 'btnPrintLabelsMenu'; newBtn.textContent = t('btn.labels');
     btn.parentNode.replaceChild(newBtn, btn);
 
     createDropdownMenu({
         id: 'labelsDropdown', triggerBtn: newBtn,
         items: [
-            { action: 'save-parts-labels-pdf', icon: '📄', title: 'Сохранить этикетки деталей PDF', desc: '→ Детали\\Отчеты' },
-            { action: 'save-sheets-labels-pdf', icon: '📄', title: 'Сохранить этикетки листов PDF', desc: '→ Листы\\Отчеты' },
-            { action: 'save-remnants-labels-pdf', icon: '📄', title: 'Сохранить этикетки остатков PDF', desc: '→ Остаток\\Отчеты' },
+            { action: 'save-parts-labels-pdf', icon: '📄', title: t('menu.labels.savePartsPdf'), desc: t('menu.labels.toPartsReports') },
+            { action: 'save-sheets-labels-pdf', icon: '📄', title: t('menu.labels.saveSheetsPdf'), desc: t('menu.labels.toSheetsReports') },
+            { action: 'save-remnants-labels-pdf', icon: '📄', title: t('menu.labels.saveRemnantsPdf'), desc: t('menu.labels.toRemnantsReports') },
             { type: 'sep' },
-            { action: 'print-parts-labels', icon: '🖨', title: 'Печать этикеток деталей', desc: 'Диалог печати' },
-            { action: 'print-sheets-labels', icon: '🖨', title: 'Печать этикеток листов', desc: 'Диалог печати' },
-            { action: 'print-remnants-labels', icon: '🖨', title: 'Печать этикеток остатков', desc: 'Диалог печати' },
+            { action: 'print-parts-labels', icon: '🖨', title: t('menu.labels.printParts'), desc: t('menu.reports.printDialog') },
+            { action: 'print-sheets-labels', icon: '🖨', title: t('menu.labels.printSheets'), desc: t('menu.reports.printDialog') },
+            { action: 'print-remnants-labels', icon: '🖨', title: t('menu.labels.printRemnants'), desc: t('menu.reports.printDialog') },
         ],
         onAction: async (action) => {
             if (action === 'save-parts-labels-pdf') {
-                if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
+                if (!state.parts.length) { alert(t('alert.addPartsFirst')); return; }
                 const html = await buildLabelsHtml();
-                await saveReportToFolder({ key: 'labelsParts', defaultName: makeDefaultReportName('Этикетки_деталей'), dialogTitle: '📄 Сохранить этикетки деталей PDF', html, orientation: 'portrait', category: 'parts', subfolder: 'Отчеты', destinationHint: makeDestinationHint('parts', 'Отчеты') });
+                await saveReportToFolder({ key: 'labelsParts', defaultName: makeDefaultReportName(t('menu.labels.defaultPartsPrefix')), dialogTitle: t('menu.labels.dialogSavePartsPdf'), html, orientation: 'portrait', category: 'parts', subfolder: 'Отчеты', destinationHint: makeDestinationHint('parts', 'Отчеты') });
             } else if (action === 'save-sheets-labels-pdf') {
-                if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
+                if (!state.sheets.length) { alert(t('alert.nestFirst')); return; }
                 const html = await buildSheetLabelsHtml();
-                await saveReportToFolder({ key: 'labelsSheets', defaultName: makeDefaultReportName('Этикетки_листов'), dialogTitle: '📄 Сохранить этикетки листов PDF', html, orientation: 'portrait', category: 'sheets', subfolder: 'Отчеты', destinationHint: makeDestinationHint('sheets', 'Отчеты') });
+                await saveReportToFolder({ key: 'labelsSheets', defaultName: makeDefaultReportName(t('menu.labels.defaultSheetsPrefix')), dialogTitle: t('menu.labels.dialogSaveSheetsPdf'), html, orientation: 'portrait', category: 'sheets', subfolder: 'Отчеты', destinationHint: makeDestinationHint('sheets', 'Отчеты') });
             } else if (action === 'save-remnants-labels-pdf') {
-                if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
+                if (!state.sheets.length) { alert(t('alert.nestFirst')); return; }
                 const html = await buildRemnantLabelsHtml();
-                await saveReportToFolder({ key: 'labelsRemnants', defaultName: makeDefaultReportName('Этикетки_остатков'), dialogTitle: '📄 Сохранить этикетки остатков PDF', html, orientation: 'portrait', category: 'remnants', subfolder: 'Отчеты', destinationHint: makeDestinationHint('remnants', 'Отчеты') });
+                await saveReportToFolder({ key: 'labelsRemnants', defaultName: makeDefaultReportName(t('menu.labels.defaultRemnantsPrefix')), dialogTitle: t('menu.labels.dialogSaveRemnantsPdf'), html, orientation: 'portrait', category: 'remnants', subfolder: 'Отчеты', destinationHint: makeDestinationHint('remnants', 'Отчеты') });
             } else if (action === 'print-parts-labels') {
-                if (!state.parts.length) { alert('Сначала добавьте детали'); return; }
+                if (!state.parts.length) { alert(t('alert.addPartsFirst')); return; }
                 const html = await buildLabelsHtml();
-                const name = await askFileNameWithPath({ title: '🖨 Печать этикеток деталей', defaultName: makeDefaultReportName('Этикетки_деталей'), storageKey: 'labelsParts', saveLabel: '🖨 Печать' });
+                const name = await askFileNameWithPath({ title: t('menu.labels.dialogPrintParts'), defaultName: makeDefaultReportName(t('menu.labels.defaultPartsPrefix')), storageKey: 'labelsParts', saveLabel: t('menu.reports.printBtn') });
                 if (name) doPrint(html, 'portrait', name);
             } else if (action === 'print-sheets-labels') {
-                if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
+                if (!state.sheets.length) { alert(t('alert.nestFirst')); return; }
                 const html = await buildSheetLabelsHtml();
-                const name = await askFileNameWithPath({ title: '🖨 Печать этикеток листов', defaultName: makeDefaultReportName('Этикетки_листов'), storageKey: 'labelsSheets', saveLabel: '🖨 Печать' });
+                const name = await askFileNameWithPath({ title: t('menu.labels.dialogPrintSheets'), defaultName: makeDefaultReportName(t('menu.labels.defaultSheetsPrefix')), storageKey: 'labelsSheets', saveLabel: t('menu.reports.printBtn') });
                 if (name) doPrint(html, 'portrait', name);
             } else if (action === 'print-remnants-labels') {
-                if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); return; }
+                if (!state.sheets.length) { alert(t('alert.nestFirst')); return; }
                 const html = await buildRemnantLabelsHtml();
-                const name = await askFileNameWithPath({ title: '🖨 Печать этикеток остатков', defaultName: makeDefaultReportName('Этикетки_остатков'), storageKey: 'labelsRemnants', saveLabel: '🖨 Печать' });
+                const name = await askFileNameWithPath({ title: t('menu.labels.dialogPrintRemnants'), defaultName: makeDefaultReportName(t('menu.labels.defaultRemnantsPrefix')), storageKey: 'labelsRemnants', saveLabel: t('menu.reports.printBtn') });
                 if (name) doPrint(html, 'portrait', name);
             }
         },
@@ -307,8 +308,8 @@ async function setupProject() {
 
     const newBtn = document.createElement('button');
     newBtn.id = 'btnProjectMenu';
-    newBtn.textContent = '📁 Проект';
-    newBtn.title = 'Управление проектом';
+    newBtn.textContent = t('menu.project.btn');
+    newBtn.title = t('menu.project.title');
     btnSave.parentNode.insertBefore(newBtn, btnSave);
 
     let recentItems = [];
@@ -333,18 +334,18 @@ async function setupProject() {
     }
 
     const items = [
-        { action: 'load', icon: '📂', title: 'Открыть проект', desc: 'Выбрать файл в проводнике' },
-        { action: 'save', icon: '💾', title: 'Сохранить проект…', desc: 'Сохранить в папку Проектов', hotkey: 'Ctrl+S' },
+        { action: 'load', icon: '📂', title: t('menu.project.open'), desc: t('menu.project.openDesc') },
+        { action: 'save', icon: '💾', title: t('menu.project.save'), desc: t('menu.project.saveDesc'), hotkey: 'Ctrl+S' },
     ];
 
     if (recentItems.length) {
         items.push({ type: 'sep' });
-        items.push({ action: 'noop', icon: '📌', title: 'Недавние проекты', desc: '', disabled: true });
+        items.push({ action: 'noop', icon: '📌', title: t('menu.project.recent'), desc: '', disabled: true });
         items.push(...recentItems);
     }
 
     items.push({ type: 'sep' });
-    items.push({ action: 'qr-project', icon: '📱', title: 'QR-код проекта…', desc: 'Сгенерировать QR для быстрого доступа' });
+    items.push({ action: 'qr-project', icon: '📱', title: t('menu.project.qr'), desc: t('menu.project.qrDesc') });
 
     createDropdownMenu({
         id: 'projectDropdown', triggerBtn: newBtn, items: items,
@@ -356,7 +357,7 @@ async function setupProject() {
             else if (action === 'qr-project') openQrProjectDialog();
             else if (action.startsWith('load-')) {
                 const fname = action.replace('load-', '');
-                setStatus(`Загрузка ${fname}...`);
+                setStatus(t('status.loadingProject', { name: fname }));
                 const dummyEl = document.createElement('div');
                 dummyEl.style.display = 'none';
                 document.body.appendChild(dummyEl);
@@ -375,20 +376,21 @@ function setupTools() {
     btnAutofit.style.display = 'none'; btnCatalog.style.display = 'none';
 
     const newBtn = document.createElement('button');
-    newBtn.id = 'btnToolsMenu'; newBtn.textContent = '🛠 Инструменты'; newBtn.title = 'Дополнительные инструменты';
+    newBtn.id = 'btnToolsMenu'; newBtn.textContent = t('menu.tools.btn');
+    newBtn.title = t('menu.tools.title');
     btnInfo.parentNode.insertBefore(newBtn, btnInfo);
 
     createDropdownMenu({
         id: 'toolsDropdown', triggerBtn: newBtn,
         items: [
-            { action: 'scan-qr', icon: '📷', title: 'Сканировать QR', desc: 'Считать параметры листа или загрузить деталь/проект', hotkey: 'Ctrl+Q' },
-            { action: 'import-list', icon: '📋', title: 'Импорт из списка', desc: 'Вставить номера деталей из мессенджера' },
+            { action: 'scan-qr', icon: '📷', title: t('menu.tools.scanQr'), desc: t('menu.tools.scanQrDesc'), hotkey: 'Ctrl+Q' },
+            { action: 'import-list', icon: '📋', title: t('menu.tools.importList'), desc: t('menu.tools.importListDesc') },
             { type: 'sep' },
-            { action: 'autofit', icon: '🎯', title: 'Подбор заготовки', desc: 'Автоматический подбор размера листа' },
-            { action: 'catalog', icon: '📚', title: 'Каталог остатков', desc: 'Список остатков из папки' },
-            { action: 'shipment', icon: '📦', title: 'Подготовить в цех', desc: 'Комплект документов' },
-            { action: 'toggle-names', icon: '🔤', title: 'Показывать названия', desc: 'Отображать имена деталей на холсте', type: 'checkbox', checked: state.showNames !== false },
-            { action: 'toggle-cut-order', icon: '🔢', title: 'Показывать номера реза', desc: 'Номера в правом верхнем углу деталей', type: 'checkbox', checked: state.showCutOrder !== false },
+            { action: 'autofit', icon: '🎯', title: t('menu.tools.autofit'), desc: t('menu.tools.autofitDesc') },
+            { action: 'catalog', icon: '📚', title: t('menu.tools.catalog'), desc: t('menu.tools.catalogDesc') },
+            { action: 'shipment', icon: '📦', title: t('menu.tools.shipment'), desc: t('menu.tools.shipmentDesc') },
+            { action: 'toggle-names', icon: '🔤', title: t('menu.tools.toggleNames'), desc: t('menu.tools.toggleNamesDesc'), type: 'checkbox', checked: state.showNames !== false },
+            { action: 'toggle-cut-order', icon: '🔢', title: t('menu.tools.toggleCutOrder'), desc: t('menu.tools.toggleCutOrderDesc'), type: 'checkbox', checked: state.showCutOrder !== false },
         ],
         onAction: (action, isChecked) => {
             if (action === 'scan-qr') openQrScanner();

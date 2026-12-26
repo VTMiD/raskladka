@@ -1,14 +1,15 @@
 // js/report/finance.js
 import { setStatus } from '../utils.js';
+import { t } from '../../i18n/i18n.js';
 
 const FINANCE_KEY = 'raskladka.finance.v1';
 
 const DEFAULT_FINANCE = {
-  materialPrice: 0,   // руб/м2
-  kgPrice: 0,         // руб/кг
-  machineHour: 0,     // руб/час
-  piercePrice: 0,     // руб/шт
-  cutPrice: 0         // руб/метр
+  materialPrice: 0,
+  kgPrice: 0,
+  machineHour: 0,
+  piercePrice: 0,
+  cutPrice: 0
 };
 
 export function getFinanceParams() {
@@ -36,43 +37,43 @@ export function openFinanceModal() {
   modal.innerHTML = `
     <div class="modal-window" style="width:520px">
       <div class="modal-header" style="background:#eaf9ec;border-bottom-color:#9ed5a4;color:#1a6a25">
-        <span style="font-size:18px;">💰 Экономика и финансы</span>
+        <span style="font-size:18px;">${t('finance.title')}</span>
         <button class="close-btn" id="finClose" style="color:#1a6a25;font-size:24px;">✕</button>
       </div>
       <div class="modal-body">
         <div class="hint" style="margin-bottom:15px; color:#555; font-size:15px;">
-          Введите актуальные цены для расчета себестоимости раскроя.<br>
-          Если какой-то параметр вам не нужен, оставьте <b>0</b>.
+          ${t('finance.hint')}<br>
+          ${t('finance.hintZero')}
         </div>
         
         <div class="row" style="margin-bottom:12px">
-          <label style="flex:1; font-size:16px; font-weight:500;">Цена металла (руб/м²)</label>
+          <label style="flex:1; font-size:16px; font-weight:500;">${t('finance.materialPrice')}</label>
           <input id="finMaterial" type="number" min="0" step="10" value="${params.materialPrice}" style="font-size:18px; padding:8px; width:130px;">
         </div>
 
         <div class="row" style="margin-bottom:12px; background:#eaf4ff; padding:6px; border-radius:4px;">
-          <label style="flex:1; font-size:16px; font-weight:500; color:#004a99;">Цена металла (руб/кг)</label>
+          <label style="flex:1; font-size:16px; font-weight:500; color:#004a99;">${t('finance.kgPrice')}</label>
           <input id="finKg" type="number" min="0" step="1" value="${params.kgPrice}" style="font-size:18px; padding:8px; width:130px; border-color:#4a90d9;">
         </div>
         
         <div class="row" style="margin-bottom:12px">
-          <label style="flex:1; font-size:16px; font-weight:500;">Работа станка (руб/час)</label>
+          <label style="flex:1; font-size:16px; font-weight:500;">${t('finance.machineHour')}</label>
           <input id="finMachine" type="number" min="0" step="50" value="${params.machineHour}" style="font-size:18px; padding:8px; width:130px;">
         </div>
         
         <div class="row" style="margin-bottom:12px">
-          <label style="flex:1; font-size:16px; font-weight:500;">Стоимость 1 врезки (руб/шт)</label>
+          <label style="flex:1; font-size:16px; font-weight:500;">${t('finance.piercePrice')}</label>
           <input id="finPierce" type="number" min="0" step="0.5" value="${params.piercePrice}" style="font-size:18px; padding:8px; width:130px;">
         </div>
         
         <div class="row" style="margin-bottom:12px">
-          <label style="flex:1; font-size:16px; font-weight:500;">Стоимость 1 метра реза (руб/м)</label>
+          <label style="flex:1; font-size:16px; font-weight:500;">${t('finance.cutPrice')}</label>
           <input id="finCut" type="number" min="0" step="1" value="${params.cutPrice}" style="font-size:18px; padding:8px; width:130px;">
         </div>
       </div>
       <div class="modal-footer" style="padding:15px;">
-        <button id="finSave" class="primary" style="background:#1a6a25;border-color:#114d19;font-size:16px; padding:8px 20px;">💾 Сохранить</button>
-        <button id="finCancel" style="font-size:16px; padding:8px 20px;">Отмена</button>
+        <button id="finSave" class="primary" style="background:#1a6a25;border-color:#114d19;font-size:16px; padding:8px 20px;">${t('common.save')}</button>
+        <button id="finCancel" style="font-size:16px; padding:8px 20px;">${t('common.cancel')}</button>
       </div>
     </div>
   `;
@@ -95,7 +96,7 @@ export function openFinanceModal() {
     
     saveFinanceParams(newParams);
     close();
-    setStatus('💰 Настройки финансов сохранены');
+    setStatus(t('finance.saved'));
     
     import('./report.js').then(m => m.updateReport()).catch(() => {});
   };
