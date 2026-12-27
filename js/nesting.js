@@ -1,10 +1,11 @@
+import { t } from '../i18n/i18n.js';
 import { rotatePart, polysCollide, isPartInsideSheetPolygon } from './geometry.js';
 import { sleep } from './utils.js';
 
 export const STRATEGIES = [
-  { key:'area',   name:'по площади',    cmp:(a,b)=>b.area-a.area       || b.maxDim-a.maxDim },
-  { key:'width',  name:'по длине (X)',  cmp:(a,b)=>b.width-a.width     || b.height-a.height || b.area-a.area },
-  { key:'height', name:'по ширине (Y)', cmp:(a,b)=>b.height-a.height   || b.width-a.width   || b.area-a.area },
+  { key:'area',   get name(){ return t('ex.nesting.stratArea'); },    cmp:(a,b)=>b.area-a.area       || b.maxDim-a.maxDim },
+  { key:'width',  get name(){ return t('ex.nesting.stratWidth'); },   cmp:(a,b)=>b.width-a.width     || b.height-a.height || b.area-a.area },
+  { key:'height', get name(){ return t('ex.nesting.stratHeight'); },  cmp:(a,b)=>b.height-a.height   || b.width-a.width   || b.area-a.area },
 ];
 
 function cellKey(gx, gy){ return gx * 1000000 + gy; }
@@ -441,7 +442,7 @@ export async function nestWithOrder(parts, params, cmp, onProgress, seedSheets, 
   const { sheetW, sheetH, edge, kerf, gap, rotMode, maxSheets, sheetPolygons } = params;
   const nestInHoles = params.nestInHoles !== false;
   const W = sheetW - 2*edge, H = sheetH - 2*edge;
-  if (W <= 0 || H <= 0) throw new Error('Слишком большой отступ от края');
+  if (W <= 0 || H <= 0) throw new Error(t('ex.nesting.edgeTooLarge'));
   const buffer = kerf + gap;
   const angles = rotMode === 4 ? [0,90,180,270] : rotMode === 2 ? [0,90] : [0];
 
@@ -511,8 +512,8 @@ export async function nest(parts, params, onProgress, strategyKey, seedSheets, s
   const runs = [];
   for (const strat of useStrategies){
     if (strat.key === 'area'){
-      runs.push({ strat, order: 'row', label: 'площадь (построчно)' });
-      runs.push({ strat, order: 'col', label: 'площадь (постолбцово)' });
+      runs.push({ strat, order: 'row', label: t('ex.nesting.areaByRow') });
+      runs.push({ strat, order: 'col', label: t('ex.nesting.areaByCol') });
     } else {
       runs.push({ strat, order: null, label: strat.name });
     }
@@ -526,7 +527,7 @@ export async function nest(parts, params, onProgress, strategyKey, seedSheets, s
     }
     const run = runs[s];
     const r = await nestWithOrder(parts, params, run.strat.cmp, p => {
-      if (onProgress) onProgress((s + p) / N, `Стратегия ${s + 1} из ${N}: ${run.label}`);
+      if (onProgress) onProgress((s + p) / N, t('ex.nesting.strategyProgress', { i: s + 1, n: N, label: run.label }));
     }, seedSheets, shouldStop, run.strat.key, run.order);
 
     if (r.cancelled){

@@ -8,6 +8,7 @@ import { renderPartsTable } from '../parts.js';
 import { updateReport } from '../report/report.js';
 import { pushHistory } from '../history.js';
 import { loadProjectFromServer } from './project-manager.js';
+import { t } from '../../i18n/i18n.js';
 
 function playBeep() {
     try {
@@ -27,7 +28,7 @@ function playBeep() {
 
 async function loadPartFromFolder(fileName, resultEl) {
     if (!isServerAvailable()) {
-        const msg = '⚠ Загрузка детали по QR доступна только при запущенном локальном сервере (папка «Детали»).';
+        const msg = t('md.qr.partLoadServerOnly');
         setStatus(msg);
         if (resultEl) resultEl.textContent = msg;
         return;
@@ -37,7 +38,7 @@ async function loadPartFromFolder(fileName, resultEl) {
         const response = await fetch('/api/get-dxf?name=' + encodeURIComponent(fullName));
         if (!response.ok) {
             const err = await response.json();
-            throw new Error(err.error || 'Файл не найден');
+            throw new Error(err.error || t('md.qr.fileNotFound'));
         }
         const text = await response.text();
         const part = parseDxfText(text, fullName);
@@ -47,10 +48,10 @@ async function loadPartFromFolder(fileName, resultEl) {
         let msg;
         if (existing) {
             existing.qty++;
-            msg = `✅ Деталь «${part.name}» добавлена (кол-во: ${existing.qty})`;
+            msg = t('md.qr.partAddedQty', { name: part.name, qty: existing.qty });
         } else {
             state.parts.push(part);
-            msg = `✅ Деталь «${part.name}» добавлена в список`;
+            msg = t('md.qr.partAdded', { name: part.name });
         }
         setStatus(msg);
         if (resultEl) resultEl.textContent = msg;
@@ -59,7 +60,7 @@ async function loadPartFromFolder(fileName, resultEl) {
         pushHistory();
     } catch (err) {
         console.error(err);
-        const msg = `❌ Ошибка: Файл ${fullName} не найден в папке Детали!`;
+        const msg = t('md.qr.partNotFound', { name: fullName });
         setStatus(msg);
         if (resultEl) resultEl.textContent = msg;
     }
@@ -84,15 +85,15 @@ function applyScannedSheetData(data, resultEl) {
     let msg = '';
     if (data.kind === 'remnant' || data.k === 'r') {
         const p = readParams();
-        const name = `Остаток_${data.w}x${data.h}`;
+        const name = t('md.qr.remnantProfileName', { w: data.w, h: data.h });
         const newProf = { id: 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6), name, nameCustom: true, params: p };
         profilesStore.profiles.push(newProf);
         profilesStore.activeId = newProf.id;
         saveProfiles();
         renderProfileSelect();
-        msg = `✅ Остаток установлен в заготовку: ${data.w} × ${data.h} мм`;
+        msg = t('md.qr.remnantApplied', { w: data.w, h: data.h });
     } else if (data.kind === 'sheet') {
-        msg = `✅ Лист установлен в заготовку: ${data.w} × ${data.h} × ${data.t} мм`;
+        msg = t('md.qr.sheetApplied', { w: data.w, h: data.h, t: data.t });
     }
     setStatus(msg);
     if (resultEl) resultEl.textContent = msg;
@@ -105,7 +106,7 @@ function applyScannedSheetData(data, resultEl) {
 // ═══ НОВОЕ: обработка REMNANT:ID ═══
 async function loadRemnantFromFolder(remnantId, resultEl) {
     if (!isServerAvailable()) {
-        const msg = '⚠ Загрузка остатка по QR доступна только при запущенном локальном сервере (папка «Остаток»).';
+        const msg = t('md.qr.remnantLoadServerOnly');
         setStatus(msg);
         if (resultEl) resultEl.textContent = msg;
         return;
@@ -114,11 +115,11 @@ async function loadRemnantFromFolder(remnantId, resultEl) {
     try {
         const res = await fetch('/api/list-remnants');
         const data = await res.json();
-        if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
+        if (!data.ok) throw new Error(data.error || t('md.qr.serverError'));
         const files = data.files || [];
         const f = files.find(x => x.file === cleanId);
         if (!f) {
-            throw new Error(`Остаток «${cleanId}» не найден в папке «Остаток»`);
+            throw new Error(t('md.qr.remnantNotFound', { id: cleanId }));
         }
 
         // Подставляем размеры и толщину
@@ -148,7 +149,7 @@ async function loadRemnantFromFolder(remnantId, resultEl) {
         draw();
         updateReport();
 
-        const msg = `✅ Остаток «${f.file}» загружен: ${Math.round(f.width)}×${Math.round(f.height)}×${f.thickness} мм`;
+        const msg = t('md.qr.remnantLoaded', { file: f.file, w: Math.round(f.width), h: Math.round(f.height), t: f.thickness });
         setStatus(msg);
         if (resultEl) resultEl.textContent = msg;
     } catch (err) {
@@ -166,11 +167,11 @@ export async function openQrScanner() {
                 const s = document.createElement('script');
                 s.src = 'js/lib/jsQR.min.js';
                 s.onload = res;
-                s.onerror = () => rej(new Error('Не удалось загрузить локальный jsQR.min.js'));
+                s.onerror = () => rej(new Error(t('md.qr.jsqrLocalFail')));
                 document.head.appendChild(s);
             });
         } catch (err) {
-            alert('Не удалось загрузить jsQR.\nУбедитесь, что файл js/lib/jsQR.min.js существует.\n\n' + err.message);
+            alert(t('md.qr.alertJsqrFail', { msg: err.message }));
             return;
         }
     }
@@ -181,7 +182,7 @@ export async function openQrScanner() {
     modal.innerHTML = `
     <div class="modal-window" style="width:560px">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>📷 Сканирование QR</span>
+        <span>${t('md.qr.title')}</span>
         <button class="close-btn" id="qrClose" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body" style="text-align:center">
@@ -189,10 +190,10 @@ export async function openQrScanner() {
           <video id="qrVideo" autoplay playsinline muted style="width:100%;max-width:500px;border-radius:6px;border:2px solid #004a99"></video>
           <canvas id="qrCanvas" style="display:none"></canvas>
         </div>
-        <div id="qrStatus" style="margin-top:10px;font-size:15px;font-weight:bold;color:#555">Наведите камеру на QR-код:</div>
+        <div id="qrStatus" style="margin-top:10px;font-size:15px;font-weight:bold;color:#555">${t('md.qr.pointCamera')}</div>
         <div id="qrResult" style="margin-top:10px;font-size:14px;color:#080;font-weight:bold;white-space:pre-line;text-align:center;background:#ecf9ec;padding:10px;border-radius:6px;border:1px solid #a8e8b8;display:none"></div>
       </div>
-      <div class="modal-footer"><button id="qrCloseBtn">Закрыть</button></div>
+      <div class="modal-footer"><button id="qrCloseBtn">${t('common.close')}</button></div>
     </div>`;
     document.body.appendChild(modal);
 
@@ -220,7 +221,7 @@ export async function openQrScanner() {
         video.srcObject = stream;
         await video.play();
     } catch (err) {
-        statusEl.textContent = '❌ Нет доступа к камере: ' + err.message;
+        statusEl.textContent = t('md.qr.cameraDenied', { msg: err.message });
         statusEl.style.color = '#c00';
         return;
     }
@@ -239,10 +240,10 @@ export async function openQrScanner() {
         if (code && code.data) {
             detected = true;
             playBeep();
-            statusEl.textContent = '✅ QR распознан';
+            statusEl.textContent = t('md.qr.recognized');
             statusEl.style.color = '#080';
             resultEl.style.display = 'block';
-            resultEl.textContent = 'Обработка данных...';
+            resultEl.textContent = t('md.qr.processing');
 
             const cleanData = String(code.data).trim();
             

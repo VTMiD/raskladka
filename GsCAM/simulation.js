@@ -1,6 +1,7 @@
 // GsCAM/simulation.js
 import { parseGcode, segmentOps } from './gcode-parser.js';
 import { readParams } from '../js/params.js';
+import { t } from '../i18n/i18n.js';
 
 const SIM_SPEED_KEY = 'raskladka.simSpeed.v1';
 const SIM_SOUND_KEY = 'raskladka.simSound.v1';
@@ -120,12 +121,12 @@ class PlasmaSound {
   stop() { this.setTorch(false); if (this.ctx) { try { this.ctx.close(); } catch (_) {} this.ctx = null; } }
 }
 
-export function openSimulation(gcodeText, title = 'Симуляция резки') {
+export function openSimulation(gcodeText, title = t('sim.title')) {
   const existing = document.getElementById('gscam-sim-overlay');
   if (existing) existing.remove();
 
   const ops = parseGcode(gcodeText);
-  if (!ops.length) { alert('В G-коде нет движений — нечего симулировать'); return; }
+  if (!ops.length) { alert(t('sim.noMovements')); return; }
   const segs = segmentOps(ops);
 
   let maxFeed = 1500;
@@ -231,57 +232,57 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
     <div class="gscam-sim-panel">
       <div class="gscam-sim-header">
         <span>▶ ${title}</span>
-        <span class="gscam-sim-title-info">${ops.length} операций · ${Math.round(totalLen)} мм · контуров: ${contourBBox.size}</span>
-        <button class="gscam-sim-sound-btn" id="btnSimSound" title="${soundEngine.enabled ? 'Выключить звук' : 'Включить звук'}">
+        <span class="gscam-sim-title-info">${t('sim.headerInfo', { ops: ops.length, mm: Math.round(totalLen), contours: contourBBox.size })}</span>
+        <button class="gscam-sim-sound-btn" id="btnSimSound" title="${soundEngine.enabled ? t('sim.soundOff') : t('sim.soundOn')}">
           ${soundEngine.enabled ? '🔊' : '🔇'}
         </button>
-        <button class="gscam-sim-close" title="Закрыть">✕</button>
+        <button class="gscam-sim-close" title="${t('common.close')}">✕</button>
       </div>
       <div class="gscam-sim-canvas-wrap">
         <canvas class="gscam-sim-canvas"></canvas>
         <div class="gscam-sim-hud">
-          <div class="gscam-sim-hud-section">📐 Положение</div>
+          <div class="gscam-sim-hud-section">${t('sim.sectionPos')}</div>
           <div class="gscam-sim-hud-row">
             <span class="gscam-sim-hud-label">X</span>
             <span class="gscam-sim-hud-val" data-hud="x">0.0</span>
-            <span class="gscam-sim-hud-unit">мм</span>
+            <span class="gscam-sim-hud-unit">${t('units.mm')}</span>
           </div>
           <div class="gscam-sim-hud-row">
             <span class="gscam-sim-hud-label">Y</span>
             <span class="gscam-sim-hud-val" data-hud="y">0.0</span>
-            <span class="gscam-sim-hud-unit">мм</span>
+            <span class="gscam-sim-hud-unit">${t('units.mm')}</span>
           </div>
           <div class="gscam-sim-hud-divider"></div>
-          <div class="gscam-sim-hud-section">⚡ Подача</div>
+          <div class="gscam-sim-hud-section">${t('sim.sectionFeed')}</div>
           <div class="gscam-sim-hud-speed" data-hud="speed">F0</div>
           <div class="gscam-sim-hud-state" data-hud="state">—</div>
           
           <!-- ═══ БЛОК СТАТИСТИКИ ═══ -->
           <div class="gscam-sim-hud-divider"></div>
-          <div class="gscam-sim-hud-section">📊 Отчёт по резке</div>
-          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">Длина:</span><span class="gscam-sim-hud-val" id="statLengthSim">—</span></div>
-          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">Врезки:</span><span class="gscam-sim-hud-val" id="statPiercesSim">—</span></div>
-          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">Медл:</span><span class="gscam-sim-hud-val" id="statSlowSim" style="color:#ffd24a">—</span></div>
-          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">Единый:</span><span class="gscam-sim-hud-val" id="statCommonSim" style="color:#00ccff">—</span></div>
-          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">Время:</span><span class="gscam-sim-hud-val" id="statTimeSim">—</span></div>
+          <div class="gscam-sim-hud-section">${t('sim.sectionStats')}</div>
+          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">${t('sim.statLength')}</span><span class="gscam-sim-hud-val" id="statLengthSim">—</span></div>
+          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">${t('sim.statPierces')}</span><span class="gscam-sim-hud-val" id="statPiercesSim">—</span></div>
+          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">${t('sim.statSlow')}</span><span class="gscam-sim-hud-val" id="statSlowSim" style="color:#ffd24a">—</span></div>
+          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">${t('sim.statCommon')}</span><span class="gscam-sim-hud-val" id="statCommonSim" style="color:#00ccff">—</span></div>
+          <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">${t('sim.statTime')}</span><span class="gscam-sim-hud-val" id="statTimeSim">—</span></div>
         </div>
       </div>
       <div class="gscam-sim-controls">
-        <button class="gscam-sim-btn" data-act="reset" title="В начало">⏮</button>
-        <button class="gscam-sim-btn primary" data-act="play" title="Пуск/пауза">▶</button>
+        <button class="gscam-sim-btn" data-act="reset" title="${t('sim.toStart')}">⏮</button>
+        <button class="gscam-sim-btn primary" data-act="play" title="${t('sim.playPause')}">▶</button>
         <label class="gscam-sim-speed">
-          Скорость:
+          ${t('sim.speed')}
           <select>
             ${SPEED_OPTIONS.map(v => `<option value="${v}" ${v === savedSpeed ? 'selected' : ''}>${v}×</option>`).join('')}
           </select>
         </label>
         <input type="range" class="gscam-sim-progress" min="0" max="1000" value="0">
-        <span class="gscam-sim-status">Готов</span>
+        <span class="gscam-sim-status">${t('sim.ready')}</span>
       </div>
       <div class="gscam-sim-info">
-        <span data-info="line">Строка: —</span>
-        <span data-info="op">Операция: —</span>
-        <span data-info="contour">Контур: —</span>
+        <span data-info="line">${t('sim.line', { v: '—' })}</span>
+        <span data-info="op">${t('sim.op', { v: '—' })}</span>
+        <span data-info="contour">${t('sim.contour', { v: '—' })}</span>
         <span data-info="prog">0%</span>
       </div>
     </div>`;
@@ -297,11 +298,11 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
     
     const fmtVal = (num, unit) => `${num}<small>${unit}</small>`;
     
-    if (elLen) elLen.innerHTML = fmtVal(cutLengthM, ' м');
-    if (elPierce) elPierce.innerHTML = fmtVal(pierceCount, ' шт');
-    if (elSlow) elSlow.innerHTML = fmtVal(slowPierceCount, ' шт');
-    if (elCommon) elCommon.innerHTML = fmtVal(commonLineM, ' м');
-    if (elTime) elTime.innerHTML = fmtVal(timeMin, ' мин');
+    if (elLen) elLen.innerHTML = fmtVal(cutLengthM, ' ' + t('units.m'));
+    if (elPierce) elPierce.innerHTML = fmtVal(pierceCount, ' ' + t('sim.unitPcs'));
+    if (elSlow) elSlow.innerHTML = fmtVal(slowPierceCount, ' ' + t('sim.unitPcs'));
+    if (elCommon) elCommon.innerHTML = fmtVal(commonLineM, ' ' + t('units.m'));
+    if (elTime) elTime.innerHTML = fmtVal(timeMin, ' ' + t('sim.unitMin'));
   }, 50);
 
   const canvas = overlay.querySelector('.gscam-sim-canvas');
@@ -495,7 +496,7 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
         ctx.textAlign = 'left';
         ctx.shadowColor = '#ff00ff';
         ctx.shadowBlur = 12;
-        ctx.fillText(`⚡ МЕДЛЕННЫЙ ВРЕЗ (F${Math.round(state.lastSlowFeed)})`, px + 20, py - 20);
+        ctx.fillText(t('sim.slowBadge', { f: Math.round(state.lastSlowFeed) }), px + 20, py - 20);
         ctx.shadowBlur = 0;
         ctx.strokeStyle = '#ff00ff';
         ctx.lineWidth = 2.5;
@@ -514,17 +515,17 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
     if (state.slowPierceUntil && performance.now() < state.slowPierceUntil) {
       hudSpeed.textContent = `F${Math.round(state.lastSlowFeed)}`;
       hudSpeed.className = 'gscam-sim-hud-speed slow';
-      hudState.textContent = '⚡ Медленный врез';
+      hudState.textContent = t('sim.stateSlow');
     } else {
       hudSpeed.textContent = `F${Math.round(currentFeed)}`;
       hudSpeed.className = 'gscam-sim-hud-speed';
       if (currentKind === 'rapid') {
         hudSpeed.classList.add('rapid');
-        hudState.textContent = '⏩ Холостой ход';
+        hudState.textContent = t('sim.stateRapid');
       } else if (currentKind === 'lead-in') {
-        hudState.textContent = '🎯 Врезание';
+        hudState.textContent = t('sim.stateLeadIn');
       } else if (currentKind === 'cut') {
-        hudState.textContent = '🔥 Резка';
+        hudState.textContent = t('sim.stateCut');
       } else {
         hudState.textContent = '—';
       }
@@ -536,25 +537,25 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
     ctx.font = '11px monospace';
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
-    ctx.fillText(`1 px = ${(1 / v.scale).toFixed(2)} мм`, 10, rect.height - 70);
+    ctx.fillText(t('sim.scaleNote', { v: (1 / v.scale).toFixed(2) }), 10, rect.height - 70);
 
     const pct = totalLen > 0 ? Math.round(100 * state.progress / totalLen) : 0;
     progEl.textContent = pct + '%';
-    lineEl.textContent = currentLineNo ? `Строка: N${String(currentLineNo).padStart(4, '0')}` : 'Строка: —';
-    opEl.textContent = `Операция: ${currentOpIdx >= 0 ? '#' + (currentOpIdx + 1) : '—'}`;
-    contourEl.textContent = currentContourId > 0 ? `Контур: #${currentContourId} / ${contourBBox.size}` : `Контур: — / ${contourBBox.size}`;
+    lineEl.textContent = t('sim.line', { v: currentLineNo ? `N${String(currentLineNo).padStart(4, '0')}` : '—' });
+    opEl.textContent = t('sim.op', { v: currentOpIdx >= 0 ? '#' + (currentOpIdx + 1) : '—' });
+    contourEl.textContent = t('sim.contour', { v: currentContourId > 0 ? `#${currentContourId} / ${contourBBox.size}` : `— / ${contourBBox.size}` });
     progressEl.value = String(Math.round(1000 * state.progress / Math.max(1, totalLen)));
 
     if (state.slowPierceUntil && performance.now() < state.slowPierceUntil) {
-      statusEl.textContent = `⚡ Медленный врез (был F${Math.round(state.lastSlowFeed)})`;
+      statusEl.textContent = t('sim.statusSlow', { f: Math.round(state.lastSlowFeed) });
     } else if (currentKind === 'rapid') {
-      statusEl.textContent = '⏩ Холостой ход';
+      statusEl.textContent = t('sim.stateRapid');
     } else if (currentKind === 'lead-in') {
-      statusEl.textContent = '🎯 Врезание';
+      statusEl.textContent = t('sim.stateLeadIn');
     } else if (currentKind === 'cut') {
-      statusEl.textContent = `🔥 Резка (F${Math.round(currentFeed)})`;
+      statusEl.textContent = t('sim.stateCutFeed', { f: Math.round(currentFeed) });
     } else {
-      statusEl.textContent = state.playing ? '…' : 'Пауза';
+      statusEl.textContent = state.playing ? '…' : t('sim.paused');
     }
   }
 
@@ -565,11 +566,11 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     const items = [
-      { color: palette.cutDone, label: 'Вырезано', dash: [] },
-      { color: palette.cutCurrent, label: 'Текущий рез', dash: [] },
-      { color: palette.leadIn, label: 'Врезание', dash: [] },
-      { color: palette.rapid, label: 'Холостой ход', dash: [4, 4] },
-      { color: palette.bbox, label: 'Рамка контура', dash: [6, 4] },
+      { color: palette.cutDone, label: t('sim.legendDone'), dash: [] },
+      { color: palette.cutCurrent, label: t('sim.legendCurrent'), dash: [] },
+      { color: palette.leadIn, label: t('sim.legendLeadIn'), dash: [] },
+      { color: palette.rapid, label: t('sim.legendRapid'), dash: [4, 4] },
+      { color: palette.bbox, label: t('sim.legendBbox'), dash: [6, 4] },
     ];
     let cx = x;
     for (const it of items) {
@@ -654,7 +655,7 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
     if (state.progress >= totalLen) {
       state.playing = false;
       btnPlay.textContent = '▶';
-      statusEl.textContent = 'Готово';
+      statusEl.textContent = t('sim.done');
       state.rafId = null;
       soundEngine.setTorch(false);
       return;
@@ -667,14 +668,14 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
     state.playing = true;
     state.lastTs = 0;
     btnPlay.textContent = '⏸';
-    statusEl.textContent = 'Идёт резка…';
+    statusEl.textContent = t('sim.cutting');
     soundEngine.init();
     if (!state.rafId) state.rafId = requestAnimationFrame(tick);
   }
   function pause() {
     state.playing = false;
     btnPlay.textContent = '▶';
-    statusEl.textContent = 'Пауза';
+    statusEl.textContent = t('sim.paused');
     soundEngine.setTorch(false);
     if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
   }
@@ -686,7 +687,7 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
     state.progress = 0; 
     state.slowPierceUntil = 0;
     state.lastSlowFeed = 0;
-    statusEl.textContent = 'В начало'; 
+    statusEl.textContent = t('sim.toStart'); 
     soundEngine.setTorch(false); 
     draw(); 
   });
@@ -695,7 +696,7 @@ export function openSimulation(gcodeText, title = 'Симуляция резки
     const newVal = !soundEngine.enabled;
     soundEngine.setEnabled(newVal);
     btnSound.textContent = newVal ? '🔊' : '🔇';
-    btnSound.title = newVal ? 'Выключить звук' : 'Включить звук';
+    btnSound.title = newVal ? t('sim.soundOff') : t('sim.soundOn');
   });
   
   speedSel.addEventListener('change', () => { state.speed = parseFloat(speedSel.value) || 20; saveSimSpeed(state.speed); });

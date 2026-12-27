@@ -8,6 +8,7 @@ import { openSimulation } from './simulation.js';
 import { openShipmentModal } from './shipment.js';
 import { downloadPlayerHtmlForSheet } from './export-player.js';
 import { getCurrentProjectName } from '../js/project-io.js';
+import { t } from '../i18n/i18n.js';
 
 export function bindGsCamUI() {
   injectStyles();
@@ -28,8 +29,8 @@ function createButton() {
   if (btn) return btn;
   btn = document.createElement('button');
   btn.id = 'btnExportGcode';
-  btn.textContent = '⚙ G-code';
-  btn.title = 'Экспорт G-code (постпроцессор AMN Tech THC)';
+  btn.textContent = t('btn.gcode');
+  btn.title = t('btn.gcodeTitle');
   const ref = document.getElementById('btnExportMenu');
   if (ref && ref.parentNode) ref.parentNode.insertBefore(btn, ref.nextSibling);
   else document.body.appendChild(btn);
@@ -41,8 +42,8 @@ function createShipmentButton() {
   if (btn) return btn;
   btn = document.createElement('button');
   btn.id = 'btnShipment';
-  btn.textContent = '📦 В цех';
-  btn.title = 'Подготовить комплект документов в цех';
+  btn.textContent = t('btn.shipment');
+  btn.title = t('btn.shipmentTitle');
   const ref = document.getElementById('btnExportGcode');
   if (ref && ref.parentNode) ref.parentNode.insertBefore(btn, ref.nextSibling);
   else document.body.appendChild(btn);
@@ -145,7 +146,7 @@ function suggestGcodeBase(sheetIdx, thickness) {
 
 function askGcodeOptions() {
   return new Promise(resolve => {
-    if (!state.sheets.length) { alert('Сначала нажмите «Разложить»'); resolve(null); return; }
+    if (!state.sheets.length) { alert(t('alert.nestFirst')); resolve(null); return; }
 
     const params = readParams();
     const posts = listPosts();
@@ -199,130 +200,130 @@ function askGcodeOptions() {
     modal.innerHTML = `
       <div class="modal-window gscam-modal">
         <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-          <span>⚙ Экспорт G-code</span>
+          <span>${t('gcode.title')}</span>
           <button class="close-btn" data-role="close" style="color:#004a99">✕</button>
         </div>
         <div class="modal-body">
           <div class="row">
-            <label>Постпроцессор</label>
+            <label>${t('gcode.postprocessor')}</label>
             <select data-role="post">
               ${posts.map(p => `<option value="${p.id}" ${p.id === DEFAULT_POST_ID ? 'selected' : ''}>${p.name}</option>`).join('')}
             </select>
           </div>
           <div class="row">
-            <label>Толщина, мм (из заготовки)</label>
+            <label>${t('gcode.thicknessFromStock')}</label>
             <input data-role="thickness" type="number" value="${params.thickness}" readonly style="background:#f0f0f0">
           </div>
           <div class="row">
-            <label>Kerf (компенсация), мм</label>
+            <label>${t('gcode.kerf')}</label>
             <input data-role="kerf" type="number" value="${params.kerf}" step="0.1" min="0">
           </div>
           <div class="row">
-            <label>Радиус врезки, мм</label>
+            <label>${t('gcode.leadInRadius')}</label>
             <input data-role="leadInRadius" type="number" value="1.28" step="0.1" min="0.1">
           </div>
           
           <div class="gscam-feed-box">
-            <label>Скорость резания (F), мм/мин</label>
+            <label>${t('gcode.cutFeed')}</label>
             <input data-role="cutFeed" type="number" value="${defaultFeed}" step="10" min="10">
           </div>
           <div class="gscam-hint" data-role="feed-hint" style="margin-top:-4px; margin-bottom:10px; color:#004a99; font-weight:500;">
-            * По умолчанию для толщины ${params.thickness} мм: <b>${defaultFeed}</b> мм/мин (из поста).
+            ${t('gcode.feedHint', { thickness: params.thickness, feed: defaultFeed })}
           </div>
 
           <div class="gscam-checkbox-row">
-            <label><input type="checkbox" data-role="useTsp" checked> TSP-сортировка</label>
-            <label><input type="checkbox" data-role="cutCw" checked> По часовой</label>
-            <label><input type="checkbox" data-role="partByPart" checked> Подетально</label>
+            <label><input type="checkbox" data-role="useTsp" checked> ${t('gcode.useTsp')}</label>
+            <label><input type="checkbox" data-role="cutCw" checked> ${t('gcode.cutCw')}</label>
+            <label><input type="checkbox" data-role="partByPart" checked> ${t('gcode.partByPart')}</label>
             <label><input type="checkbox" data-role="useArcs"> Arc-fitting</label>
             
-            <label title="Режет общие линии между деталями один раз (требует зазора 0 мм)" style="display:flex; align-items:center; gap:4px;">
-              <input type="checkbox" data-role="commonLine" ${savedCommonLine ? 'checked' : ''}> Единый рез
+            <label title="${t('gcode.commonLineTitle')}" style="display:flex; align-items:center; gap:4px;">
+              <input type="checkbox" data-role="commonLine" ${savedCommonLine ? 'checked' : ''}> ${t('gcode.commonLine')}
             </label>
 
-            <label title="Замедляет скорость подачи при врезании во внутренние отверстия" style="display:flex; align-items:center; gap:4px;">
-              <input type="checkbox" data-role="slowPierceHoles" ${savedSlowPierceHoles ? 'checked' : ''}> Медленный врез
+            <label title="${t('gcode.slowPierceTitle')}" style="display:flex; align-items:center; gap:4px;">
+              <input type="checkbox" data-role="slowPierceHoles" ${savedSlowPierceHoles ? 'checked' : ''}> ${t('gcode.slowPierce')}
               <input type="number" data-role="slowPiercePercent" value="${savedSlowPiercePercent}" step="5" min="5" max="100" style="width:45px; padding:1px 3px; font-size:11px; margin-left:4px; border:1px solid #ccc; border-radius:3px;"> %
             </label>
           </div>
 
           <div class="row" style="margin-top:10px">
-            <label style="color:#8a2a00; font-weight:bold;">Порядок реза (G-code)</label>
+            <label style="color:#8a2a00; font-weight:bold;">${t('gcode.cutOrderTitle')}</label>
             <select data-role="cutOrderStrategy" style="flex:1; padding:4px; border:1px solid #d5a49e; border-radius:4px; color:#8a2a00; font-weight:bold;">
-              <option value="snake" ${savedCutOrderStrategy === 'snake' ? 'selected' : ''}>Умный обход (TSP)</option>
-              <option value="width" ${savedCutOrderStrategy === 'width' ? 'selected' : ''}>Слева направо (по X)</option>
-              <option value="height" ${savedCutOrderStrategy === 'height' ? 'selected' : ''}>Снизу вверх (по Y)</option>
+              <option value="snake" ${savedCutOrderStrategy === 'snake' ? 'selected' : ''}>${t('gcode.orderSnake')}</option>
+              <option value="width" ${savedCutOrderStrategy === 'width' ? 'selected' : ''}>${t('gcode.orderWidth')}</option>
+              <option value="height" ${savedCutOrderStrategy === 'height' ? 'selected' : ''}>${t('gcode.orderHeight')}</option>
             </select>
           </div>
 
           <div class="gscam-bridge-block ${savedBridgesEnabled ? '' : 'off'}" id="bridgeBlock" style="margin-top:12px">
             <div class="gscam-bridge-header">
-              <span class="gscam-bridge-title">🌉 Мостики (перемычки)</span>
-              <span class="gscam-bridge-mini" id="bridgeMini">Мд-${savedBridgeLength} мм · Мк-${savedBridgeCount} шт</span>
+              <span class="gscam-bridge-title">${t('gcode.bridgesTitle')}</span>
+              <span class="gscam-bridge-mini" id="bridgeMini">${t('gcode.bridgeMini', { len: savedBridgeLength, cnt: savedBridgeCount })}</span>
               
               <label class="gscam-bridge-enable-wrap">
                 <input type="checkbox" id="chkBridges" data-role="bridgesEnabled" ${savedBridgesEnabled ? 'checked' : ''}>
-                вкл
+                ${t('gcode.bridgesOn')}
               </label>
               
-              <button type="button" class="gscam-bridge-toggle" id="bridgeToggle" title="Настроить значения">▸</button>
+              <button type="button" class="gscam-bridge-toggle" id="bridgeToggle" title="${t('gcode.bridgesConfigure')}">▸</button>
             </div>
             
             <div class="gscam-bridge-params" id="bridgeParams">
               <div class="row" style="margin-bottom:8px">
                 <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:bold; color:#1a6a25;">
                   <input type="checkbox" id="chkBridgesInner" checked style="width:16px; height:16px; margin:0; cursor:pointer; accent-color:#2a9a3c;">
-                  Использовать мостики
+                  ${t('gcode.bridgesUse')}
                 </label>
               </div>
               <div class="row">
-                <label>Длина мостика, мм</label>
+                <label>${t('gcode.bridgeLength')}</label>
                 <input data-role="bridgeLength" type="number" value="${savedBridgeLength}" step="0.5" min="1" max="20">
               </div>
               <div class="row">
-                <label>Мостиков на контур</label>
+                <label>${t('gcode.bridgeCount')}</label>
                 <input data-role="bridgeCount" type="number" value="${savedBridgeCount}" step="1" min="1" max="8">
               </div>
               <div class="gscam-bridge-hint">
-                💡 Мостик — непрорезанное место (2–5 мм). Деталь остаётся «на ножках» и не падает во время резки.
+                ${t('gcode.bridgesHint')}
               </div>
             </div>
           </div>
 
           <div class="gscam-warn" style="margin-top:8px;">
-            ⚠ Arc-fitting может склеивать прямые в «фантомные дуги» — включайте только если уверены в геометрии.
+            ${t('gcode.arcWarning')}
           </div>
           <div class="gscam-stat">
-            📊 Листов: <b>${totalSheets}</b> · Контуров всего: <b>${totalContours}</b>
+            ${t('gcode.stats', { sheets: totalSheets, contours: totalContours })}
           </div>
           
           <div class="row" style="margin-top:10px">
-            <label>Имя файла (без расширения)</label>
+            <label>${t('gcode.fileNameLabel')}</label>
             <div class="gscam-filename-row">
               <input data-role="baseName" type="text" value="${suggestedBase}" style="font-family:monospace;">
-              <button data-role="reset-name" type="button" title="Взять имя из проекта">↻ По проекту</button>
+              <button data-role="reset-name" type="button" title="${t('gcode.resetNameTitle')}">${t('gcode.resetNameBtn')}</button>
             </div>
           </div>
           <div class="gscam-filename-preview" data-role="filename-preview">
-            Пример: ${suggestedBase}.tap
+            ${t('gcode.example', { name: suggestedBase + '.tap' })}
           </div>
           <div class="gscam-hint">
-            💡 Формат: <code>PR02L1T3Dt13</code> = проект · лист · толщина · детали.
-            Сохранение в папку <b>«Листы»</b>.
+            ${t('gcode.formatHint')}
+            
           </div>
           <div class="gscam-preview-header">
-            <span>Предпросмотр (лист 1, первые 40 строк):</span>
+            <span>${t('gcode.previewHeader')}</span>
             <div style="display:flex;gap:6px">
-              <button data-role="preview" type="button">↻ Обновить</button>
-              <button data-role="simulate" type="button" class="gscam-btn-sim">▶ Симуляция</button>
-              <button data-role="save-html" type="button" class="gscam-btn-sim" title="Автономный HTML — открывается в браузере без сервера">📄 HTML</button>
+              <button data-role="preview" type="button">${t('gcode.previewRefresh')}</button>
+              <button data-role="simulate" type="button" class="gscam-btn-sim">${t('gcode.simulateBtn')}</button>
+              <button data-role="save-html" type="button" class="gscam-btn-sim" title="${t('gcode.saveHtmlTitle')}">📄 HTML</button>
             </div>
           </div>
           <pre class="gscam-preview" data-role="preview-area">—</pre>
         </div>
         <div class="modal-footer">
-          <button class="primary" data-role="export" type="button">💾 Экспортировать все листы</button>
-          <button data-role="cancel" type="button">Отмена</button>
+          <button class="primary" data-role="export" type="button">${t('gcode.exportBtn')}</button>
+          <button data-role="cancel" type="button">${t('common.cancel')}</button>
         </div>
       </div>`;
     document.body.appendChild(modal);
@@ -364,7 +365,7 @@ function askGcodeOptions() {
       const cnt = bridgeCountEl.value || 2;
       const on = chkBridges.checked;
       
-      bridgeMini.textContent = `Мд-${len} мм · Мк-${cnt} шт`;
+      bridgeMini.textContent = t('gcode.bridgeMini', { len, cnt });
       bridgeBlock.classList.toggle('off', !on);
       
       chkBridgesInner.checked = on;
@@ -433,20 +434,20 @@ function askGcodeOptions() {
       const base = baseNameEl.value.trim() || 'file';
 
       if (totalSheets === 1) {
-        filenamePreview.textContent = `Пример: ${base}${ext}`;
+        filenamePreview.textContent = t('gcode.example', { name: base + ext });
       } else if (nameAuto) {
         const examples = [];
         for (let i = 0; i < Math.min(totalSheets, 3); i++) {
           const b = suggestGcodeBase(i, params.thickness);
           examples.push(`${b}${ext}`);
         }
-        filenamePreview.textContent = `Примеры: ${examples.join(', ')}${totalSheets > 3 ? ', …' : ''}`;
+        filenamePreview.textContent = t('gcode.examples', { list: examples.join(', ') + (totalSheets > 3 ? ', …' : '') });
       } else {
         const examples = [ `${base}${ext}` ];
         for (let i = 1; i < Math.min(totalSheets, 3); i++) {
           examples.push(`${base}_L${i + 1}${ext}`);
         }
-        filenamePreview.textContent = `Примеры: ${examples.join(', ')}${totalSheets > 3 ? ', …' : ''}`;
+        filenamePreview.textContent = t('gcode.examples', { list: examples.join(', ') + (totalSheets > 3 ? ', …' : '') });
       }
     };
 
@@ -470,7 +471,7 @@ function askGcodeOptions() {
         ? newPost.getCutFeed(params.thickness)
         : (newPost.defaults?.cutFeed || 1500);
       feedInput.value = newDefault;
-      feedHint.innerHTML = `* По умолчанию для толщины ${params.thickness} мм: <b>${newDefault}</b> мм/мин (из поста).`;
+      feedHint.innerHTML = t('gcode.feedHint', { thickness: params.thickness, feed: newDefault });
 
       if (nameAuto) {
         baseNameEl.value = suggestGcodeBase(0, params.thickness);
@@ -557,7 +558,7 @@ function askGcodeOptions() {
         q('[data-role="preview-area"]').textContent =
           gcode.split('\n').slice(0, 40).join('\n') + '\n…';
       } catch (e) {
-        q('[data-role="preview-area"]').textContent = 'Ошибка: ' + e.message;
+        q('[data-role="preview-area"]').textContent = t('status.error', { msg: e.message });
       }
     };
     q('[data-role="preview"]').onclick = doPreview;
@@ -565,9 +566,9 @@ function askGcodeOptions() {
     q('[data-role="simulate"]').onclick = () => {
       try {
         const { gcode } = buildGcode(0);
-        const title = totalSheets > 1 ? 'Симуляция — лист 1 из ' + totalSheets : 'Симуляция — лист';
+        const title = totalSheets > 1 ? t('gcode.simTitle', { sheet: 1, total: totalSheets }) : t('gcode.simTitleSingle');
         openSimulation(gcode, title);
-      } catch (e) { alert('Ошибка симуляции: ' + e.message); }
+      } catch (e) { alert(t('gcode.simError', { msg: e.message })); }
     };
     
     q('[data-role="save-html"]').onclick = () => {
@@ -576,7 +577,7 @@ function askGcodeOptions() {
         projectBase: sanitizeFileName(opts.baseName || 'Raskladka', 100),
         theme: localStorage.getItem('raskladka.theme') || 'default',
       });
-      setStatus('Автономный HTML-плеер скачан');
+      setStatus(t('status.playerDownloaded'));
     };
 
     attachLiveTranslit(baseNameEl);
@@ -590,13 +591,13 @@ function askGcodeOptions() {
 
     q('[data-role="export"]').onclick = async () => {
       const opts = readOpts();
-      if (!opts.baseName) { alert('Укажите имя файла'); return; }
+      if (!opts.baseName) { alert(t('gcode.alertNoFileName')); return; }
 
       // ═══ ПРОВЕРКА ДЛЯ ОБЩЕЙ ЛИНИИ РЕЗА ═══
       if (opts.commonLine) {
         const layoutParams = readParams();
         if (layoutParams.gap > 0.1) {
-          alert('⚠ Для работы функции «Единый рез» (Общая линия) необходимо установить зазор между деталями равным 0 мм.\n\nСейчас в параметрах заготовки стоит зазор: ' + layoutParams.gap + ' мм.\n\nПожалуйста, измените зазор на 0 и нажмите «Разложить» заново.');
+          alert(t('shipment.alertCommonLineGap', { gap: layoutParams.gap }));
           return;
         }
       }
@@ -604,7 +605,7 @@ function askGcodeOptions() {
 
       const btn = q('[data-role="export"]');
       btn.disabled = true;
-      btn.textContent = '⏳ Сохранение…';
+      btn.textContent = t('gcode.exporting');
 
       try {
         const total = totalSheets;
@@ -622,25 +623,25 @@ function askGcodeOptions() {
             }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }));
 
             if (!res.ok) {
-              alert(`Ошибка на листе ${si + 1}: ${res.error}`);
+              alert(t('gcode.sheetError', { n: si + 1, msg: res.error }));
               btn.disabled = false;
-              btn.textContent = '💾 Экспортировать все листы';
+              btn.textContent = t('gcode.exportBtn');
               return;
             }
-            setStatus(`Сохранено ${si + 1} / ${total}: ${fileName}`);
+            setStatus(t('gcode.savedProgress', { i: si + 1, total, name: fileName }));
           } else {
             // ═══ Браузер (скачивание) ═══
             const blob = new Blob([gcode], { type: 'text/plain;charset=utf-8' });
             downloadBlob(blob, fileName);
-            setStatus(`Скачано ${si + 1} / ${total}: ${fileName}`);
+            setStatus(t('gcode.downloadedProgress', { i: si + 1, total, name: fileName }));
             await new Promise(r => setTimeout(r, 200));
           }
         }
         close(opts);
       } catch (e) {
-        alert('Ошибка: ' + e.message);
+        alert(t('status.error', { msg: e.message }));
         btn.disabled = false;
-        btn.textContent = '💾 Экспортировать все листы';
+        btn.textContent = t('gcode.exportBtn');
       }
     };
   });

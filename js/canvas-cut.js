@@ -4,6 +4,7 @@ import { state } from './state.js';
 import { readParams } from './params.js';
 import { setStatus } from './utils.js';
 import { pushHistory } from './history.js';
+import { t } from '../i18n/i18n.js';
 
 const EDGE_SNAP_MM  = 10; // Увеличили привязку до 10 мм
 const POINT_SNAP_MM = 6;
@@ -91,11 +92,11 @@ export function enterCutMode() {
   if (hint) {
     const params = readParams();
     const gridInfo = params.gridShow
-      ? ` · привязка к сетке ${params.gridStep} мм (Ctrl — без привязки)`
+      ? t('cs.cutGridInfo', { step: params.gridStep })
       : '';
-    hint.textContent = '✂ Резать: клик → точка 1, клик → точка 2. Shift — орто, Ctrl — без привязки. Esc / ПКМ — выход.' + gridInfo;
+    hint.textContent = t('cs.cutHint') + gridInfo;
   }
-  setStatus('Режим реза листа: укажите первую точку');
+  setStatus(t('cs.cutModeEnter'));
   draw();
 }
 
@@ -114,7 +115,7 @@ export function exitCutMode() {
 
 export function handleCutClick(wx, wy, shiftKey, noGrid) {
   const tgt = worldToSheet(wx, wy);
-  if (!tgt) { setStatus('Кликните внутри листа'); return; }
+  if (!tgt) { setStatus(t('cs.clickInsideSheet')); return; }
 
   const last = state.cutPoints[0] || null;
   const snapped = snapCutPoint(tgt.x, tgt.y, tgt.sheetIdx, shiftKey, last, noGrid);
@@ -122,20 +123,20 @@ export function handleCutClick(wx, wy, shiftKey, noGrid) {
   if (!state.cutPoints.length) {
     state.cutPoints = [{ sheetIdx: tgt.sheetIdx, x: snapped.x, y: snapped.y }];
     state.cutPreview = null;
-    setStatus(`Точка 1: (${snapped.x.toFixed(1)}, ${snapped.y.toFixed(1)}). Укажите точку 2`);
+    setStatus(t('cs.cutPoint1Set', { x: snapped.x.toFixed(1), y: snapped.y.toFixed(1) }));
     draw();
     return;
   }
 
   const p1 = state.cutPoints[0];
   if (p1.sheetIdx !== tgt.sheetIdx) {
-    setStatus('Рез должен быть в пределах одного листа');
+    setStatus(t('cs.cutSameSheet'));
     return;
   }
 
   const len = Math.hypot(snapped.x - p1.x, snapped.y - p1.y);
   if (len < 1) {
-    setStatus('Слишком короткий рез — отменено');
+    setStatus(t('cs.cutTooShort'));
     state.cutPoints = [];
     state.cutPreview = null;
     draw();
@@ -148,7 +149,7 @@ export function handleCutClick(wx, wy, shiftKey, noGrid) {
 
   state.cutPoints = [];
   state.cutPreview = null;
-  setStatus(`✂ Рез добавлен: ${len.toFixed(1)} мм`);
+  setStatus(t('cs.cutAdded', { len: len.toFixed(1) }));
   draw();
   pushHistory();
 }
@@ -172,12 +173,12 @@ export function removeLastCut() {
     const sh = state.sheets[i];
     if (sh.cuts && sh.cuts.length) {
       sh.cuts.pop();
-      setStatus('Последний рез удалён');
+      setStatus(t('cs.lastCutRemoved'));
       draw(); pushHistory();
       return;
     }
   }
-  setStatus('Резов нет');
+  setStatus(t('cs.noCuts'));
 }
 
 export function clearAllCuts() {
@@ -185,8 +186,8 @@ export function clearAllCuts() {
   for (const sh of state.sheets) {
     if (sh.cuts && sh.cuts.length) { n += sh.cuts.length; sh.cuts = []; }
   }
-  if (!n) { setStatus('Резов нет'); return; }
-  setStatus(`Удалено резов: ${n}`);
+  if (!n) { setStatus(t('cs.noCuts')); return; }
+  setStatus(t('cs.cutsRemoved', { n }));
   draw(); pushHistory();
 }
 
@@ -196,6 +197,6 @@ export function bindCutUI() {
   });
   document.getElementById('btnCutRemoveLast')?.addEventListener('click', removeLastCut);
   document.getElementById('btnCutClear')?.addEventListener('click', () => {
-    if (confirm('Удалить все резы со всех листов?')) clearAllCuts();
+    if (confirm(t('cs.confirmClearAllCuts'))) clearAllCuts();
   });
 }

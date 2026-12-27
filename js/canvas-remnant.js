@@ -5,6 +5,7 @@ import { readParams } from './params.js';
 import { setStatus } from './utils.js';
 import { pushHistory } from './history.js';
 import { polygonArea } from './geometry.js';
+import { t } from '../i18n/i18n.js';
 
 const REMNANT_MIN_SIDE = 20;
 const SAME_REMNANT_TOL = 1;
@@ -106,7 +107,7 @@ export function computeRemnantPreview(wx, wy) {
 }
 
 export function enterRemnantMode() {
-  if (!state.sheets.length) { setStatus('Сначала выполните раскладку'); return; }
+  if (!state.sheets.length) { setStatus(t('cs.nestFirstShort')); return; }
   state.cutMode = false;
   state.cutPoints = [];
   state.cutPreview = null;
@@ -127,8 +128,8 @@ export function enterRemnantMode() {
   if (btn) btn.classList.add('active');
 
   const hint = document.getElementById('canvasHint');
-  if (hint) hint.textContent = '📦 Остаток: кликните ВНУТРЬ области. Esc — выход.';
-  setStatus('Режим остатка: кликните в свободную область');
+  if (hint) hint.textContent = t('cs.remnantHint');
+  setStatus(t('cs.remnantModeEnter'));
   draw();
 }
 
@@ -153,28 +154,28 @@ export function updateRemnantPreview(wx, wy) {
 
 export function handleRemnantClick(wx, wy) {
   const tgt = worldToSheet(wx, wy);
-  if (!tgt) { setStatus('Кликните внутри листа'); return; }
+  if (!tgt) { setStatus(t('cs.clickInsideSheet')); return; }
   const sheet = state.sheets[tgt.sheetIdx];
 
   const existing = findExistingRemnantAt(sheet, tgt.x, tgt.y);
   if (existing) {
-    setStatus('В этой области уже есть остаток. Нажмите «💾 Сохранить остаток»');
+    setStatus(t('cs.remnantAlreadyExists'));
     return;
   }
 
   const preview = computeRemnantPreview(wx, wy);
-  if (!preview) { setStatus('Кликните внутри листа'); return; }
+  if (!preview) { setStatus(t('cs.clickInsideSheet')); return; }
 
   if (!preview.rect) {
-    if (preview.reason === 'onPart') alert('Вы кликнули на деталь. Кликните в свободное место.');
-    else if (preview.reason === 'outside') alert('Клик за пределами листа.');
-    else alert('Не удалось определить остаток.');
+    if (preview.reason === 'onPart') alert(t('cs.alertClickedPart'));
+    else if (preview.reason === 'outside') alert(t('cs.alertClickOutside'));
+    else alert(t('cs.alertRemnantNotFound'));
     return;
   }
 
-  if (preview.alreadyMarked) { setStatus('Остаток в этой области уже отмечен'); return; }
+  if (preview.alreadyMarked) { setStatus(t('cs.remnantAlreadyMarked')); return; }
   if (preview.tooSmall) {
-    alert(`Остаток слишком мал. Минимум: ${REMNANT_MIN_SIDE}×${REMNANT_MIN_SIDE} мм.`);
+    alert(t('cs.alertRemnantTooSmall', { s: REMNANT_MIN_SIDE }));
     return;
   }
 
@@ -189,7 +190,7 @@ export function handleRemnantClick(wx, wy) {
     w: preview.w,
     h: preview.h,
   });
-  setStatus(`📦 Остаток добавлен: ${Math.round(preview.w)} × ${Math.round(preview.h)} мм`);
+  setStatus(t('cs.remnantAdded', { w: Math.round(preview.w), h: Math.round(preview.h) }));
   state.remnantPreview = null;
   draw();
   pushHistory();
@@ -199,11 +200,11 @@ export function handleRemnantClick(wx, wy) {
 export async function saveRemnantToDisk(sheetIdx, remnantIdx) {
   const sheet = state.sheets[sheetIdx];
   if (!sheet || !sheet.remnants || !sheet.remnants[remnantIdx]) {
-    setStatus('Остаток не найден');
+    setStatus(t('cs.remnantNotFound'));
     return false;
   }
   const r = sheet.remnants[remnantIdx];
-  if (!r.rect) { setStatus('У остатка нет габаритов'); return false; }
+  if (!r.rect) { setStatus(t('cs.remnantNoDimensions')); return false; }
 
   const params = readParams();
   const d = new Date();
@@ -223,30 +224,30 @@ export async function saveRemnantToDisk(sheetIdx, remnantIdx) {
     modal.innerHTML = `
       <div class="modal-window" style="width:480px">
         <div class="modal-header" style="background:#eaf9ec;border-bottom-color:#9ed5a4;color:#1a6a25">
-          <span>📦 Сохранить остаток в DXF</span>
+          <span>${t('cs.saveRemnantModalTitle')}</span>
           <button class="close-btn" id="rsClose" style="color:#1a6a25">✕</button>
         </div>
         <div class="modal-body">
           <div style="padding:8px 10px;background:#f0f9ec;border:1px solid #9ed5a4;border-radius:4px;margin-bottom:10px;font-size:12px">
-            <b>Куда сохранится:</b><br>
+            <b>${t('shipment.destTitle')}</b><br>
             <span style="font-family:monospace">D:\\_Раскладка_Проект\\Остаток</span>
           </div>
-          <div class="hint" style="margin-bottom:6px">Имя файла (без расширения .dxf)</div>
+          <div class="hint" style="margin-bottom:6px">${t('cs.remnantFileNameLabel')}</div>
           <input id="rsName" type="text" value="${baseName}"
                  style="width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:4px;font-size:15px;font-family:monospace;box-sizing:border-box" autocomplete="off">
           <div style="margin-top:10px; padding:8px 10px; background:#f9f9f9; border:1px solid #ddd; border-radius:4px;">
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px;">
               <input type="checkbox" id="rsSaveQr" ${savedQr ? 'checked' : ''} style="cursor:pointer;">
-              💾 Сохранить QR-код (в Остаток\\Q-KOD)
+              ${t('cs.saveQrLabel')}
             </label>
           </div>
           <div style="margin-top:6px;font-size:11px;color:#666">
-            Будут сохранены: <b>${baseName}.dxf</b> + <b>${baseName}.json</b>
+            ${t('cs.willBeSaved')}: <b>${baseName}.dxf</b> + <b>${baseName}.json</b>
           </div>
         </div>
         <div class="modal-footer">
-          <button id="rsOk" class="primary" style="background:#2a9a3c;border-color:#1a6a25">💾 Сохранить остаток</button>
-          <button id="rsCancel">Отмена</button>
+          <button id="rsOk" class="primary" style="background:#2a9a3c;border-color:#1a6a25">${t('cs.saveRemnantBtn')}</button>
+          <button id="rsCancel">${t('common.cancel')}</button>
         </div>
       </div>`;
     document.body.appendChild(modal);
@@ -294,7 +295,7 @@ export async function saveRemnantToDisk(sheetIdx, remnantIdx) {
     used: false,
   };
 
-  setStatus('Сохранение остатка...');
+  setStatus(t('cs.savingRemnant'));
   try {
     const res = await fetch('/api/save-remnant', {
       method: 'POST',
@@ -302,7 +303,7 @@ export async function saveRemnantToDisk(sheetIdx, remnantIdx) {
       body: JSON.stringify({ fileName, dxfContent: dxf, jsonContent: json }),
     });
     const data = await res.json();
-    if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
+    if (!data.ok) throw new Error(data.error || t('cs.serverError'));
 
     // ═══ QR-код (если галка стоит) ═══
     let qrSaved = false;
@@ -330,20 +331,20 @@ export async function saveRemnantToDisk(sheetIdx, remnantIdx) {
     r._saved = true;
     r._fileName = fileName;
 
-    setStatus(`✅ Остаток сохранён: ${fileName}.dxf + .json` + (qrSaved ? ' + QR' : ''));
+    setStatus(t('cs.remnantSavedStatus', { name: fileName }) + (qrSaved ? ' + QR' : ''));
     alert(
-      `✅ Остаток сохранён!\n\n` +
+      t('cs.alertRemnantSavedHead') +
       `${fileName}.dxf\n` +
       `${fileName}.json\n` +
       (qrSaved ? `${fileName}.svg (QR → Остаток\\Q-KOD)\n` : '') +
-      `\nПапка: ${data.path || 'Остаток'}`
+      `\n${t('cs.folderPrefix')}: ${data.path || 'Остаток'}`
     );
     draw();
     return true;
   } catch (e) {
     console.error(e);
-    alert('Ошибка сохранения остатка: ' + e.message);
-    setStatus('Ошибка сохранения остатка');
+    alert(t('cs.remnantSaveError', { msg: e.message }));
+    setStatus(t('cs.remnantSaveFailed'));
     return false;
   }
 }
@@ -385,8 +386,8 @@ export function clearManualRemnants() {
     sh.remnants = sh.remnants.filter(r => !r._manual);
     n += before - sh.remnants.length;
   }
-  if (!n) { setStatus('Ручных остатков нет'); return; }
-  setStatus(`Удалено остатков: ${n}`);
+  if (!n) { setStatus(t('cs.noManualRemnants')); return; }
+  setStatus(t('cs.remnantsRemoved', { n }));
   draw();
   pushHistory();
 }

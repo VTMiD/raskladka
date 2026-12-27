@@ -2,6 +2,7 @@ import { canvas, screenToWorld, DEFAULT_HINT } from './canvas-core.js';
 import { draw } from './canvas/render.js';
 import { state } from './state.js';
 import { setStatus } from './utils.js';
+import { t } from '../i18n/i18n.js';
 
 export function enterMeasureMode(){
   state.remnantMode = false;
@@ -20,8 +21,8 @@ export function enterMeasureMode(){
   const btn = document.getElementById('btnMeasure');
   if(btn) btn.classList.add('active');
   const hint = document.getElementById('canvasHint');
-  if(hint) hint.textContent = 'Измерение: клик — точка A, клик — точка B · ПКМ / Esc — выход';
-  setStatus('Режим измерения: укажите первую точку');
+  if(hint) hint.textContent = t('cs.measureHint');
+  setStatus(t('cs.measureModeEnter'));
   draw();
 }
 
@@ -42,14 +43,14 @@ export function handleMeasureClick(w){
   if(state.measurePoints.length === 0){
     state.measurePoints = [{ x: w.x, y: w.y }];
     state.measurePreview = null;
-    setStatus('Точка A задана. Укажите точку B');
+    setStatus(t('cs.measurePointA'));
   } else {
     const a = state.measurePoints[0];
     const b = { x: w.x, y: w.y };
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     if(len > 0.01){
       state.measurements.push({ a: { ...a }, b: { ...b } });
-      setStatus(`Измерено: ${len.toFixed(1)} мм`);
+      setStatus(t('cs.measureDone', { len: len.toFixed(1) }));
     }
     state.measurePoints = [];
     state.measurePreview = null;

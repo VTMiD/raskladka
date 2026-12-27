@@ -3,6 +3,7 @@ import { $, sleep, setStatus, isServerAvailable } from './utils.js';
 import { state } from './state.js';
 import { nestWithOrder, STRATEGIES } from './nesting.js';
 import { readParams, getAutofitValues, applyParams, updateAutofitCount } from './params.js';
+import { t } from '../i18n/i18n.js';
 
 let autofitStop = false;
 let autofitRunning = false;
@@ -28,16 +29,16 @@ function ensureRemnantsSection() {
     combinedRow.id = 'afModeRowCombined';
     combinedRow.style.cssText = 'display:flex; gap:8px; align-items:center; margin:0 0 6px 0; flex-wrap:nowrap;';
     combinedRow.innerHTML = `
-      <label style="font-size:12px; color:#1a6a25; white-space:nowrap;">Режим:</label>
+      <label style="font-size:12px; color:#1a6a25; white-space:nowrap;">${t('af.modeLabel')}</label>
       <select id="afPickMode" style="flex:1; min-width:100px; font-size:12px; padding:4px 6px; border:1px solid #9ed5a4; border-radius:4px;">
-        <option value="mixed" selected>Смешанный</option>
-        <option value="remnantsOnly">Остатки</option>
+        <option value="mixed" selected>${t('af.modeMixed')}</option>
+        <option value="remnantsOnly">${t('af.modeRemnants')}</option>
       </select>
-      <label style="font-size:12px; color:#555; white-space:nowrap; margin-left:8px;">Стратегия X/Y:</label>
+      <label style="font-size:12px; color:#555; white-space:nowrap; margin-left:8px;">${t('af.strategyLabel')}</label>
       <select id="afMode" style="flex:1; min-width:100px; font-size:12px; padding:4px 6px; border:1px solid #bbb; border-radius:4px;">
-        <option value="fixX" selected>Фиксировать X</option>
-        <option value="fixY">Фиксировать Y</option>
-        <option value="both">Оба свободны</option>
+        <option value="fixX" selected>${t('af.fixX')}</option>
+        <option value="fixY">${t('af.fixY')}</option>
+        <option value="both">${t('af.bothFree')}</option>
       </select>
     `;
     if (oldModeRow && oldModeRow.parentNode) {
@@ -60,19 +61,19 @@ function ensureRemnantsSection() {
     section.innerHTML = `
       <div class="row" style="margin:0 0 6px 0">
         <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:#1a6a25;">
-          <input type="checkbox" id="afUseRemnants" style="cursor:pointer;"> 📥 Использовать остатки из папки
+          <input type="checkbox" id="afUseRemnants" style="cursor:pointer;"> ${t('af.useRemnants')}
         </label>
       </div>
       <div id="afRemnantsWrap" style="display:none;">
         <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
-          <input type="text" id="afRemnantsSearch" placeholder="🔍 Поиск: размер, толщина, ID..." style="flex:1; min-width:140px; padding:5px 8px; border:1px solid #9ed5a4; border-radius:4px; font-size:12px;">
-          <button type="button" id="afSelectAll" class="small" style="padding:4px 10px; background:#eaf9ec; border:1px solid #9ed5a4; color:#1a6a25; border-radius:4px; cursor:pointer; font-size:12px;">Выбрать все</button>
-          <button type="button" id="afSelectNone" class="small" style="padding:4px 10px; background:#fff; border:1px solid #bbb; color:#555; border-radius:4px; cursor:pointer; font-size:12px;">Снять все</button>
+          <input type="text" id="afRemnantsSearch" placeholder="${t('af.searchPlaceholder')}" style="flex:1; min-width:140px; padding:5px 8px; border:1px solid #9ed5a4; border-radius:4px; font-size:12px;">
+          <button type="button" id="afSelectAll" class="small" style="padding:4px 10px; background:#eaf9ec; border:1px solid #9ed5a4; color:#1a6a25; border-radius:4px; cursor:pointer; font-size:12px;">${t('cs.selectAll')}</button>
+          <button type="button" id="afSelectNone" class="small" style="padding:4px 10px; background:#fff; border:1px solid #bbb; color:#555; border-radius:4px; cursor:pointer; font-size:12px;">${t('af.selectNone')}</button>
         </div>
         <div id="afRemnantsList" style="max-height:180px; overflow-y:auto; border:1px solid #9ed5a4; border-radius:4px; background:#fff;">
-          <div style="padding:10px; text-align:center; color:#888; font-size:12px;">Загрузка...</div>
+          <div style="padding:10px; text-align:center; color:#888; font-size:12px;">${t('af.loading')}</div>
         </div>
-        <div id="afRemnantsInfo" style="margin-top:4px; font-size:11px; color:#1a6a25;">Ничего не выделено</div>
+        <div id="afRemnantsInfo" style="margin-top:4px; font-size:11px; color:#1a6a25;">${t('af.noSelection')}</div>
       </div>
     `;
 
@@ -111,10 +112,10 @@ function ensureRemnantsSection() {
     });
 
     const searchEl = section.querySelector('#afRemnantsSearch');
-    let t = null;
+    let debTimer = null;
     searchEl.addEventListener('input', () => {
-      if (t) clearTimeout(t);
-      t = setTimeout(() => { t = null; renderRemnantsList(); }, 200);
+      if (debTimer) clearTimeout(debTimer);
+      debTimer = setTimeout(() => { debTimer = null; renderRemnantsList(); }, 200);
     });
 
     section.querySelector('#afSelectAll').addEventListener('click', () => {
@@ -138,11 +139,11 @@ function ensureRemnantsSection() {
   if (modalFooter) {
     modalFooter.innerHTML = `
       <div style="display:flex; gap:8px; align-items:center; width:100%;">
-        <button id="afApplyBtn" class="primary" disabled style="padding:6px 16px; opacity:0.5; cursor:not-allowed;">Выбрать заготовку</button>
+        <button id="afApplyBtn" class="primary" disabled style="padding:6px 16px; opacity:0.5; cursor:not-allowed;">${t('af.applyBtn')}</button>
         <div style="flex:1;"></div>
-        <button id="btnAutoFit" class="primary" style="padding:6px 16px;">🎯 Подобрать</button>
-        <button id="btnAutoFitStop" class="danger" disabled style="padding:6px 16px;">Стоп</button>
-        <button id="btnCloseAutofit2" style="padding:6px 16px;">Закрыть</button>
+        <button id="btnAutoFit" class="primary" style="padding:6px 16px;">${t('af.runBtn')}</button>
+        <button id="btnAutoFitStop" class="danger" disabled style="padding:6px 16px;">${t('af.stop')}</button>
+        <button id="btnCloseAutofit2" style="padding:6px 16px;">${t('common.close')}</button>
       </div>
     `;
     modalFooter.style.display = 'flex';
@@ -150,14 +151,14 @@ function ensureRemnantsSection() {
     const stopBtn = modalFooter.querySelector('#btnAutoFitStop');
     if (stopBtn) stopBtn.onclick = () => {
       autofitStop = true;
-      $('afStatus').textContent = 'Останавливаю после текущего шага...';
+      $('afStatus').textContent = t('cs.stoppingAfterStep');
     };
     const closeBtn = modalFooter.querySelector('#btnCloseAutofit2');
     if (closeBtn) closeBtn.onclick = () => closeAutofitModal();
     const applyBtn = modalFooter.querySelector('#afApplyBtn');
     if (applyBtn) applyBtn.onclick = () => {
       if (!_afSelectedResult) {
-        alert('Выберите строку (кликните по ней).');
+        alert(t('af.alertSelectRow'));
         return;
       }
       applyAutofitResult(
@@ -177,21 +178,21 @@ async function loadRemnants() {
   const listEl = $('afRemnantsList');
   const infoEl = $('afRemnantsInfo');
   if (!listEl) return;
-  listEl.innerHTML = '<div style="padding:10px; text-align:center; color:#888; font-size:12px;">Загрузка...</div>';
+  listEl.innerHTML = '<div style="padding:10px; text-align:center; color:#888; font-size:12px;">' + t('af.loading') + '</div>';
   try {
     let files = [];
     if (isServerAvailable()) {
       // ═══ Локальный сервер ═══
       const res = await fetch('/api/list-remnants');
       const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
+      if (!data.ok) throw new Error(data.error || t('cs.serverError'));
       files = data.files || [];
     } else {
       // ═══ Браузер (FS Access API) ═══
       const { listFiles, readFile, hasFSAccess } = await import('./access/access-core.js');
       if (!hasFSAccess()) {
-        listEl.innerHTML = '<div style="padding:10px; text-align:center; color:#b00; font-size:12px;">Браузер не поддерживает выбор папки. Используйте Chrome/Edge.</div>';
-        if (infoEl) infoEl.textContent = 'Нет доступа';
+        listEl.innerHTML = '<div style="padding:10px; text-align:center; color:#b00; font-size:12px;">' + t('af.alertNoFsAccess') + '</div>';
+        if (infoEl) infoEl.textContent = t('af.noAccess');
         return;
       }
       const names = await listFiles('remnants', n => /\.json$/i.test(n));
@@ -206,8 +207,8 @@ async function loadRemnants() {
     _afRemnants = files.filter(f => !f.used);
     renderRemnantsList();
   } catch (e) {
-    listEl.innerHTML = `<div style="padding:10px; text-align:center; color:#b00; font-size:12px;">Ошибка: ${e.message}</div>`;
-    if (infoEl) infoEl.textContent = 'Ошибка загрузки';
+    listEl.innerHTML = `<div style="padding:10px; text-align:center; color:#b00; font-size:12px;">${t('af.errorMsg', { msg: e.message })}</div>`;
+    if (infoEl) infoEl.textContent = t('cs.loadErrorShort');
   }
 }
 
@@ -217,8 +218,8 @@ function renderRemnantsList() {
   if (!listEl) return;
 
   if (!_afRemnants.length) {
-    listEl.innerHTML = '<div style="padding:10px; text-align:center; color:#888; font-size:12px;">В папке «Остаток» нет сохранённых остатков.</div>';
-    if (infoEl) infoEl.textContent = 'Нет остатков';
+    listEl.innerHTML = '<div style="padding:10px; text-align:center; color:#888; font-size:12px;">' + t('af.emptyRemnants') + '</div>';
+    if (infoEl) infoEl.textContent = t('md.remnantPicker.noRemnants');
     return;
   }
 
@@ -230,18 +231,18 @@ function renderRemnantsList() {
   });
 
   if (!visible.length) {
-    listEl.innerHTML = '<div style="padding:10px; text-align:center; color:#888; font-size:12px;">Ничего не найдено по запросу.</div>';
+    listEl.innerHTML = '<div style="padding:10px; text-align:center; color:#888; font-size:12px;">' + t('af.noSearchResults') + '</div>';
   } else {
     listEl.innerHTML = visible.map(f => {
       const w = Math.round(f.width || 0);
       const h = Math.round(f.height || 0);
-      const t = f.thickness || '?';
+      const th = f.thickness || '?';
       const checked = _afSelectedRemnants.has(f.file) ? 'checked' : '';
       return `
         <label style="display:flex; align-items:center; gap:8px; padding:6px 10px; border-bottom:1px solid #eef6ef; cursor:pointer; font-size:12px; ${checked ? 'background:#eaf9ec;' : ''}" data-file="${f.file}">
           <input type="checkbox" class="af-rem-check" data-file="${f.file}" ${checked} style="cursor:pointer;">
           <span style="flex:1; font-family:monospace; font-size:11px; color:#1a6a25;">${f.file}</span>
-          <span style="color:#333;">${w}×${h} · ${t} мм</span>
+          <span style="color:#333;">${w}×${h} · ${t('render.mm', { v: th })}</span>
         </label>
       `;
     }).join('');
@@ -265,9 +266,7 @@ function updateRemnantsInfo() {
   const infoEl = $('afRemnantsInfo');
   if (!infoEl) return;
   const count = _afSelectedRemnants.size;
-  infoEl.textContent = count > 0
-    ? `Выделено: ${count} из ${_afRemnants.length}`
-    : `Выделено: 0 из ${_afRemnants.length}`;
+  infoEl.textContent = t('af.selectedOf', { sel: count, total: _afRemnants.length });
 }
 
 // ═══ ПРИВЯЗКА UI ═══
@@ -290,7 +289,7 @@ export function bindAutofitUI(){
 }
 
 async function runAutofit() {
-  if(!state.parts.length){ alert('Добавьте детали'); return; }
+  if(!state.parts.length){ alert(t('af.addParts')); return; }
   if(autofitRunning) return;
 
   ensureRemnantsSection();
@@ -301,11 +300,11 @@ async function runAutofit() {
     : [];
 
   if (onlyRemnants && !selectedRemnants.length) {
-    alert('Режим «Остатки»: вы не выбрали ни одного остатка. Отметьте остатки в списке.');
+    alert(t('af.alertOnlyRemnants'));
     return;
   }
   if (useRemnants && !selectedRemnants.length) {
-    alert('Вы не выбрали ни одного остатка. Отметьте остатки или снимите галку «Использовать остатки».');
+    alert(t('af.alertNoRemnantsSel'));
     return;
   }
 
@@ -313,16 +312,16 @@ async function runAutofit() {
   if (!onlyRemnants) {
     const { xs, ys } = getAutofitValues();
     const n = xs.length * ys.length;
-    if (n > 30) { alert('Слишком много вариантов. Уменьшите диапазон.'); return; }
+    if (n > 30) { alert(t('af.alertTooMany')); return; }
     for (const X of xs) {
       for (const Y of ys) {
-        rectVariants.push({ type: 'rect', X, Y, label: 'Прямоугольник' });
+        rectVariants.push({ type: 'rect', X, Y, label: t('af.labelRect') });
       }
     }
   }
 
   if (!rectVariants.length && !selectedRemnants.length) {
-    alert('Нет вариантов для подбора.');
+    alert(t('af.alertNoVariants'));
     return;
   }
 
@@ -350,7 +349,7 @@ async function runAutofit() {
       X: f.width,
       Y: f.height,
       thickness: f.thickness,
-      label: `Остаток ${f.file}`,
+      label: t('af.labelRemnant', { name: f.file }),
       file: f,
     }));
 
@@ -362,7 +361,7 @@ async function runAutofit() {
     for (const v of allVariants) {
       if(autofitStop) break outer;
       step++;
-      $('afStatus').textContent = `Шаг ${step} из ${total} — ${v.label} (${v.X}×${v.Y})`;
+      $('afStatus').textContent = t('af.stepProgress', { i: step, n: total, label: v.label, x: v.X, y: v.Y });
       await sleep(15);
 
       const p = { ...baseParams, sheetW: v.X, sheetH: v.Y, strategy: 'area' };
@@ -421,13 +420,13 @@ async function runAutofit() {
       if(isBetter(r, best, criterion)) best = r;
     }
 
-    $('afStatus').textContent = (autofitStop ? `Остановлено на шаге ${step} из ${total}.` : `Готово. Вариантов: ${results.length}.`) + ` Время: ${dt} мс.`;
-    if(best) $('afStatus').textContent += ` Лучший: ${best.label} (${best.X}×${best.Y}), листов ${best.sheetsCount}, КПД ${best.eff.toFixed(1)}%.`;
+    $('afStatus').textContent = (autofitStop ? t('af.stoppedStep', { i: step, n: total }) : t('af.doneVariants', { n: results.length })) + t('af.timeMs', { ms: dt });
+    if(best) $('afStatus').textContent += t('af.bestLine', { label: best.label, x: best.X, y: best.Y, sheets: best.sheetsCount, eff: best.eff.toFixed(1) });
     renderAutofitResults(results, best);
 
   } catch (err) {
     console.error('[autofit] Ошибка:', err);
-    $('afStatus').textContent = 'Ошибка: ' + err.message;
+    $('afStatus').textContent = t('af.errorMsg', { msg: err.message });
   } finally {
     autofitRunning = false;
     if (btnAutoFit) btnAutoFit.disabled = false;
@@ -502,7 +501,7 @@ function renderAutofitResults(results, best){
     const cls = isBest ? 'best' : '';
     const star = isBest ? '★' : '';
     const unplacedStr = r.unplacedCount > 0 ? `<span style="color:#b00">${r.unplacedCount}</span>` : '0';
-    const typeShort = r.type === 'rect' ? '📐 Прям.' : '📥 Остаток';
+    const typeShort = r.type === 'rect' ? t('af.typeRect') : t('af.typeRemnant');
     const typeTitle = r.label;
     return `<tr class="${cls}" data-x="${r.X}" data-y="${r.Y}" data-type="${r.type}" data-file="${r.file ? r.file.file : ''}" title="${typeTitle}">
 <td class="star">${star}</td>
@@ -516,9 +515,9 @@ function renderAutofitResults(results, best){
 <td style="text-align:right">${r.m2.toFixed(2)}</td></tr>`;
   }).join('');
   const footer = sorted.length > MAX_SHOW
-    ? `Показаны ${MAX_SHOW} лучших из ${sorted.length}. Клик — выделить, двойной клик — применить.`
-    : `Клик — выделить, двойной клик — применить.`;
-  box.innerHTML = `<table><thead><tr><th></th><th>Тип</th><th>X</th><th>Y</th><th>Лист.</th><th>Разл.</th><th>Ост.</th><th>КПД</th><th>м²</th></tr></thead><tbody>${rows}</tbody></table>
+    ? t('af.shownBest', { n: MAX_SHOW, total: sorted.length })
+    : t('af.clickHint');
+  box.innerHTML = `<table><thead><tr><th></th><th>${t('af.colType')}</th><th>X</th><th>Y</th><th>${t('af.colSheets')}</th><th>${t('af.colPlaced')}</th><th>${t('af.colUnplaced')}</th><th>${t('af.colEff')}</th><th>${t('report.unitM2')}</th></tr></thead><tbody>${rows}</tbody></table>
 <div style="font-size:11px;color:#666;padding:6px 8px;background:#f5f5f5">${footer}</div>`;
 
   box.querySelectorAll('tr[data-x]').forEach(tr => {

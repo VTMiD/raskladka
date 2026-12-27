@@ -10,6 +10,7 @@ import { saveRemnantDialog } from './remnant-io.js';
 import { openReportModal, closeReportModal } from './report/report.js';
 import { requestCancel } from './progress.js';
 import { pushHistory } from './history.js';
+import { t } from '../i18n/i18n.js';
 import { initSplash } from './splash.js';
 import { openStampSettingsModal } from './report/sheet-stamp-settings.js';
 import { exportSpecToCSV } from './report/report-csv.js';
@@ -59,24 +60,43 @@ export function createDropdownMenu({ id, triggerBtn, items, onAction }) {
         dropdown.id = id;
         dropdown.className = 'dropdown-menu';
         dropdown.style.display = 'none';
+        document.body.appendChild(dropdown);
+    }
+
+    const render = () => {
         dropdown.innerHTML = items.map(item => {
-            const soAttrs = `${item.serverOnly ? ' data-server-only' : ''}${item.serverTip ? ` data-server-tip="${item.serverTip}"` : ''}`;
+            const title = item.titleKey ? t(item.titleKey) : (item.title || '');
+            const desc = item.descKey ? t(item.descKey) : (item.desc || '');
+            const tip = item.serverTipKey ? t(item.serverTipKey) : item.serverTip;
+            const soAttrs = `${item.serverOnly ? ' data-server-only' : ''}${tip ? ` data-server-tip="${tip}"` : ''}`;
             if (item.type === 'sep') return '<div class="dropdown-sep"></div>';
             if (item.type === 'checkbox') {
-                return `<div class="dropdown-item" data-action="${item.action}" title="${item.title}"${soAttrs}>
+                return `<div class="dropdown-item" data-action="${item.action}" title="${title}"${soAttrs}>
           <span class="dd-icon">${item.icon}</span>
-          <div class="dd-text"><b>${item.title}</b></div>
+          <div class="dd-text"><b>${title}</b></div>
           <input type="checkbox" class="dd-checkbox" ${item.checked ? 'checked' : ''}>
         </div>`;
             }
-            const titleAttr = item.hotkey ? `${item.title} (${item.hotkey})` : item.title;
+            const titleAttr = item.hotkey ? `${title} (${item.hotkey})` : title;
             return `<div class="dropdown-item" data-action="${item.action}" title="${titleAttr}"${soAttrs}>
         <span class="dd-icon">${item.icon}</span>
-        <div class="dd-text"><b>${item.title}</b><div class="dd-desc">${item.desc}</div></div>
+        <div class="dd-text"><b>${title}</b><div class="dd-desc">${desc}</div></div>
       </div>`;
         }).join('');
-        document.body.appendChild(dropdown);
-    }
+        dropdown.querySelectorAll('.dropdown-item').forEach(el => {
+            el.addEventListener('click', (e) => {
+                const action = el.dataset.action;
+                if (el.querySelector('.dd-checkbox')) {
+                    const cb = el.querySelector('.dd-checkbox');
+                    if (e.target !== cb) cb.checked = !cb.checked;
+                    onAction(action, cb.checked);
+                } else {
+                    closeThis();
+                    onAction(action);
+                }
+            });
+        });
+    };
 
     const closeThis = () => { dropdown.style.display = 'none'; };
     const openThis = () => {
@@ -98,19 +118,8 @@ export function createDropdownMenu({ id, triggerBtn, items, onAction }) {
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeThis(); });
 
-    dropdown.querySelectorAll('.dropdown-item').forEach(el => {
-        el.addEventListener('click', (e) => {
-            const action = el.dataset.action;
-            if (el.querySelector('.dd-checkbox')) {
-                const cb = el.querySelector('.dd-checkbox');
-                if (e.target !== cb) cb.checked = !cb.checked;
-                onAction(action, cb.checked);
-            } else {
-                closeThis();
-                onAction(action);
-            }
-        });
-    });
+    render();
+    document.addEventListener('lang-change', render);
 }
 
 const SHIFT_KEY = 'raskladka.shift.v1';
@@ -131,14 +140,14 @@ function initTopbarUI() {
     const shiftContainer = document.createElement('div');
     shiftContainer.style.cssText = 'display: flex; align-items: center; gap: 6px;';
     shiftContainer.innerHTML = `
-    <label style="font-size:12px; color:#cfe4ff; white-space:nowrap;">Смена:</label>
-    <input id="inShiftTopbar" type="text" placeholder="Смена №1" style="width:90px;padding:4px 6px;border:1px solid #4a7fb5;border-radius:4px;font-size:12px;background:#2b5a8a;color:#fff;">
+    <label style="font-size:12px; color:#cfe4ff; white-space:nowrap;" data-i18n="ui.shiftLabel">${t('ui.shiftLabel')}</label>
+    <input id="inShiftTopbar" type="text" placeholder="${t('ui.shiftPlaceholder')}" data-i18n-placeholder="ui.shiftPlaceholder" style="width:90px;padding:4px 6px;border:1px solid #4a7fb5;border-radius:4px;font-size:12px;background:#2b5a8a;color:#fff;">
   `;
 
     const financeBtn = document.createElement('button');
     financeBtn.id = 'btnFinance';
     financeBtn.innerHTML = '💰';
-    financeBtn.title = 'Экономика и финансы (себестоимость)';
+    financeBtn.title = t('ui.financeTitle');
     financeBtn.style.cssText = 'font-size:16px; padding:4px 8px; line-height:1; border-radius:4px; background:#2b5a8a; border:1px solid #4a7fb5; color:#fff; cursor:pointer;';
     financeBtn.onmouseover = () => financeBtn.style.background = '#3a70a5';
     financeBtn.onmouseout = () => financeBtn.style.background = '#2b5a8a';
@@ -149,7 +158,7 @@ function initTopbarUI() {
     const infoBtn = document.createElement('button');
     infoBtn.id = 'btnStatusLog';
     infoBtn.innerHTML = 'ℹ';
-    infoBtn.title = 'История сообщений';
+    infoBtn.title = t('ui.statusLogTitle');
     infoBtn.style.cssText = 'font-size:16px; padding:4px 8px; line-height:1; border-radius:4px; background:#2b5a8a; border:1px solid #4a7fb5; color:#fff; cursor:pointer;';
     infoBtn.onmouseover = () => infoBtn.style.background = '#3a70a5';
     infoBtn.onmouseout = () => infoBtn.style.background = '#2b5a8a';
@@ -164,7 +173,7 @@ function initTopbarUI() {
     const gearBtn = document.createElement('button');
     gearBtn.id = 'btnGearMenu';
     gearBtn.innerHTML = '⚙';
-    gearBtn.title = 'Настройки программы';
+    gearBtn.title = t('ui.settingsTitle');
     gearBtn.style.cssText = 'font-size:18px; padding:4px 8px; line-height:1; border-radius:4px; background:#2b5a8a; border:1px solid #4a7fb5; color:#fff; cursor:pointer;';
     gearBtn.onmouseover = () => gearBtn.style.background = '#3a70a5';
     gearBtn.onmouseout = () => gearBtn.style.background = '#2b5a8a';
@@ -198,15 +207,15 @@ function initTopbarUI() {
     logModal.innerHTML = `
     <div class="modal-window" style="width:500px">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>ℹ История действий</span>
+        <span>${t('ui.statusLogModalTitle')}</span>
         <button class="close-btn" id="btnCloseLog" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body">
         <div class="status-modal-list" id="statusLogList"></div>
       </div>
       <div class="modal-footer">
-        <button id="btnClearLog">Очистить историю</button>
-        <button id="btnCloseLog2">Закрыть</button>
+        <button id="btnClearLog">${t('ui.clearLog')}</button>
+        <button id="btnCloseLog2">${t('common.close')}</button>
       </div>
     </div>`;
     document.body.appendChild(logModal);
@@ -214,7 +223,7 @@ function initTopbarUI() {
     const openLogModal = () => {
         const listEl = document.getElementById('statusLogList');
         if (!statusHistory.length) {
-            listEl.innerHTML = '<div style="text-align:center; color:#888; padding:20px;">История пуста</div>';
+            listEl.innerHTML = `<div style="text-align:center; color:#888; padding:20px;">${t('ui.logEmpty')}</div>`;
         } else {
             listEl.innerHTML = statusHistory.map(item => `
         <div class="status-item">
@@ -236,7 +245,7 @@ function initTopbarUI() {
 
     document.getElementById('btnClearLog').addEventListener('click', () => {
         statusHistory.length = 0;
-        document.getElementById('statusLogList').innerHTML = '<div style="text-align:center; color:#888; padding:20px;">История пуста</div>';
+        document.getElementById('statusLogList').innerHTML = `<div style="text-align:center; color:#888; padding:20px;">${t('ui.logEmpty')}</div>`;
     });
 
     const pathModal = document.createElement('div');
@@ -245,40 +254,40 @@ function initTopbarUI() {
     pathModal.innerHTML = `
     <div class="modal-window" style="width:600px">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>📁 Настройки хранения данных</span>
+        <span>${t('ui.pathModalTitle')}</span>
         <button class="close-btn" id="btnClosePathSettings" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body">
         <div>
-          <label>Папка для Деталей</label>
+          <label>${t('ui.pathPartsLabel')}</label>
           <input type="text" id="pathParts" placeholder="D:\\_Раскладка_Проект\\Детали">
-          <div style="font-size:11px;color:#888;margin-top:4px">↳ Отчёты раскладки и этикетки деталей → <b>Отчеты\\</b></div>
+          <div style="font-size:11px;color:#888;margin-top:4px">${t('ui.pathPartsHint')}</div>
         </div>
         <div>
-          <label>Папка для Листов</label>
+          <label>${t('ui.pathSheetsLabel')}</label>
           <input type="text" id="pathSheets" placeholder="D:\\_Раскладка_Проект\\Листы">
-          <div style="font-size:11px;color:#888;margin-top:4px">↳ Карта раскроя и этикетки листов → <b>Отчеты\\</b></div>
+          <div style="font-size:11px;color:#888;margin-top:4px">${t('ui.pathSheetsHint')}</div>
         </div>
         <div>
-          <label>Папка для Остатков</label>
+          <label>${t('ui.pathRemnantsLabel')}</label>
           <input type="text" id="pathRemnants" placeholder="D:\\_Раскладка_Проект\\Остаток">
-          <div style="font-size:11px;color:#888;margin-top:4px">↳ Этикетки остатков → <b>Отчеты\\</b></div>
+          <div style="font-size:11px;color:#888;margin-top:4px">${t('ui.pathRemnantsHint')}</div>
         </div>
         <div>
-          <label>Папка для Проектов (.dxfnest.json)</label>
+          <label>${t('ui.pathProjectsLabel')}</label>
           <input type="text" id="pathProjects" placeholder="D:\\_Раскладка_Проект\\Проекты">
-          <div style="font-size:11px;color:#888;margin-top:4px">↳ QR-коды → <b>Q-KOD\\</b></div>
+          <div style="font-size:11px;color:#888;margin-top:4px">${t('ui.pathProjectsHint')}</div>
         </div>
 		<div>
-         <label>Папка для документов в цех</label>
+         <label>${t('ui.pathShopLabel')}</label>
          <input type="text" id="pathShop" placeholder="D:\\_Раскладка_Проект\\В цех">
-       <div style="font-size:11px;color:#888;margin-top:4px">↳ Комплект документов для отправки в цех</div>
+       <div style="font-size:11px;color:#888;margin-top:4px">${t('ui.pathShopHint')}</div>
        </div>
-        <div class="hint" style="margin-top:10px">Внутри каждой папки автоматически создаются подпапки <b>Q-KOD</b> и <b>Отчеты</b>.</div>
+        <div class="hint" style="margin-top:10px">${t('ui.pathSubfoldersHint')}</div>
       </div>
       <div class="modal-footer">
-        <button id="btnSavePaths" class="primary">Сохранить</button>
-        <button id="btnCancelPaths">Отмена</button>
+        <button id="btnSavePaths" class="primary">${t('common.save')}</button>
+        <button id="btnCancelPaths">${t('common.cancel')}</button>
       </div>
     </div>`;
     document.body.appendChild(pathModal);
@@ -309,11 +318,11 @@ function initTopbarUI() {
             shop: document.getElementById('pathShop').value.trim(),
         };
         if (!paths.parts && !paths.sheets && !paths.remnants && !paths.projects && !paths.shop) {
-            alert('Укажите хотя бы один путь');
+            alert(t('ui.alertAtLeastOnePath'));
             return;
         }
         try {
-            setStatus('Проверка и создание папок...');
+            setStatus(t('status.checkingPaths'));
             const res = await fetch('/api/set-paths', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -321,20 +330,20 @@ function initTopbarUI() {
             });
             if (!res.ok) {
                 const errorText = await res.text();
-                throw new Error(errorText || `HTTP статус: ${res.status}`);
+                throw new Error(errorText || t('pv.ui.httpStatus', { status: res.status }));
             }
             const data = await res.json();
             if (data.ok) {
                 localStorage.setItem(PATHS_KEY, JSON.stringify(paths));
-                setStatus('✅ Пути сохранены, папки созданы');
+                setStatus(t('status.pathsSaved'));
                 closePathModal();
             } else {
-                alert('Ошибка при создании папок:\n' + data.error);
+                alert(t('ui.alertCreateFoldersError') + '\n' + data.error);
                 setStatus('');
             }
         } catch (err) {
             console.error('[Path Settings]', err);
-            alert('Ошибка настройки путей:\n' + err.message);
+            alert(t('ui.alertPathsError') + '\n' + err.message);
             setStatus('');
         }
     });
@@ -343,17 +352,17 @@ function initTopbarUI() {
         id: 'settingsDropdown',
         triggerBtn: gearBtn,
         items: [
-            { action: 'stamp-settings', icon: '📐', title: 'Данные для штампа', desc: 'ФИО подписантов, материал, литера' },
+            { action: 'stamp-settings', icon: '📐', titleKey: 'menu.settings.stampTitle', descKey: 'menu.settings.stampDesc' },
             { type: 'sep' },
-            { action: 'set-paths', icon: '📁', title: 'Настройки хранения данных', desc: 'Указать пути к папкам для деталей, листов, остатков и проектов', serverOnly: true, serverTip: 'Пути используются для сохранения файлов на диск.' },
+            { action: 'set-paths', icon: '📁', titleKey: 'menu.settings.pathsTitle', descKey: 'menu.settings.pathsDesc', serverOnly: true, serverTipKey: 'menu.settings.pathsTip' },
             { type: 'sep' },
-            { action: 'restore-autosave', icon: '💾', title: 'Восстановить автосохранение', desc: 'Загрузить последнюю сохраненную версию' },
+            { action: 'restore-autosave', icon: '💾', titleKey: 'menu.settings.restoreTitle', descKey: 'menu.settings.restoreDesc' },
             { type: 'sep' },
-            { action: 'theme-default', icon: '🎨', title: 'Тема: Классическая', desc: 'Тёмный фон, красные контуры' },
-            { action: 'theme-sheetcam', icon: '🎨', title: 'Тема: SheetCam', desc: 'Коричневый лист, белые детали' },
+            { action: 'theme-default', icon: '🎨', titleKey: 'menu.settings.themeClassic', descKey: 'menu.settings.themeClassicDesc' },
+            { action: 'theme-sheetcam', icon: '🎨', titleKey: 'menu.settings.themeSheetcam', descKey: 'menu.settings.themeSheetcamDesc' },
             { type: 'sep' },
-            { action: 'toggle-splash', icon: '🎬', title: 'Заставка при старте', desc: 'Показывать анимацию запуска', type: 'checkbox', checked: localStorage.getItem('raskladka.splashEnabled') === 'true' },
-            { action: 'test-splash', icon: '▶', title: 'Тест заставки', desc: 'Проиграть анимацию запуска сейчас' }
+            { action: 'toggle-splash', icon: '🎬', titleKey: 'menu.settings.splashTitle', descKey: 'menu.settings.splashDesc', type: 'checkbox', checked: localStorage.getItem('raskladka.splashEnabled') === 'true' },
+            { action: 'test-splash', icon: '▶', titleKey: 'menu.settings.testSplashTitle', descKey: 'menu.settings.testSplashDesc' }
         ],
         onAction: (action, isChecked) => {
             if (action === 'stamp-settings') openStampSettingsModal();
@@ -363,7 +372,7 @@ function initTopbarUI() {
                     if (m.hasPendingAutosave()) {
                         m.showAutosavePopup();
                     } else {
-                        setStatus('Нет доступных автосохранений');
+                        setStatus(t('status.noAutosave'));
                     }
                 });
             }
@@ -377,7 +386,7 @@ function initTopbarUI() {
             }
             else if (action === 'toggle-splash') {
                 localStorage.setItem('raskladka.splashEnabled', String(isChecked));
-                setStatus(isChecked ? 'Заставка включена' : 'Заставка выключена');
+                setStatus(isChecked ? t('status.splashOn') : t('status.splashOff'));
             }
             else if (action === 'test-splash') {
                 initSplash(true);
@@ -461,7 +470,7 @@ function applyStockCollapsed(collapsed) {
     group.classList.toggle('collapsed', !!collapsed);
     if (btn) {
         btn.textContent = collapsed ? '▸' : '▾';
-        btn.title = collapsed ? 'Развернуть заготовку' : 'Свернуть заготовку';
+        btn.title = collapsed ? t('ui.stockExpandTitle') : t('stock.toggleTitle');
     }
     if (collapsed) { try { updateStockMiniInfo(); } catch (_) {} }
     try { localStorage.setItem(STOCK_COLLAPSED_KEY, collapsed ? '1' : '0'); } catch (_) {}
@@ -497,10 +506,10 @@ function syncDuplicateButton() {
     if (!btn) return;
     if (duplicateModeActive) {
         btn.classList.add('active');
-        btn.title = 'Режим дублирования активен (Esc — выход)';
+        btn.title = t('ui.duplicateModeActiveTitle');
     } else {
         btn.classList.remove('active');
-        btn.title = 'Дублировать выделенные детали (Ctrl+D)';
+        btn.title = t('pv.ui.duplicateTitle');
     }
 }
 function exitDuplicateMode() {
@@ -517,7 +526,7 @@ function exitDuplicateMode() {
 function enterDuplicateMode() {
     const hasSel = (state.selectedParts && state.selectedParts.length) || state.selectedPart;
     if (!hasSel) {
-        setStatus('Сначала выделите детали для дублирования');
+        setStatus(t('status.selectPartsToDuplicate'));
         return;
     }
     duplicateModeActive = true;
@@ -534,11 +543,11 @@ function enterDuplicateMode() {
         }
     });
     syncDuplicateButton();
-    setStatus(`Режим дублирования (${sel.length} дет.): ведите мышь по холсту, клик+отпускание — копия. Esc — выход.`);
+    setStatus(t('status.duplicateModeEnter', { n: sel.length }));
 }
 function onDuplicateButtonClick() {
     if (!duplicateModeActive) enterDuplicateMode();
-    else setStatus('Режим дублирования активен: ведите мышь, клик+отпускание — копия. Esc — выход.');
+    else setStatus(t('status.duplicateModeActiveHint'));
 }
 function bindDuplicateMode() {
     const btn = $('btnDuplicateSelected');
@@ -550,7 +559,7 @@ function bindDuplicateMode() {
             e.preventDefault();
             e.stopPropagation();
             import('./canvas-ops.js').then(m => m.cancelDuplicateDrag && m.cancelDuplicateDrag());
-            setStatus('Копия отменена. Продолжайте перетаскивать или Esc — выход.');
+            setStatus(t('status.duplicateCancelledHint'));
             return;
         }
         e.preventDefault();
@@ -570,7 +579,7 @@ function bindDuplicateMode() {
 
 function bindToolButtons() {
     const btnZoomFit = document.getElementById('btnZoomFit');
-    if (btnZoomFit) btnZoomFit.addEventListener('click', () => { resetCamera(); draw(); setStatus('Показать всё'); });
+    if (btnZoomFit) btnZoomFit.addEventListener('click', () => { resetCamera(); draw(); setStatus(t('status.showAll')); });
 
     document.getElementById('btnCancelNest')?.addEventListener('click', () => requestCancel());
 
@@ -582,7 +591,7 @@ function bindToolButtons() {
     const btnMeasureClear = document.getElementById('btnMeasureClear');
     if (btnMeasureClear) btnMeasureClear.addEventListener('click', () => {
         state.measurements = []; state.measurePoints = []; state.measurePreview = null;
-        draw(); setStatus('Измерения очищены');
+        draw(); setStatus(t('status.measurementsCleared'));
     });
 
     const btnSelectFrame = document.getElementById('btnSelectFrame');
@@ -604,7 +613,7 @@ function bindToolButtons() {
                     w, h,
                 });
                 state.pendingEmptySelection = null;
-                setStatus(`📦 Остаток: ${Math.round(w)} × ${Math.round(h)} мм`);
+                setStatus(t('status.remnantCreated', { w: Math.round(w), h: Math.round(h) }));
                 draw(); pushHistory(); return;
             }
         }
@@ -613,14 +622,14 @@ function bindToolButtons() {
 
     const btnClearRemnants = document.getElementById('btnClearRemnants');
     if (btnClearRemnants) btnClearRemnants.addEventListener('click', () => {
-        if (confirm('Удалить все ручные остатки на всех листах?')) clearManualRemnants();
+        if (confirm(t('confirm.clearManualRemnants'))) clearManualRemnants();
     });
 
     const btnSaveRemnant = document.getElementById('btnSaveRemnant');
     if (btnSaveRemnant) btnSaveRemnant.addEventListener('click', () => {
         saveRemnantDialog().catch(err => {
             console.error(err);
-            alert('Ошибка сохранения остатка: ' + err.message);
+            alert(t('pv.ui.saveRemnantError', { msg: err.message }));
         });
     });
 

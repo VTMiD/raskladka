@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n.js';
 import { $, setStatus, askFileNameWithPath, makeDestinationHint, downloadBlob, saveFileToServer } from './utils.js';
 import { state, HAS_SAVE_PICKER, FS_IDS } from './state.js';
 import { readParams, makeDxfExportName } from './params.js';
@@ -200,7 +201,7 @@ async function saveDxfFile(text, suggestedName, pickerId, category){
 
 export function bindDxfExportUI(){
   $('btnExport').addEventListener('click', async () => {
-    if(!state.sheets.length){ alert('Сначала нажмите «Разложить»'); return; }
+    if(!state.sheets.length){ alert(t('alert.nestFirst')); return; }
     
     let rsNum = '01';
     if (state.jobs && state.jobs.length) {
@@ -227,28 +228,28 @@ export function bindDxfExportUI(){
     const defaultName = makeDxfExportName(0, rsNum, prNum);
     
     const name = await askFileNameWithPath({
-      title: '💾 Сохранить все листы в DXF',
+      title: t('ex.dxfExport.saveAllTitle'),
       defaultName,
       destinationHint: makeDestinationHint('sheets', ''),
       storageKey: 'dxfAll',
-      saveLabel: '💾 Сохранить DXF',
+      saveLabel: t('ex.dxfExport.saveLabel'),
       width: 560,
     });
     if (!name) return;
     const dxfText = buildDxfAllSheets();
     const suggested = name + '.dxf';
-    setStatus('Сохранение...');
+    setStatus(t('ex.dxfExport.saving'));
     const res = await saveDxfFile(dxfText, suggested, FS_IDS.save, 'sheets');
     if(res.cancelled){ setStatus(''); return; }
     if(res.ok) {
-      if (res.viaServer) setStatus(`Сохранено: ${res.path}`);
-      else if (res.downloaded) setStatus(`Скачано: ${res.name}`);
-      else setStatus(`Сохранено: ${res.name}`);
+      if (res.viaServer) setStatus(t('ex.saved', { name: res.path }));
+      else if (res.downloaded) setStatus(t('ex.downloaded', { name: res.name }));
+      else setStatus(t('ex.saved', { name: res.name }));
     }
   });
 
   $('btnExportSplit').addEventListener('click', async () => {
-    if(!state.sheets.length){ alert('Сначала нажмите «Разложить»'); return; }
+    if(!state.sheets.length){ alert(t('alert.nestFirst')); return; }
     
     let rsNum = '01';
     if (state.jobs && state.jobs.length) {
@@ -276,13 +277,13 @@ export function bindDxfExportUI(){
     const defaultBase = makeDxfExportName(0, rsNum, prNum);
     
     const base = await askFileNameWithPath({
-      title: '💾 Сохранить листы в DXF (каждый отдельно)',
+      title: t('ex.dxfExport.saveSplitTitle'),
       defaultName: defaultBase,
       // ...
     });
     if (!base) return;
     
-    setStatus('Сохранение по листам...');
+    setStatus(t('ex.dxfExport.savingPerSheet'));
     
     for(let i=0; i<state.sheets.length; i++){
       const dxfText = buildDxfSingleSheet(i);
@@ -299,12 +300,12 @@ export function bindDxfExportUI(){
       const suggested = `${perSheetName}.dxf`;
       const res = await saveDxfFile(dxfText, suggested, FS_IDS.save + '-' + i, 'sheets');
       
-      if(res.cancelled){ setStatus('Отменено на листе ' + (i+1)); return; }
-      if(!res.ok){ setStatus('Ошибка на листе ' + (i+1)); return; }
+      if(res.cancelled){ setStatus(t('ex.dxfExport.cancelledOnSheet', { n: i+1 })); return; }
+      if(!res.ok){ setStatus(t('ex.dxfExport.errorOnSheet', { n: i+1 })); return; }
       
-      if (res.viaServer) setStatus(`Сохранено ${i+1} / ${state.sheets.length}: ${res.path}`);
-      else setStatus(`Сохранено ${i+1} / ${state.sheets.length}: ${res.name}`);
+      if (res.viaServer) setStatus(t('gcode.savedProgress', { i: i+1, total: state.sheets.length, name: res.path }));
+      else setStatus(t('gcode.savedProgress', { i: i+1, total: state.sheets.length, name: res.name }));
     }
-    setStatus(`Готово: ${state.sheets.length} файл(ов)`);
+    setStatus(t('ex.dxfExport.doneFiles', { n: state.sheets.length }));
   });
 }

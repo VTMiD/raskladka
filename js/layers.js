@@ -2,6 +2,7 @@ import { state } from './state.js';
 import { setStatus } from './utils.js';
 import { pushHistory } from './history.js';
 import { draw } from './canvas/render.js';
+import { t } from '../i18n/i18n.js';
 
 export function openLayersModal() {
   let modal = document.getElementById('layersModal');
@@ -37,13 +38,13 @@ function renderList() {
         <input type="text" value="${l.name}" data-role="name" style="width:100%;padding:4px;border:1px solid #ccc;border-radius:3px;font-size:13px;">
       </td>
       <td style="width:40px;text-align:center">
-        <button data-role="vis" style="background:none; border:none; font-size:16px; cursor:pointer; padding:4px;" title="${l.visible !== false ? 'Скрыть слой' : 'Показать слой'}">
+        <button data-role="vis" style="background:none; border:none; font-size:16px; cursor:pointer; padding:4px;" title="${l.visible !== false ? t('md.layers.hideLayer') : t('md.layers.showLayer')}">
           ${l.visible !== false ? '👁' : '🙈'}
         </button>
       </td>
       <td style="width:80px;text-align:center; white-space:nowrap;">
-        <button data-role="up" title="Выше" style="padding:2px 6px;font-size:12px" ${idx === 0 ? 'disabled' : ''}>▲</button>
-        <button data-role="down" title="Ниже" style="padding:2px 6px;font-size:12px" ${idx === sorted.length - 1 ? 'disabled' : ''}>▼</button>
+        <button data-role="up" title="${t('md.layers.moveUp')}" style="padding:2px 6px;font-size:12px" ${idx === 0 ? 'disabled' : ''}>▲</button>
+        <button data-role="down" title="${t('md.layers.moveDown')}" style="padding:2px 6px;font-size:12px" ${idx === sorted.length - 1 ? 'disabled' : ''}>▼</button>
       </td>
       <td style="width:40px;text-align:center">
         <button data-role="del" class="danger" style="padding:2px 6px;font-size:12px" ${sorted.length === 1 ? 'disabled' : ''}>🗑</button>
@@ -54,19 +55,19 @@ function renderList() {
   modal.innerHTML = `
     <div class="modal-window" style="width:600px">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>🎨 Управление слоями</span>
+        <span>${t('md.layers.title')}</span>
         <button class="close-btn" id="btnCloseLayers" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body">
-        <div class="hint" style="margin-bottom:10px">Детали режутся по порядку слоев (сверху вниз). Глазок скрывает слой только визуально (в G-код он попадет).</div>
+        <div class="hint" style="margin-bottom:10px">${t('md.layers.hint')}</div>
         <table class="report-table">
-          <thead><tr><th>№</th><th>Цвет</th><th>Название</th><th>Вид</th><th>Порядок</th><th></th></tr></thead>
+          <thead><tr><th>${t('report.colNo')}</th><th>${t('md.layers.colColor')}</th><th>${t('md.layers.colName')}</th><th>${t('md.layers.colVisible')}</th><th>${t('md.layers.colOrder')}</th><th></th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
-        <button id="btnAddLayer" class="primary" style="margin-top:10px;width:100%;padding:8px">+ Добавить слой</button>
+        <button id="btnAddLayer" class="primary" style="margin-top:10px;width:100%;padding:8px">${t('md.layers.addLayer')}</button>
       </div>
       <div class="modal-footer">
-        <button id="btnCloseLayers2">Закрыть</button>
+        <button id="btnCloseLayers2">${t('common.close')}</button>
       </div>
     </div>
   `;
@@ -77,7 +78,7 @@ function renderList() {
   document.getElementById('btnAddLayer').onclick = () => {
     const newId = Math.max(...state.layers.map(l => l.id), 0) + 1;
     const newOrder = Math.max(...state.layers.map(l => l.order), 0) + 1;
-    state.layers.push({ id: newId, name: `Слой ${newId}`, color: '#888888', order: newOrder, visible: true });
+    state.layers.push({ id: newId, name: t('md.layers.defaultName', { n: newId }), color: '#888888', order: newOrder, visible: true });
     renderList();
     draw();
     pushHistory();
@@ -118,7 +119,7 @@ function renderList() {
           layer.order -= 1;
           renderList();
           pushHistory();
-          setStatus('Порядок слоев изменён');
+          setStatus(t('md.layers.orderChanged'));
         }
       }
     };
@@ -131,14 +132,14 @@ function renderList() {
           layer.order += 1;
           renderList();
           pushHistory();
-          setStatus('Порядок слоев изменён');
+          setStatus(t('md.layers.orderChanged'));
         }
       }
     };
 
     tr.querySelector('[data-role="del"]').onclick = () => {
       if (state.layers.length <= 1) return;
-      if (!confirm(`Удалить слой «${layer.name}»? Все детали из него вернутся в Слой 1.`)) return;
+      if (!confirm(t('md.layers.confirmDelete', { name: layer.name }))) return;
       
       const fallbackLayer = state.layers.find(l => l.id !== id) || state.layers[0];
       for (const sh of state.sheets) {

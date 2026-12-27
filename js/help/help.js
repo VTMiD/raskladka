@@ -1,7 +1,33 @@
 // js/help/help.js
-import { HELP_HTML_TEMPLATE, HELP_STYLES, renderContent } from './help-content.js';
+import { getHelpHtmlTemplate, HELP_STYLES, renderContent } from './help-content.js';
+import { t } from '../../i18n/i18n.js';
 
 let initialized = false;
+let currentTab = 'hotkeys';
+
+// Ключи перевода для подписей вкладок (используются при смене языка)
+const TAB_LABEL_KEYS = {
+  hotkeys: 'hp.tab.hotkeys',
+  basics: 'hp.tab.basics',
+  topbar: 'hp.tab.topbar',
+  stock: 'hp.tab.stock',
+  tools: 'menu.tools.btn',
+  jobs: 'hp.tab.jobs',
+  gcode: 'hp.tab.gcode',
+};
+
+// Перерисовка модалки справки при смене языка (по аналогии с ui.js)
+function applyHelpLang() {
+  const modal = document.getElementById('helpModal');
+  if (!modal) return;
+  const title = modal.querySelector('.modal-header span');
+  if (title) title.textContent = t('hp.header', { app: t('app.title') });
+  modal.querySelectorAll('.help-tab-btn').forEach(btn => {
+    const key = TAB_LABEL_KEYS[btn.dataset.tab];
+    if (key) btn.textContent = t(key);
+  });
+  renderContent(currentTab);
+}
 
 export function initHelp() {
   if (initialized) return;
@@ -22,8 +48,11 @@ export function initHelp() {
     modal.className = 'modal-overlay';
     modal.id = 'helpModal';
     modal.style.zIndex = '3000';
-    modal.innerHTML = HELP_HTML_TEMPLATE;
+    modal.innerHTML = getHelpHtmlTemplate();
     document.body.appendChild(modal);
+
+    // Перевод при смене языка
+    document.addEventListener('lang-change', applyHelpLang);
 
     // Привязка кнопок меню
     modal.querySelectorAll('.help-tab-btn').forEach(btn => {
@@ -59,6 +88,7 @@ export function initHelp() {
 function switchTab(tabId) {
   const modal = document.getElementById('helpModal');
   if (!modal) return;
+  currentTab = tabId;
 
   modal.querySelectorAll('.help-tab-btn').forEach(btn => {
     const isActive = btn.dataset.tab === tabId;
@@ -96,7 +126,7 @@ export function closeHelpModal() {
 // ═══ ГЕНЕРАЦИЯ PDF ИЗ СПРАВКИ ═══
 async function generateHelpPdf() {
   if (typeof window.jspdf === 'undefined' || typeof window.jspdf.jsPDF === 'undefined') {
-    alert('Библиотека для PDF не загружена. Проверьте подключение jspdf.umd.min.js.');
+    alert(t('hp.alert.pdfLib'));
     return;
   }
 
@@ -135,7 +165,7 @@ async function generateHelpPdf() {
     await doc.html(tempWrap, {
       callback: function (doc) {
         // Сохраняем файл
-        doc.save('Справка_Раскладка_DXF.pdf');
+        doc.save(t('hp.pdfFileName'));
         document.body.removeChild(tempWrap);
       },
       x: 10,
@@ -147,7 +177,7 @@ async function generateHelpPdf() {
     });
   } catch (e) {
     console.error('Ошибка генерации PDF:', e);
-    alert('Не удалось создать PDF: ' + e.message);
+    alert(t('hp.alert.pdfFailed', { msg: e.message }));
     if (tempWrap.parentNode) document.body.removeChild(tempWrap);
   }
 }

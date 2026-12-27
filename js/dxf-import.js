@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n.js';
 import { polysBBox, polygonArea, polysLength, chainSegments, arcToPoints } from './geometry.js';
 import { parseRemnantMeta } from './remnant-io.js';
 
@@ -101,11 +102,11 @@ function splineToPoints(e){
 }
 
 export function parseDxfText(text, name){
-  if(typeof DxfParser === 'undefined') throw new Error('Библиотека dxf-parser не загрузилась.');
+  if(typeof DxfParser === 'undefined') throw new Error(t('ex.dxfImport.parserMissing'));
   const parser = new DxfParser();
   let dxf;
   try { dxf = parser.parseSync(text); }
-  catch(e){ throw new Error('Ошибка разбора DXF: ' + e.message); }
+  catch(e){ throw new Error(t('ex.dxfImport.parseError', { msg: e.message })); }
 
   const closedRings = [];
   const segments = [];
@@ -272,8 +273,8 @@ export function parseDxfText(text, name){
   }
 
   if(!allRings.length){
-    const t = Object.entries(stats.types).map(([k,v])=>k+':'+v).join(', ');
-    throw new Error('В файле нет замкнутых контуров. Найдено сущностей: ' + (t || 'нет'));
+    const typesStr = Object.entries(stats.types).map(([k,v])=>k+':'+v).join(', ');
+    throw new Error(t('ex.dxfImport.noClosedContours', { types: typesStr || t('ex.dxfImport.none') }));
   }
 
   const bb = polysBBox(allRings);

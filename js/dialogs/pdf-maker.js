@@ -1,5 +1,6 @@
 // js/dialogs/pdf-maker.js
 import { askFileNameWithPath, downloadBlob, saveFileToServer, setStatus } from '../utils.js';
+import { t } from '../../i18n/i18n.js';
 
 async function loadPdfLibs() {
     if (window.jspdf && window.html2canvas) return;
@@ -7,7 +8,7 @@ async function loadPdfLibs() {
         const s = document.createElement('script');
         s.src = src;
         s.onload = res;
-        s.onerror = () => rej(new Error('Не удалось загрузить: ' + src));
+        s.onerror = () => rej(new Error(t('md.pdf.libLoadFail', { src })));
         document.head.appendChild(s);
     });
     
@@ -42,7 +43,7 @@ export async function generatePdfBlob(html, orientation) {
     const resolvedHtml = await resolveHtml(html);
 
     try { await loadPdfLibs(); }
-    catch (err) { throw new Error('Не удалось загрузить библиотеки PDF. Проверьте интернет.\n' + err.message); }
+    catch (err) { throw new Error(t('md.pdf.libsFail', { msg: err.message })); }
 
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation: orientation || 'portrait', unit: 'mm', format: 'a4', compress: true });
@@ -136,21 +137,21 @@ export async function savePdfBlob(blob, fileName, category, subfolder) {
 
 export async function saveReportToFolder({ key, defaultName, dialogTitle, html, orientation, category, subfolder, destinationHint }) {
     const name = await askFileNameWithPath({
-        title: dialogTitle, defaultName, destinationHint, storageKey: key, saveLabel: '💾 Сохранить PDF',
+        title: dialogTitle, defaultName, destinationHint, storageKey: key, saveLabel: t('md.pdf.savePdfBtn'),
     });
     if (!name) return;
 
-    setStatus('Формирование PDF…');
+    setStatus(t('md.pdf.building'));
     try {
         // generatePdfBlob сам развернёт Promise/функцию в строку
         const blob = await generatePdfBlob(html, orientation);
         const res = await savePdfBlob(blob, name + '.pdf', category, subfolder);
         if (res.ok) {
-            setStatus(res.viaServer ? `✓ PDF сохранён: ${res.path}` : `PDF скачан в загрузки`);
+            setStatus(res.viaServer ? t('md.pdf.savedToServer', { path: res.path }) : t('md.pdf.downloaded'));
         }
     } catch (err) {
         console.error('PDF error:', err);
-        alert('Ошибка PDF: ' + err.message);
+        alert(t('md.pdf.alertError', { msg: err.message }));
         setStatus('');
     }
 }

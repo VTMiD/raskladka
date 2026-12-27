@@ -8,6 +8,7 @@ import { renderJobSelect, renderPartsTable } from './parts.js';
 import { updateReport } from './report/report.js';
 import { refreshPartsStatus } from './part-status.js';
 import { initHistory, pushHistory } from './history.js';
+import { t } from '../i18n/i18n.js';
 
 function collectPartForSave(p) {
     const rec = {
@@ -109,7 +110,7 @@ export async function restoreProject(s) {
     if (Array.isArray(s.profiles) && s.profiles.length) {
         profilesStore.profiles = s.profiles.map(p => ({
             id: p.id || ('p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6)),
-            name: p.name || 'Профиль',
+            name: p.name || t('pv.hooks.profileFallback'),
             nameCustom: !!p.nameCustom,
             params: p.params || {},
         }));
@@ -131,14 +132,14 @@ export async function restoreProject(s) {
     state.activeJobId = null;
 
     for (const jd of savedJobs) {
-        const job = createJob(jd.name || 'Задание');
+        const job = createJob(jd.name || t('pv.hooks.jobFallback'));
         job.paramsSnapshot = jd.paramsSnapshot || null;
         if (jd.createdAt) job.createdAt = jd.createdAt;
         job.parts = (jd.parts || []).map(restorePartFromSave);
         job.sheets = (jd.sheets || []).map(restoreSheetFromSave);
     }
 
-    if (!state.jobs.length) createJob('Задание №1');
+    if (!state.jobs.length) createJob(t('job.defaultName', { n: 1 }));
     if (activeIdx >= 0 && activeIdx < state.jobs.length) state.activeJobId = state.jobs[activeIdx].id;
     else state.activeJobId = state.jobs[0].id;
 

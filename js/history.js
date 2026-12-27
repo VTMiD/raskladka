@@ -4,6 +4,7 @@ import { readParams, applyParams } from './params.js';
 import { setStatus } from './utils.js';
 import { scheduleAutosave } from './autosave.js';
 import { assignCutOrderAllSheets } from './cut-order.js';
+import { t } from '../i18n/i18n.js';
 
 const MAX_HISTORY = 50;
 
@@ -122,7 +123,7 @@ export async function undo(){
   applySnapshot(job, h.stack[h.index]);
   await refreshUI();
   updateButtons();
-  setStatus('Отменено');
+  setStatus(t('cs.undone'));
   scheduleAutosave();
   return true;
 }
@@ -137,7 +138,7 @@ export async function redo(){
   applySnapshot(job, h.stack[h.index]);
   await refreshUI();
   updateButtons();
-  setStatus('Возвращено');
+  setStatus(t('cs.redone'));
   scheduleAutosave();
   return true;
 }

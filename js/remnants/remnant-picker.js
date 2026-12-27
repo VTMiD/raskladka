@@ -3,6 +3,7 @@ import { state } from '../state.js';
 import { readParams, updateStockDxfUI, updateStockMiniInfo } from '../params.js';
 import { setStatus, isServerAvailable } from '../utils.js';
 import { draw } from '../canvas.js';
+import { t } from '../../i18n/i18n.js';
 
 let _activeFiles = [];
 let _archiveFiles = [];
@@ -15,14 +16,14 @@ let _lastSelectedItem = null;
 async function loadActiveServer() {
   const res = await fetch('/api/list-remnants');
   const data = await res.json();
-  if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
+  if (!data.ok) throw new Error(data.error || t('md.remnantPicker.serverError'));
   return (data.files || []).filter(f => !f.used);
 }
 
 async function loadArchiveServer() {
   const res = await fetch('/api/list-archive');
   const data = await res.json();
-  if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
+  if (!data.ok) throw new Error(data.error || t('md.remnantPicker.serverError'));
   return data.files || [];
 }
 
@@ -33,7 +34,7 @@ async function archiveServer(fileName) {
     body: JSON.stringify({ fileName }),
   });
   const data = await res.json();
-  if (!data.ok) throw new Error(data.error || 'Ошибка');
+  if (!data.ok) throw new Error(data.error || t('md.remnantPicker.errorGeneric'));
 }
 
 async function restoreServer(fileName) {
@@ -43,7 +44,7 @@ async function restoreServer(fileName) {
     body: JSON.stringify({ fileName }),
   });
   const data = await res.json();
-  if (!data.ok) throw new Error(data.error || 'Ошибка');
+  if (!data.ok) throw new Error(data.error || t('md.remnantPicker.errorGeneric'));
 }
 
 // ═══ Браузерный режим (FS Access API) ═══
@@ -91,11 +92,11 @@ async function loadArchiveBrowser() {
 async function archiveBrowser(fileName) {
   const { getHandle, readFile, writeFile, removeFile } = await import('../access/access-core.js');
   const handle = await getHandle('remnants', true);
-  if (!handle) throw new Error('Не выбрана папка остатков');
+  if (!handle) throw new Error(t('md.remnantPicker.noFolder'));
 
   // Читаем JSON
   const jsonRaw = await readFile('remnants', fileName + '.json');
-  if (!jsonRaw) throw new Error('JSON остатка не найден');
+  if (!jsonRaw) throw new Error(t('md.remnantPicker.noJson'));
   const meta = JSON.parse(jsonRaw);
   meta.archivedAt = new Date().toISOString();
 
@@ -140,7 +141,7 @@ async function archiveBrowser(fileName) {
 async function restoreBrowser(fileName) {
   const { getHandle, readFile, removeFile } = await import('../access/access-core.js');
   const handle = await getHandle('remnants', true);
-  if (!handle) throw new Error('Не выбрана папка остатков');
+  if (!handle) throw new Error(t('md.remnantPicker.noFolder'));
 
   const archiveHandle = await handle.getDirectoryHandle('Архив', { create: false });
 
@@ -211,34 +212,34 @@ export function openRemnantPicker() {
   modal.innerHTML = `
     <div class="modal-window" style="width:820px; max-width:95vw;">
       <div class="modal-header" style="background:#eaf9ec;border-bottom-color:#9ed5a4;color:#1a6a25">
-        <span>📥 Выбрать остаток из папки</span>
+        <span>${t('md.remnantPicker.title')}</span>
         <button class="close-btn" id="rpClose" style="color:#1a6a25">✕</button>
       </div>
       <div class="modal-body">
         <div style="display:flex; gap:4px; margin-bottom:10px; border-bottom:2px solid #9ed5a4;">
-          <button id="rpTabActive" style="padding:8px 16px; border:none; background:transparent; font-size:13px; font-weight:600; cursor:pointer; color:#1a6a25; border-bottom:3px solid transparent;">📥 Активные</button>
-          <button id="rpTabArchive" style="padding:8px 16px; border:none; background:transparent; font-size:13px; font-weight:600; cursor:pointer; color:#888; border-bottom:3px solid transparent;">📦 Архив</button>
+          <button id="rpTabActive" style="padding:8px 16px; border:none; background:transparent; font-size:13px; font-weight:600; cursor:pointer; color:#1a6a25; border-bottom:3px solid transparent;">${t('md.remnantPicker.tabActive')}</button>
+          <button id="rpTabArchive" style="padding:8px 16px; border:none; background:transparent; font-size:13px; font-weight:600; cursor:pointer; color:#888; border-bottom:3px solid transparent;">${t('menu.reports.modalArchive')}</button>
         </div>
         <div class="remnant-catalog-toolbar">
-          <input type="text" id="rpSearch" placeholder="🔍 Поиск: размер (500x1200), толщина, ID...">
-          <span class="remnant-catalog-stats" id="rpStats">Загрузка...</span>
+          <input type="text" id="rpSearch" placeholder="${t('md.remnantPicker.searchPlaceholder')}">
+          <span class="remnant-catalog-stats" id="rpStats">${t('project.loading')}</span>
         </div>
         <div id="rpList" style="max-height:400px; overflow-y:auto; border:1px solid #d0e8d5; border-radius:4px; background:#fff;">
-          <div style="padding:20px; text-align:center; color:#888;">Загрузка...</div>
+          <div style="padding:20px; text-align:center; color:#888;">${t('project.loading')}</div>
         </div>
         <div class="hint" style="margin-top:8px" id="rpHint">
-          Клик по строке — выделить · Shift+клик — диапазон · Ctrl+клик — добавить/убрать
+          ${t('md.remnantPicker.hint')}
         </div>
       </div>
       <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <span id="rpSelInfo" style="font-size:12px; color:#666;">Ничего не выделено</span>
-          <button id="rpPrintBtn" style="padding:6px 14px; background:#eaf4ff; color:#004a99; border:1px solid #4a90d9; border-radius:4px; cursor:pointer;">🖨 Печать</button>
-          <button id="rpPickBtn" class="primary" style="padding:6px 14px;">📥 Выбрать</button>
-          <button id="rpArchiveBtn" style="padding:6px 14px; background:#fdecec; color:#a00; border:1px solid #f0b8b8; border-radius:4px; cursor:pointer;">📦 В Архив</button>
-          <button id="rpRestoreBtn" style="padding:6px 14px; background:#eaf9ec; color:#1a6a25; border:1px solid #9ed5a4; border-radius:4px; cursor:pointer;">↩ Вернуть из Архива</button>
+          <span id="rpSelInfo" style="font-size:12px; color:#666;">${t('status.nothingSelected')}</span>
+          <button id="rpPrintBtn" style="padding:6px 14px; background:#eaf4ff; color:#004a99; border:1px solid #4a90d9; border-radius:4px; cursor:pointer;">${t('menu.reports.printBtn')}</button>
+          <button id="rpPickBtn" class="primary" style="padding:6px 14px;">${t('md.remnantPicker.pickBtn')}</button>
+          <button id="rpArchiveBtn" style="padding:6px 14px; background:#fdecec; color:#a00; border:1px solid #f0b8b8; border-radius:4px; cursor:pointer;">${t('md.remnantPicker.toArchiveBtn')}</button>
+          <button id="rpRestoreBtn" style="padding:6px 14px; background:#eaf9ec; color:#1a6a25; border:1px solid #9ed5a4; border-radius:4px; cursor:pointer;">${t('md.remnantPicker.restoreBtn')}</button>
         </div>
-        <button id="rpClose2">Закрыть</button>
+        <button id="rpClose2">${t('common.close')}</button>
       </div>
     </div>
   `;
@@ -296,9 +297,9 @@ function renderList(files) {
 
   if (!files.length) {
     listEl.innerHTML = `<div style="padding:20px; text-align:center; color:#888;">
-      ${_currentTab === 'active' ? 'В папке «Остаток» пока нет сохранённых остатков.' : 'В архиве пока нет остатков.'}
+      ${_currentTab === 'active' ? t('md.remnantPicker.emptyActive') : t('md.remnantPicker.emptyArchive')}
     </div>`;
-    statsEl.textContent = 'Нет остатков';
+    statsEl.textContent = t('md.remnantPicker.noRemnants');
     return;
   }
 
@@ -311,7 +312,7 @@ function renderList(files) {
   const rows = files.map(f => {
     const w = Math.round(f.width || 0);
     const h = Math.round(f.height || 0);
-    const t = f.thickness || '?';
+    const th = f.thickness || '?';
     const dateLabel = _currentTab === 'archive'
       ? `📦 ${dateFmt(f.archivedAt)}`
       : dateFmt(f.createdAt);
@@ -322,7 +323,7 @@ function renderList(files) {
         <div style="flex:1;">
           <div style="font-family:monospace; font-size:12px; color:#1a6a25;">${f.file}</div>
           <div style="font-size:13px; color:#333; margin-top:2px;">
-            <b>${w}×${h}</b> мм · толщина <b>${t}</b> мм · ${f.material || 'steel'}
+            <b>${w}×${h}</b> ${t('units.mm')} · ${t('md.remnantPicker.thicknessLabel')} <b>${th}</b> ${t('units.mm')} · ${f.material || 'steel'}
           </div>
         </div>
         <div style="font-size:11px; color:#888;">${dateLabel}</div>
@@ -395,7 +396,7 @@ function updateActionButtons() {
   const selInfo = _modal.querySelector('#rpSelInfo');
 
   const count = _selected.size;
-  selInfo.textContent = count > 0 ? `Выделено: ${count}` : 'Ничего не выделено';
+  selInfo.textContent = count > 0 ? t('md.remnantPicker.selectedCount', { n: count }) : t('status.nothingSelected');
 
   printBtn.style.display = 'inline-block';
   printBtn.disabled = false;
@@ -434,7 +435,7 @@ function applyFilter() {
 
 function doPick() {
   if (_selected.size !== 1) {
-    alert('Выберите один остаток для раскладки.');
+    alert(t('md.remnantPicker.alertSelectOne'));
     return;
   }
   const fileName = [..._selected][0];
@@ -445,7 +446,7 @@ function doPick() {
 async function doArchive() {
   if (_selected.size === 0) return;
   const files = [..._selected];
-  if (!confirm(`Отправить в Архив ${files.length} остаток(ов)?\n\n${files.join('\n')}`)) return;
+  if (!confirm(t('md.remnantPicker.confirmArchive', { n: files.length, list: files.join('\n') }))) return;
 
   for (const fileName of files) {
     try {
@@ -453,12 +454,12 @@ async function doArchive() {
       else await archiveBrowser(fileName);
     } catch (e) {
       console.error('[archive]', fileName, e);
-      alert(`Ошибка архивации ${fileName}: ${e.message}`);
+      alert(t('md.remnantPicker.archiveError', { file: fileName, msg: e.message }));
     }
   }
 
   _selected.clear();
-  setStatus(`📦 В Архив отправлено: ${files.length}`);
+  setStatus(t('md.remnantPicker.archivedStatus', { n: files.length }));
   await loadActive();
   await loadArchive();
   if (_currentTab === 'active') renderList(_activeFiles);
@@ -468,7 +469,7 @@ async function doArchive() {
 async function doRestore() {
   if (_selected.size === 0) return;
   const files = [..._selected];
-  if (!confirm(`Вернуть из Архива ${files.length} остаток(ов)?\n\n${files.join('\n')}`)) return;
+  if (!confirm(t('md.remnantPicker.confirmRestore', { n: files.length, list: files.join('\n') }))) return;
 
   for (const fileName of files) {
     try {
@@ -476,12 +477,12 @@ async function doRestore() {
       else await restoreBrowser(fileName);
     } catch (e) {
       console.error('[restore]', fileName, e);
-      alert(`Ошибка возврата ${fileName}: ${e.message}`);
+      alert(t('md.remnantPicker.restoreError', { file: fileName, msg: e.message }));
     }
   }
 
   _selected.clear();
-  setStatus(`↩ Возвращено из Архива: ${files.length}`);
+  setStatus(t('md.remnantPicker.restoredStatus', { n: files.length }));
   await loadActive();
   await loadArchive();
   if (_currentTab === 'archive') renderList(_archiveFiles);
@@ -497,18 +498,18 @@ async function doPrint() {
     includeSheets: false,
     includeActive: isActive,
     includeArchive: !isActive,
-    title: isActive ? 'Активные остатки' : 'Архив остатков',
+    title: isActive ? t('md.remnantPicker.reportTitleActive') : t('md.remnantPicker.reportTitleArchive'),
   });
 
   const d = new Date();
   const pad = n => String(n).padStart(2, '0');
   const dateStr = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-  const defaultName = isActive ? `Остатки_активные_${dateStr}` : `Остатки_архив_${dateStr}`;
+  const defaultName = isActive ? t('md.remnantPicker.defaultNameActive', { date: dateStr }) : t('md.remnantPicker.defaultNameArchive', { date: dateStr });
 
   const name = await askFileNameWithPath({
-    title: '🖨 Печать остатков',
+    title: t('menu.reports.dialogPrintRemnants'),
     defaultName,
-    saveLabel: '🖨 Печать',
+    saveLabel: t('menu.reports.printBtn'),
   });
   if (!name) return;
 
@@ -518,14 +519,14 @@ async function doPrint() {
 function applyRemnant(f) {
   const w = Math.round(f.width || 0);
   const h = Math.round(f.height || 0);
-  const t = f.thickness || 3;
+  const th = f.thickness || 3;
 
   const inW = document.getElementById('inW');
   const inH = document.getElementById('inH');
   const inThick = document.getElementById('inThick');
   if (inW) inW.value = String(w);
   if (inH) inH.value = String(h);
-  if (inThick) inThick.value = String(t);
+  if (inThick) inThick.value = String(th);
 
   window.stockPolygons = null;
   window.stockDxfName = null;
@@ -551,7 +552,7 @@ function applyRemnant(f) {
   state.selectedParts = [];
   draw();
 
-  setStatus(`📥 Выбран остаток: ${w}×${h}×${t} мм. Нажмите «Разложить».`);
+  setStatus(t('md.remnantPicker.pickedStatus', { w, h, t: th }));
   if (_modal) { _modal.remove(); _modal = null; }
 }
 

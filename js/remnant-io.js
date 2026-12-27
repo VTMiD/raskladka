@@ -1,6 +1,7 @@
 import { readParams } from './params.js';
 import { state } from './state.js';
 import { setStatus, todayIso, askFileNameWithPath, makeDestinationHint, downloadBlob, saveFileToServer, sanitizeFileName } from './utils.js';
+import { t } from '../i18n/i18n.js';
 
 let _hCounter = 0x200;
 function nh(){ return (++_hCounter).toString(16).toUpperCase(); }
@@ -15,7 +16,7 @@ export function buildRemnantDxf(remnant, params, nameOverride){
   const H = Math.round(remnant.h);
   const T = params.thickness;
   const date = todayIso();
-  const name = nameOverride || sanitizeFileName(`Остаток_${W}x${H}x${T}_${date}`, 100);
+  const name = nameOverride || sanitizeFileName(t('md.remnantIo.defaultRemnantName', { w: W, h: H, t: T, date }), 100);
 
   _hCounter = 0x200;
   const lines = [];
@@ -76,7 +77,7 @@ export function buildSheetDxf(sheet, sheetIdx, totalSheets, params){
   const W = Math.round(params.sheetW), H = Math.round(params.sheetH), T = params.thickness;
   const date = todayIso();
   const partsCount = (sheet.placed || []).length;
-  const name = sanitizeFileName(`Лист_${sheetIdx+1}_${W}x${H}x${T}_${date}`, 100);
+  const name = sanitizeFileName(t('md.remnantIo.defaultSheetName', { n: sheetIdx + 1, w: W, h: H, t: T, date }), 100);
 
   p(0,'SECTION'); p(2,'HEADER');
   p(9,'$ACADVER'); p(1,'AC1015');
@@ -178,7 +179,7 @@ export async function saveRemnantAsFile(remnant, params, suggestedName){
   const dxfText = buildRemnantDxf(remnant, params, suggestedName?.replace(/\.dxf$/i, ''));
   const name = suggestedName
     ? sanitizeFileName(suggestedName.replace(/\.dxf$/i, ''), 100) + '.dxf'
-    : sanitizeFileName(`Остаток_${Math.round(remnant.w)}x${Math.round(remnant.h)}x${params.thickness}_${todayIso()}`, 100) + '.dxf';
+    : sanitizeFileName(t('md.remnantIo.defaultRemnantName', { w: Math.round(remnant.w), h: Math.round(remnant.h), t: params.thickness, date: todayIso() }), 100) + '.dxf';
 
   // 1) Через сервер в папку Остаток\
   const serverRes = await saveFileToServer('remnants', '', name, dxfText);
@@ -225,7 +226,7 @@ export async function saveRemnantDialog(){
   }
 
   if (!all.length){
-    alert('Нет остатков для сохранения.\nСначала отметьте остаток кнопкой «📦 Остаток» или «📐 Рамка».');
+    alert(t('md.remnantIo.alertNoRemnants'));
     return;
   }
 
@@ -234,13 +235,12 @@ export async function saveRemnantDialog(){
 
   if (all.length > 1){
     const list = all.map((x, i) =>
-        `  ${i + 1}. Лист ${x.sheetIdx + 1}: ${Math.round(x.remnant.w)}×${Math.round(x.remnant.h)} мм` +
-        (x.remnant.polygon ? ' (полигон)' : '') +
-        (x.remnant._manual ? ' [ручной]' : '')
+        `  ${i + 1}. ` + t('md.remnantIo.lineSheet', { sheet: x.sheetIdx + 1, w: Math.round(x.remnant.w), h: Math.round(x.remnant.h) }) +
+        (x.remnant.polygon ? t('md.remnantIo.linePolygon') : '') +
+        (x.remnant._manual ? t('md.remnantIo.lineManual') : '')
     ).join('\n');
     const v = prompt(
-        `Найдено остатков: ${all.length}\n\n${list}\n\n` +
-        `Введите номер (1…${all.length}) или «a» — сохранить все:`,
+        t('md.remnantIo.promptMain', { n: all.length, list }),
         'a'
     );
     if (v === null) return;
@@ -249,27 +249,27 @@ export async function saveRemnantDialog(){
       targets = all;
     } else {
       const n = parseInt(trimmed, 10);
-      if (!n || n < 1 || n > all.length){ alert('Неверный номер'); return; }
+      if (!n || n < 1 || n > all.length){ alert(t('md.remnantIo.alertInvalidNumber')); return; }
       targets = [all[n - 1]];
     }
     baseName = await askFileNameWithPath({
-      title: '💾 Сохранить остатки в DXF',
-      defaultName: sanitizeFileName(`Остатки_${todayIso()}`, 100),
+      title: t('md.remnantIo.saveRemnantsTitle'),
+      defaultName: sanitizeFileName(t('menu.reports.defaultRemnantsName', { date: todayIso() }), 100),
       destinationHint: makeDestinationHint('remnants', ''),
       storageKey: 'remnantsBatch',
-      saveLabel: '💾 Сохранить остатки',
+      saveLabel: t('md.remnantIo.saveRemnantsBtn'),
     });
     if (!baseName) return;
   } else {
     const r = targets[0].remnant;
     const W = Math.round(r.w), H = Math.round(r.h), T = params.thickness;
-    const defaultOne = sanitizeFileName(`Остаток_${W}x${H}x${T}_${todayIso()}`, 100);
+    const defaultOne = sanitizeFileName(t('md.remnantIo.defaultRemnantName', { w: W, h: H, t: T, date: todayIso() }), 100);
     baseName = await askFileNameWithPath({
-      title: '💾 Сохранить остаток в DXF',
+      title: t('md.remnantIo.saveRemnantTitle'),
       defaultName: defaultOne,
       destinationHint: makeDestinationHint('remnants', ''),
       storageKey: 'remnantSingle',
-      saveLabel: '💾 Сохранить остаток',
+      saveLabel: t('md.remnantIo.saveRemnantBtn'),
     });
     if (!baseName) return;
   }
@@ -279,14 +279,14 @@ export async function saveRemnantDialog(){
   const savedPaths = [];
 
   for (let i = 0; i < targets.length; i++){
-    const t = targets[i];
-    const r = t.remnant;
+    const tgt = targets[i];
+    const r = tgt.remnant;
     const W = Math.round(r.w), H = Math.round(r.h), T = params.thickness;
     const fileName = targets.length > 1
-        ? sanitizeFileName(`${baseName}_L${t.sheetIdx + 1}-${i + 1}`, 100) + '.dxf'
+        ? sanitizeFileName(`${baseName}_L${tgt.sheetIdx + 1}-${i + 1}`, 100) + '.dxf'
         : sanitizeFileName(baseName, 100) + '.dxf';
 
-    setStatus(`Сохранение ${i + 1} из ${targets.length}: ${fileName}...`);
+    setStatus(t('md.remnantIo.savingProgress', { i: i + 1, total: targets.length, name: fileName }));
 
     const res = await saveRemnantAsFile(r, params, fileName);
     if (res.cancelled) { cancelled++; continue; }
@@ -297,9 +297,9 @@ export async function saveRemnantDialog(){
   }
 
   const parts = [];
-  if (saved) parts.push(`сохранено: ${saved}`);
-  if (cancelled) parts.push(`отменено: ${cancelled}`);
-  if (errors) parts.push(`ошибок: ${errors}`);
-  setStatus(`Остатки — ${parts.join(', ')}`);
-  if (savedPaths.length === 1) setStatus(`Сохранено: ${savedPaths[0]}`);
+  if (saved) parts.push(t('md.remnantIo.partSaved', { n: saved }));
+  if (cancelled) parts.push(t('md.remnantIo.partCancelled', { n: cancelled }));
+  if (errors) parts.push(t('md.remnantIo.partErrors', { n: errors }));
+  setStatus(t('md.remnantIo.resultStatus', { parts: parts.join(', ') }));
+  if (savedPaths.length === 1) setStatus(t('md.remnantIo.savedTo', { name: savedPaths[0] }));
 }

@@ -64,22 +64,22 @@ function setupReports() {
         id: 'reportsDropdown',
         triggerBtn: btn,
         items: [
-            { action: 'save-map-pdf',    icon: '📄', title: t('menu.reports.saveMapPdf'), desc: t('menu.reports.toProjectReports') },
-            { action: 'save-report-pdf', icon: '📄', title: t('menu.reports.saveReportPdf'), desc: t('menu.reports.toProjectReports') },
-            { action: 'save-spec-pdf',   icon: '📊', title: t('menu.reports.saveSpecPdf'), desc: t('menu.reports.toProjectReports') },
+            { action: 'save-map-pdf',    icon: '📄', titleKey: 'menu.reports.saveMapPdf', descKey: 'menu.reports.toProjectReports' },
+            { action: 'save-report-pdf', icon: '📄', titleKey: 'menu.reports.saveReportPdf', descKey: 'menu.reports.toProjectReports' },
+            { action: 'save-spec-pdf',   icon: '📊', titleKey: 'menu.reports.saveSpecPdf', descKey: 'menu.reports.toProjectReports' },
             { type: 'sep' },
-            { action: 'print-layout', icon: '🖨', title: t('menu.reports.printMap'), desc: t('menu.reports.printDialog') },
-            { action: 'print-report', icon: '🖨', title: t('menu.reports.printReport'), desc: t('menu.reports.printDialog') },
-            { action: 'print-spec',   icon: '🖨', title: t('menu.reports.printSpec'), desc: t('menu.reports.printDialog') },
+            { action: 'print-layout', icon: '🖨', titleKey: 'menu.reports.printMap', descKey: 'menu.reports.printDialog' },
+            { action: 'print-report', icon: '🖨', titleKey: 'menu.reports.printReport', descKey: 'menu.reports.printDialog' },
+            { action: 'print-spec',   icon: '🖨', titleKey: 'menu.reports.printSpec', descKey: 'menu.reports.printDialog' },
             { type: 'sep' },
-            { action: 'save-map-jpg',    icon: '🖼', title: t('menu.reports.saveMapJpg'), desc: t('menu.reports.saveMapJpgDesc') },
-            { action: 'save-report-jpg', icon: '🖼', title: t('menu.reports.saveReportJpg'), desc: t('menu.reports.saveReportJpgDesc') },
+            { action: 'save-map-jpg',    icon: '🖼', titleKey: 'menu.reports.saveMapJpg', descKey: 'menu.reports.saveMapJpgDesc' },
+            { action: 'save-report-jpg', icon: '🖼', titleKey: 'menu.reports.saveReportJpg', descKey: 'menu.reports.saveReportJpgDesc' },
             { type: 'sep' },
-            { action: 'save-player-html', icon: '🎬', title: t('menu.reports.savePlayerHtml'), desc: t('menu.reports.savePlayerHtmlDesc') },
-            { action: 'export-csv', icon: '📊', title: t('menu.reports.exportCsv'), desc: t('menu.reports.exportCsvDesc') },
+            { action: 'save-player-html', icon: '🎬', titleKey: 'menu.reports.savePlayerHtml', descKey: 'menu.reports.savePlayerHtmlDesc' },
+            { action: 'export-csv', icon: '📊', titleKey: 'menu.reports.exportCsv', descKey: 'menu.reports.exportCsvDesc' },
             { type: 'sep' },
-            { action: 'print-remnants', icon: '📦', title: t('menu.reports.printRemnants'), desc: t('menu.reports.printRemnantsDesc') },
-            { action: 'save-remnants-pdf', icon: '📄', title: t('menu.reports.saveRemnantsPdf'), desc: t('menu.reports.toRemnantsReports') },
+            { action: 'print-remnants', icon: '📦', titleKey: 'menu.reports.printRemnants', descKey: 'menu.reports.printRemnantsDesc' },
+            { action: 'save-remnants-pdf', icon: '📄', titleKey: 'menu.reports.saveRemnantsPdf', descKey: 'menu.reports.toRemnantsReports' },
         ],
         onAction: async (action) => {
             if (action === 'save-map-pdf') {
@@ -232,13 +232,15 @@ function setupExport() {
     const newBtn = document.createElement('button');
     newBtn.id = 'btnExportMenu'; newBtn.textContent = t('menu.export.btn');
     newBtn.title = t('menu.export.title');
+    newBtn.setAttribute('data-i18n', 'menu.export.btn');
+    newBtn.setAttribute('data-i18n-title', 'menu.export.title');
     oldBtnAll.parentNode.insertBefore(newBtn, oldBtnAll);
 
     createDropdownMenu({
         id: 'exportDropdown', triggerBtn: newBtn,
         items: [
-            { action: 'export-split', icon: '📄', title: t('menu.export.split'), desc: t('menu.export.splitDesc') },
-            { action: 'export-all', icon: '🗂', title: t('menu.export.all'), desc: t('menu.export.allDesc') },
+            { action: 'export-split', icon: '📄', titleKey: 'menu.export.split', descKey: 'menu.export.splitDesc' },
+            { action: 'export-all', icon: '🗂', titleKey: 'menu.export.all', descKey: 'menu.export.allDesc' },
         ],
         onAction: (action) => {
             if (action === 'export-all') oldBtnAll.click();
@@ -259,13 +261,13 @@ function setupLabels() {
     createDropdownMenu({
         id: 'labelsDropdown', triggerBtn: newBtn,
         items: [
-            { action: 'save-parts-labels-pdf', icon: '📄', title: t('menu.labels.savePartsPdf'), desc: t('menu.labels.toPartsReports') },
-            { action: 'save-sheets-labels-pdf', icon: '📄', title: t('menu.labels.saveSheetsPdf'), desc: t('menu.labels.toSheetsReports') },
-            { action: 'save-remnants-labels-pdf', icon: '📄', title: t('menu.labels.saveRemnantsPdf'), desc: t('menu.labels.toRemnantsReports') },
+            { action: 'save-parts-labels-pdf', icon: '📄', titleKey: 'menu.labels.savePartsPdf', descKey: 'menu.labels.toPartsReports' },
+            { action: 'save-sheets-labels-pdf', icon: '📄', titleKey: 'menu.labels.saveSheetsPdf', descKey: 'menu.labels.toSheetsReports' },
+            { action: 'save-remnants-labels-pdf', icon: '📄', titleKey: 'menu.labels.saveRemnantsPdf', descKey: 'menu.labels.toRemnantsReports' },
             { type: 'sep' },
-            { action: 'print-parts-labels', icon: '🖨', title: t('menu.labels.printParts'), desc: t('menu.reports.printDialog') },
-            { action: 'print-sheets-labels', icon: '🖨', title: t('menu.labels.printSheets'), desc: t('menu.reports.printDialog') },
-            { action: 'print-remnants-labels', icon: '🖨', title: t('menu.labels.printRemnants'), desc: t('menu.reports.printDialog') },
+            { action: 'print-parts-labels', icon: '🖨', titleKey: 'menu.labels.printParts', descKey: 'menu.reports.printDialog' },
+            { action: 'print-sheets-labels', icon: '🖨', titleKey: 'menu.labels.printSheets', descKey: 'menu.reports.printDialog' },
+            { action: 'print-remnants-labels', icon: '🖨', titleKey: 'menu.labels.printRemnants', descKey: 'menu.reports.printDialog' },
         ],
         onAction: async (action) => {
             if (action === 'save-parts-labels-pdf') {
@@ -310,6 +312,8 @@ async function setupProject() {
     newBtn.id = 'btnProjectMenu';
     newBtn.textContent = t('menu.project.btn');
     newBtn.title = t('menu.project.title');
+    newBtn.setAttribute('data-i18n', 'menu.project.btn');
+    newBtn.setAttribute('data-i18n-title', 'menu.project.title');
     btnSave.parentNode.insertBefore(newBtn, btnSave);
 
     let recentItems = [];
@@ -334,18 +338,18 @@ async function setupProject() {
     }
 
     const items = [
-        { action: 'load', icon: '📂', title: t('menu.project.open'), desc: t('menu.project.openDesc') },
-        { action: 'save', icon: '💾', title: t('menu.project.save'), desc: t('menu.project.saveDesc'), hotkey: 'Ctrl+S' },
+        { action: 'load', icon: '📂', titleKey: 'menu.project.open', descKey: 'menu.project.openDesc' },
+        { action: 'save', icon: '💾', titleKey: 'menu.project.save', descKey: 'menu.project.saveDesc', hotkey: 'Ctrl+S' },
     ];
 
     if (recentItems.length) {
         items.push({ type: 'sep' });
-        items.push({ action: 'noop', icon: '📌', title: t('menu.project.recent'), desc: '', disabled: true });
+        items.push({ action: 'noop', icon: '📌', titleKey: 'menu.project.recent', disabled: true });
         items.push(...recentItems);
     }
 
     items.push({ type: 'sep' });
-    items.push({ action: 'qr-project', icon: '📱', title: t('menu.project.qr'), desc: t('menu.project.qrDesc') });
+    items.push({ action: 'qr-project', icon: '📱', titleKey: 'menu.project.qr', descKey: 'menu.project.qrDesc' });
 
     createDropdownMenu({
         id: 'projectDropdown', triggerBtn: newBtn, items: items,
@@ -378,19 +382,21 @@ function setupTools() {
     const newBtn = document.createElement('button');
     newBtn.id = 'btnToolsMenu'; newBtn.textContent = t('menu.tools.btn');
     newBtn.title = t('menu.tools.title');
+    newBtn.setAttribute('data-i18n', 'menu.tools.btn');
+    newBtn.setAttribute('data-i18n-title', 'menu.tools.title');
     btnInfo.parentNode.insertBefore(newBtn, btnInfo);
 
     createDropdownMenu({
         id: 'toolsDropdown', triggerBtn: newBtn,
         items: [
-            { action: 'scan-qr', icon: '📷', title: t('menu.tools.scanQr'), desc: t('menu.tools.scanQrDesc'), hotkey: 'Ctrl+Q' },
-            { action: 'import-list', icon: '📋', title: t('menu.tools.importList'), desc: t('menu.tools.importListDesc') },
+            { action: 'scan-qr', icon: '📷', titleKey: 'menu.tools.scanQr', descKey: 'menu.tools.scanQrDesc', hotkey: 'Ctrl+Q' },
+            { action: 'import-list', icon: '📋', titleKey: 'menu.tools.importList', descKey: 'menu.tools.importListDesc' },
             { type: 'sep' },
-            { action: 'autofit', icon: '🎯', title: t('menu.tools.autofit'), desc: t('menu.tools.autofitDesc') },
-            { action: 'catalog', icon: '📚', title: t('menu.tools.catalog'), desc: t('menu.tools.catalogDesc') },
-            { action: 'shipment', icon: '📦', title: t('menu.tools.shipment'), desc: t('menu.tools.shipmentDesc') },
-            { action: 'toggle-names', icon: '🔤', title: t('menu.tools.toggleNames'), desc: t('menu.tools.toggleNamesDesc'), type: 'checkbox', checked: state.showNames !== false },
-            { action: 'toggle-cut-order', icon: '🔢', title: t('menu.tools.toggleCutOrder'), desc: t('menu.tools.toggleCutOrderDesc'), type: 'checkbox', checked: state.showCutOrder !== false },
+            { action: 'autofit', icon: '🎯', titleKey: 'menu.tools.autofit', descKey: 'menu.tools.autofitDesc' },
+            { action: 'catalog', icon: '📚', titleKey: 'menu.tools.catalog', descKey: 'menu.tools.catalogDesc' },
+            { action: 'shipment', icon: '📦', titleKey: 'menu.tools.shipment', descKey: 'menu.tools.shipmentDesc' },
+            { action: 'toggle-names', icon: '🔤', titleKey: 'menu.tools.toggleNames', descKey: 'menu.tools.toggleNamesDesc', type: 'checkbox', checked: state.showNames !== false },
+            { action: 'toggle-cut-order', icon: '🔢', titleKey: 'menu.tools.toggleCutOrder', descKey: 'menu.tools.toggleCutOrderDesc', type: 'checkbox', checked: state.showCutOrder !== false },
         ],
         onAction: (action, isChecked) => {
             if (action === 'scan-qr') openQrScanner();

@@ -6,13 +6,14 @@ import { nearestNeighborOrder } from './tsp.js';
 import { ringCentroid, ringArea } from './geometry-cam.js';
 import { detectArcs } from './arc-detect.js';
 import { state } from '../js/state.js';
+import { t } from '../i18n/i18n.js';
 
 function validateInputs(sheet, params, post) {
-  if (!sheet || typeof sheet !== 'object') throw new Error('sheetToGcode: не передан объект листа');
-  if (!Array.isArray(sheet.placed)) throw new Error('sheetToGcode: у листа нет массива placed');
-  if (!params || typeof params !== 'object') throw new Error('sheetToGcode: не переданы параметры раскладки');
-  if (typeof params.kerf !== 'number' || params.kerf < 0) throw new Error(`sheetToGcode: некорректный kerf (${params.kerf})`);
-  if (!post || !post.header || !post.torchOn || !post.torchOff || !post.footer) throw new Error('sheetToGcode: некорректный постпроцессор');
+  if (!sheet || typeof sheet !== 'object') throw new Error(t('pv.gcode.errNoSheet'));
+  if (!Array.isArray(sheet.placed)) throw new Error(t('pv.gcode.errNoPlaced'));
+  if (!params || typeof params !== 'object') throw new Error(t('pv.gcode.errNoParams'));
+  if (typeof params.kerf !== 'number' || params.kerf < 0) throw new Error(t('pv.gcode.errKerf', { kerf: params.kerf }));
+  if (!post || !post.header || !post.torchOn || !post.torchOff || !post.footer) throw new Error(t('pv.gcode.errNoPost'));
 }
 
 /**
@@ -80,7 +81,7 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
   for (const l of (state && state.layers ? state.layers : [])) {
     layersMap.set(l.id, { layerDef: l, parts: [], cuts: [] });
   }
-  if (!layersMap.has(1)) layersMap.set(1, { layerDef: { id: 1, name: 'Детали', order: 1 }, parts: [], cuts: [] });
+  if (!layersMap.has(1)) layersMap.set(1, { layerDef: { id: 1, name: t('layers.parts'), order: 1 }, parts: [], cuts: [] });
 
   for (let plIdx = 0; plIdx < sheet.placed.length; plIdx++) {
     const pl = sheet.placed[plIdx];
@@ -90,12 +91,12 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
     const layerDef = state.layers.find(l => l.id === lid);
     if (layerDef && layerDef.visible === false) continue;
 
-    if (!layersMap.has(lid)) layersMap.set(lid, { layerDef: { id: lid, name: `Слой ${lid}`, order: lid }, parts: [], cuts: [] });
+    if (!layersMap.has(lid)) layersMap.set(lid, { layerDef: { id: lid, name: t('pv.gcode.layerName', { n: lid }), order: lid }, parts: [], cuts: [] });
     layersMap.get(lid).parts.push(pl);
   }
 
   const cutLayerId = 2;
-  if (!layersMap.has(cutLayerId)) layersMap.set(cutLayerId, { layerDef: { id: cutLayerId, name: 'Рез остатка', order: 2 }, parts: [], cuts: [] });
+  if (!layersMap.has(cutLayerId)) layersMap.set(cutLayerId, { layerDef: { id: cutLayerId, name: t('layers.remnantCut'), order: 2 }, parts: [], cuts: [] });
   if (sheet.cuts) layersMap.get(cutLayerId).cuts.push(...sheet.cuts);
   if (sheet.remnants) {
     for (const r of sheet.remnants) {

@@ -8,6 +8,7 @@ import { updateReport } from './report/report.js';
 import { showProgress, hideProgress, setProgress, isCancelRequested } from './progress.js';
 import { refreshPartsStatus } from './part-status.js';
 import { pushHistory } from './history.js';
+import { t } from '../i18n/i18n.js';
 
 function getSelectedPlaced(){
   if(!state.selectedPart) return null;
@@ -91,7 +92,7 @@ window.addEventListener('mousedown', e => {
 
   draw();
   pushHistory();
-  setStatus(`🗑 Запретная зона удалена (${wMm} × ${hMm} мм, лист ${obsHit.sheetIdx + 1}). Ctrl+Z — вернуть`);
+  setStatus(t('status.obstacleRemoved', { w: wMm, h: hMm, sheet: obsHit.sheetIdx + 1 }));
 }, true);
 
 export function fixSelectedToggle(){
@@ -112,7 +113,7 @@ export function fixSelectedToggle(){
         }
       }
       if (hasParts) {
-        setStatus('⚠ В области есть детали — уберите их или выберите другое место');
+        setStatus(t('status.areaHasParts'));
         return;
       }
 
@@ -125,14 +126,14 @@ export function fixSelectedToggle(){
       h = rect.y2 - rect.y1;
 
       if (w <= 0 || h <= 0) {
-        setStatus('⚠ Область пустая или за пределами листа');
+        setStatus(t('status.areaEmptyOutside'));
         return;
       }
 
       if (!sheet.obstacles) sheet.obstacles = [];
       sheet.obstacles.push({ ...rect });
       state.pendingEmptySelection = null;
-      setStatus(`🚫 Запретная зона: ${Math.round(w)} × ${Math.round(h)} мм`);
+      setStatus(t('status.obstacleCreated', { w: Math.round(w), h: Math.round(h) }));
       draw();
       pushHistory();
       return;
@@ -149,7 +150,7 @@ export function fixSelectedToggle(){
       if(pl._fixed) anyFixed = true;
       count++;
     }
-    if(!count){ setStatus('Нет деталей для фиксации'); return; }
+    if(!count){ setStatus(t('status.noPartsToFix')); return; }
     const newFixed = !anyFixed;
     for(const sp of state.selectedParts){
       const sheet = state.sheets[sp.sheetIdx];
@@ -157,15 +158,15 @@ export function fixSelectedToggle(){
       if(pl) pl._fixed = newFixed;
     }
     draw();
-    setStatus(newFixed ? `Зафиксировано: ${count} дет.` : `Фиксация снята: ${count} дет.`);
+    setStatus(newFixed ? t('status.fixedCount', { n: count }) : t('status.unfixedCount', { n: count }));
     pushHistory();
     return;
   }
   const pl = getSelectedPlaced();
-  if(!pl){ setStatus('Сначала выделите деталь на холсте'); return; }
+  if(!pl){ setStatus(t('status.selectPartFirst')); return; }
   pl._fixed = !pl._fixed;
   draw();
-  setStatus(pl._fixed ? 'Деталь зафиксирована 📌' : 'Фиксация снята');
+  setStatus(pl._fixed ? t('status.partFixedEmoji') : t('status.unfixDone'));
   pushHistory();
 }
 
@@ -186,34 +187,34 @@ function unfixAll(){
   draw();
 
   const parts = [];
-  if(fixedCount) parts.push(`фиксация снята с ${fixedCount} дет.`);
-  if(obstacleCount) parts.push(`удалено запретных зон: ${obstacleCount}`);
+  if(fixedCount) parts.push(t('status.unfixedPartsList', { n: fixedCount }));
+  if(obstacleCount) parts.push(t('status.obstaclesRemovedList', { n: obstacleCount }));
 
   if(parts.length){
     setStatus('🔓 ' + parts.join(', '));
     pushHistory();
   } else {
-    setStatus('Нет зафиксированных деталей и запретных зон');
+    setStatus(t('status.nothingToUnfix'));
   }
 }
 
 export async function nestRemainder(){
-  if(!state.parts.length){ setStatus('Нет деталей'); return; }
-  if(!state.sheets.length){ setStatus('Сначала выполните раскладку («Разложить»)'); return; }
+  if(!state.parts.length){ setStatus(t('status.noParts')); return; }
+  if(!state.sheets.length){ setStatus(t('status.nestFirst')); return; }
 
   const seeds = collectFixedSeeds();
   const fixedTotal = seeds.reduce((s, sh) => s + sh.placed.length, 0);
   const hasObstacles = seeds.some(sh => sh.obstacles && sh.obstacles.length);
 
   if(!fixedTotal && !hasObstacles){
-    if(!confirm('Зафиксированных деталей и запретных зон нет — будет выполнена полная перекладка заново. Продолжить?')) return;
+    if(!confirm(t('confirm.fullRelayout'))) return;
   }
 
   const poolParts = buildPoolParts(seeds);
   const btn = $('btnNestRemnant');
   if(btn) btn.disabled = true;
   showProgress();
-  setProgress(0, 'Раскладка на остатке...');
+  setProgress(0, t('progress.nestOnRemnant'));
   await sleep(60);
   try{
     const params = readParams();
@@ -222,7 +223,7 @@ export async function nestRemainder(){
     const result = await nest(poolParts, params, setProgress, strategy, seeds.length ? seeds : undefined, shouldStop);
 
     if((result && result.cancelled) || isCancelRequested()){
-      setStatus('Раскладка на остатке отменена');
+      setStatus(t('status.remnantNestCancelled'));
       return;
     }
 
@@ -231,16 +232,16 @@ export async function nestRemainder(){
     state.sheets = sheets;
     state.selectedPart = null;
     state.selectedParts = [];
-    setProgress(1, 'Готово');
+    setProgress(1, t('progress.done'));
     updateReport(unplaced);
     draw();
     refreshPartsStatus();
     const placedTotal = sheets.reduce((s, sh) => s + sh.placed.length, 0);
-    setStatus(`На остатке: зафиксировано ${fixedTotal}, всего на листах ${placedTotal}` +
-      (unplaced.length ? `, не поместилось ${unplaced.length}` : ''));
+    setStatus(t('status.remnantNestDone', { fixed: fixedTotal, placed: placedTotal }) +
+      (unplaced.length ? t('status.remnantUnplaced', { n: unplaced.length }) : ''));
     pushHistory();
   } catch(err){
-    alert('Ошибка: ' + err.message);
+    alert(t('status.error', { msg: err.message }));
   } finally {
     hideProgress();
     if(btn) btn.disabled = false;

@@ -1,4 +1,5 @@
 import { $ } from './utils.js';
+import { t } from '../i18n/i18n.js';
 
 let _cancelRequested = false;
 
@@ -9,7 +10,7 @@ export function showProgress(){
   const btn = $('btnCancelNest');
   if(btn){
     btn.disabled = false;
-    btn.textContent = '✕ Отменить раскладку';
+    btn.textContent = t('progress.cancel');
   }
 }
 
@@ -34,10 +35,10 @@ export function requestCancel(){
   const btn = $('btnCancelNest');
   if(btn){
     btn.disabled = true;
-    btn.textContent = '⏳ Отмена...';
+    btn.textContent = t('cs.cancelling');
   }
   const sub = $('progressSub');
-  if(sub) sub.textContent = 'Останавливаю после текущего шага...';
+  if(sub) sub.textContent = t('cs.stoppingAfterStep');
 }
 
 export function isCancelRequested(){ return _cancelRequested; }

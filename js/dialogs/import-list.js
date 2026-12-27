@@ -5,6 +5,7 @@ import { renderPartsTable } from '../parts.js';
 import { draw } from '../canvas.js';
 import { pushHistory } from '../history.js';
 import { isServerAvailable } from '../utils.js';
+import { t } from '../../i18n/i18n.js';
 
 // ═══ Сессионная папка деталей (браузер) ═══
 let _sessionPartsDirHandle = null;
@@ -15,27 +16,27 @@ export function openImportListModal() {
     modal.innerHTML = `
     <div class="modal-window" style="width:560px">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>📋 Импорт деталей из списка</span>
+        <span>${t('md.importList.title')}</span>
         <button class="close-btn" id="btnCloseImportList" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body">
-        <div class="hint" style="margin-bottom:8px">Вставьте номера деталей, разделенные пробелом, запятой или переносом строки.</div>
-        <textarea id="importListText" style="width:100%;height:150px;padding:8px;border:1px solid #ccc;border-radius:4px;font-family:monospace;font-size:13px;resize:vertical" placeholder="Пример: 57 88 89 93 115..."></textarea>
+        <div class="hint" style="margin-bottom:8px">${t('md.importList.hint')}</div>
+        <textarea id="importListText" style="width:100%;height:150px;padding:8px;border:1px solid #ccc;border-radius:4px;font-family:monospace;font-size:13px;resize:vertical" placeholder="${t('md.importList.placeholder')}"></textarea>
 
         <!-- ═══ БЛОК «ПАПКА ДЕТАЛЕЙ» ═══ -->
         <div id="importListDest" style="margin-top:12px; padding:8px 10px; background:#eaf4ff; border:1px solid #c9e0f5; border-radius:4px; font-size:12px;">
-          <b>📁 Папка деталей:</b><br>
+          <b>${t('md.importList.partsFolderLabel')}</b><br>
           <span id="importListDestPath" style="font-family:monospace; word-break:break-all;">—</span>
           <div style="margin-top:6px;">
-            <button type="button" id="btnPickPartsDir" style="padding:4px 10px; font-size:12px; background:#fff; border:1px solid #4a90d9; color:#004a99; border-radius:4px; cursor:pointer;">📁 Выбрать папку</button>
+            <button type="button" id="btnPickPartsDir" style="padding:4px 10px; font-size:12px; background:#fff; border:1px solid #4a90d9; color:#004a99; border-radius:4px; cursor:pointer;">${t('md.importList.pickFolderBtn')}</button>
           </div>
         </div>
 
         <div id="importListStatus" style="margin-top:10px;font-size:13px;color:#555"></div>
       </div>
       <div class="modal-footer">
-        <button id="btnDoImportList" class="primary">Импортировать</button>
-        <button id="btnCancelImportList">Отмена</button>
+        <button id="btnDoImportList" class="primary">${t('md.importList.importBtn')}</button>
+        <button id="btnCancelImportList">${t('common.cancel')}</button>
       </div>
     </div>`;
     document.body.appendChild(modal);
@@ -68,14 +69,14 @@ export function openImportListModal() {
             }
         } else if (_sessionPartsDirHandle) {
             if (btnPickDir) btnPickDir.style.display = 'inline-block';
-            destPathEl.textContent = 'Выбрано: ' + _sessionPartsDirHandle.name + ' (полный путь скрыт браузером)';
+            destPathEl.textContent = t('shipment.destChosen', { name: _sessionPartsDirHandle.name });
             destPathEl.style.color = '#1a6a25';
             destPathEl.style.fontWeight = '600';
             destBoxEl.style.background = '#eaf9ec';
             destBoxEl.style.borderColor = '#9ed5a4';
         } else {
             if (btnPickDir) btnPickDir.style.display = 'inline-block';
-            destPathEl.textContent = '(папка не выбрана — нажмите «📁 Выбрать папку»)';
+            destPathEl.textContent = t('md.importList.dirNotSelected');
             destPathEl.style.color = '#8a5a00';
             destPathEl.style.fontWeight = 'normal';
             destBoxEl.style.background = '#fff8e1';
@@ -88,11 +89,11 @@ export function openImportListModal() {
     if (btnPickDir) {
         btnPickDir.onclick = async () => {
             if (isServerAvailable()) {
-                alert('В локальной версии путь задаётся в ⚙ → «Настройки хранения данных» → «Детали».');
+                alert(t('md.importList.alertLocalVersionPath'));
                 return;
             }
             if (!window.showDirectoryPicker) {
-                alert('Браузер не поддерживает выбор папки (нужен Chrome/Edge).');
+                alert(t('md.importList.alertNoDirPicker'));
                 return;
             }
             try {
@@ -103,7 +104,7 @@ export function openImportListModal() {
                 updateDestPath();
             } catch (err) {
                 if (err.name === 'AbortError') return;
-                alert('Ошибка выбора папки: ' + err.message);
+                alert(t('md.importList.alertPickDirError', { msg: err.message }));
             }
         };
     }
@@ -112,11 +113,11 @@ export function openImportListModal() {
         const text = document.getElementById('importListText').value;
         const statusEl = document.getElementById('importListStatus');
         const btn = document.getElementById('btnDoImportList');
-        if (!text.trim()) { alert('Вставьте список номеров'); return; }
+        if (!text.trim()) { alert(t('md.importList.alertPasteList')); return; }
 
         const ids = text.split(/[\s,;\n]+/).filter(Boolean);
         btn.disabled = true;
-        statusEl.textContent = `Поиск ${ids.length} деталей...`;
+        statusEl.textContent = t('md.importList.searching', { n: ids.length });
 
         try {
             let files = [];
@@ -136,10 +137,10 @@ export function openImportListModal() {
             } else {
                 // ═══ Браузер (FS Access API) ═══
                 if (!window.showDirectoryPicker) {
-                    throw new Error('Браузер не поддерживает выбор папки (нужен Chrome/Edge).');
+                    throw new Error(t('md.importList.alertNoDirPicker'));
                 }
                 if (!_sessionPartsDirHandle) {
-                    alert('Сначала выберите папку деталей (кнопка «📁 Выбрать папку»).');
+                    alert(t('md.importList.alertPickDirFirst'));
                     btn.disabled = false;
                     statusEl.textContent = '';
                     return;
@@ -188,13 +189,13 @@ export function openImportListModal() {
             draw();
             pushHistory();
 
-            let msg = `✅ Успешно загружено: ${addedCount} дет.`;
-            if (notFound.length > 0) msg += `\n❌ Не найдены: ${notFound.join(', ')}`;
+            let msg = t('md.importList.loadedOk', { n: addedCount });
+            if (notFound.length > 0) msg += t('md.importList.notFound', { list: notFound.join(', ') });
             statusEl.textContent = msg;
             statusEl.style.color = notFound.length > 0 ? '#b00' : '#080';
             if (addedCount > 0) setTimeout(close, 2500);
         } catch (err) {
-            statusEl.textContent = 'Ошибка: ' + err.message;
+            statusEl.textContent = t('status.error', { msg: err.message });
             statusEl.style.color = '#b00';
         } finally {
             btn.disabled = false;

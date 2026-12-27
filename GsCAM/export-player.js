@@ -5,12 +5,13 @@ import { state } from '../js/state.js';
 import { getPost, DEFAULT_POST_ID } from './posts/index.js';
 import { sheetToGcode } from './sheet-to-gcode.js';
 import { getPlayerTemplate } from './player-template.js';
+import { t } from '../i18n/i18n.js';
 
 export function buildPlayerHtml(options) {
   const {
     gcode = '',
-    sheetName = 'Лист',
-    title = 'Симуляция резки',
+    sheetName = t('pv.gcode.sheetName'),
+    title = t('pv.gcode.playerTitle'),
     thickness = 6,
     sheetW = 0,
     sheetH = 0,
@@ -69,7 +70,7 @@ export function getPlayerHtmlForSheet(sheetIndex, options = {}) {
 
   return buildPlayerHtml({
     gcode,
-    sheetName: `Лист ${sheetIndex + 1} из ${state.sheets.length}`,
+    sheetName: t('pv.gcode.sheetOf', { i: sheetIndex + 1, n: state.sheets.length }),
     title: projectBase,
     thickness: params.thickness,
     sheetW: params.sheetW,
@@ -84,7 +85,7 @@ export function getPlayerHtmlForSheet(sheetIndex, options = {}) {
 export function downloadPlayerHtmlForSheet(sheetIndex, options = {}) {
   const html = getPlayerHtmlForSheet(sheetIndex, options);
   if (!html) {
-    alert('Не удалось сгенерировать плеер');
+    alert(t('gcode.playerFailed'));
     return;
   }
 

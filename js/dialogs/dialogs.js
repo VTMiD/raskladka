@@ -7,6 +7,7 @@ import { generatePdfBlob, saveReportToFolder } from './pdf-maker.js';
 import { openSaveProjectDialog, loadProjectFromServer, openQrProjectDialog } from './project-manager.js';
 import { openQrScanner } from './qr-scanner.js';
 import { openImportListModal } from './import-list.js';
+import { t } from '../../i18n/i18n.js';
 
 function initHotkeys() {
     document.addEventListener('keydown', e => {
@@ -29,9 +30,9 @@ function initHotkeys() {
                 await m.ensureProjectSaved();
                 // Здесь используется makeProjectReportName из menus.js, но для хоткея можно использовать дефолтное имя
                 const name = await askFileNameWithPath({
-                    title: '🖨 Печать отчёта',
+                    title: t('menu.reports.dialogPrintReport'),
                     defaultName: 'Otchet_' + new Date().toISOString().slice(0,10),
-                    saveLabel: '🖨 Печать',
+                    saveLabel: t('menu.reports.printBtn'),
                 });
                 if (!name) return;
                 doPrint(buildReportHtml(), 'portrait', name);

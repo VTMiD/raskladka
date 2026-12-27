@@ -1,5 +1,5 @@
 // sw.js — в корне сайта (рядом с index.html)
-const CACHE_NAME = 'raskladka-pwa-v62';
+const CACHE_NAME = 'raskladka-pwa-v64';
 const ASSETS_API = './api/pwa-assets';
 
 const CORE_ASSETS = [
@@ -83,7 +83,7 @@ self.addEventListener('fetch', (event) => {
         const fallback = await cache.match('./index.html');
         if (fallback) return fallback;
       }
-      return new Response('Офлайн', { status: 503, statusText: 'Offline' });
+      return new Response('Offline', { status: 503, statusText: 'Offline' });
     }
   })());
 });

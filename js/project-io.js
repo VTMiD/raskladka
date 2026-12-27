@@ -2,6 +2,7 @@
 import { setStatus, downloadBlob, isServerAvailable } from './utils.js';
 import { state } from './state.js';
 import { saveProjectToDB, saveDirHandle, getDirHandle } from './storage-indexeddb.js';
+import { t } from '../i18n/i18n.js';
 
 const APP_ID = 'dxf-nesting';
 const SUPPORTED_VERSION = 1;
@@ -88,7 +89,7 @@ export function initProjectIO(){
 function getHooks(){
   const h = window.ProjectHooks;
   if(!h || typeof h.collect !== 'function' || typeof h.restore !== 'function'){
-    alert('Сохранение/загрузка проекта не подключены.\n\nВ main.js задайте window.ProjectHooks = { collect, restore }.');
+    alert(t('pv.project.hooksMissing'));
     return null;
   }
   return h;
@@ -99,7 +100,7 @@ async function onSave(){
   if(!h) return;
   try {
     const stateData = h.collect();
-    if(!stateData || typeof stateData !== 'object') throw new Error('collect() вернул пустое состояние');
+    if(!stateData || typeof stateData !== 'object') throw new Error(t('pv.project.emptyState'));
 
     stateData.layers = state.layers;
 
@@ -113,7 +114,7 @@ async function onSave(){
     const json = JSON.stringify(envelope);
     const sizeMb = (new Blob([json]).size / 1024 / 1024).toFixed(2);
 
-    if(sizeMb > 50 && !confirm(`Размер файла ~${sizeMb} МБ.\nСохранение может занять время. Продолжить?`)) {
+    if(sizeMb > 50 && !confirm(t('pv.project.saveLargeConfirm', { mb: sizeMb }))) {
       window.__projectSaveName = null;
       return;
     }
@@ -123,14 +124,7 @@ async function onSave(){
     if (!isServerAvailable() && !window.showSaveFilePicker) {
       const warned = localStorage.getItem('raskladka.fsaWarned');
       if (!warned) {
-        alert(
-          '⚠️ Внимание!\n\n' +
-          'Ваш браузер не поддерживает сохранение файлов напрямую в выбранную папку на диске.\n\n' +
-          'Проект будет сохранён в «облако» браузера (IndexedDB).\n\n' +
-          'Вы сможете открыть его через кнопку «Открыть проект» в этом же браузере.\n\n' +
-          'Для сохранения на диск используйте кнопку «Скачать» (если она есть) или локальную версию программы.\n\n' +
-          'Рекомендуем использовать Chrome, Edge или Яндекс.Браузер.'
-        );
+        alert(t('pv.project.fsaWarning'));
         localStorage.setItem('raskladka.fsaWarned', 'true');
       }
     }
@@ -146,7 +140,7 @@ async function onSave(){
           const options = {
             suggestedName: fileName,
             types: [{
-              description: 'Проект раскладки',
+              description: t('pv.project.fileTypeDesc'),
               accept: { 'application/json': ['.json', '.dxfnest'] }
             }]
           };
@@ -172,12 +166,12 @@ async function onSave(){
             if (parentDir) await saveDirHandle(parentDir);
           } catch (_) {}
 
-          setStatus(`Проект сохранён: ${handle.name}`);
+          setStatus(t('pv.project.saved', { name: handle.name }));
           window.__projectSaveName = null;
           return;
         } catch (err) {
           if (err.name === 'AbortError') {
-            setStatus('Сохранение отменено');
+            setStatus(t('pv.project.saveCancelled'));
             window.__projectSaveName = null;
             return;
           }
@@ -188,9 +182,9 @@ async function onSave(){
       }
 
       // Фолбэк: сохраняем в IndexedDB (если File System Access API недоступен)
-      setStatus('Сохранение в браузере...');
+      setStatus(t('pv.project.savingInBrowser'));
       await saveProjectToDB(fileName, json);
-      setStatus(`Проект сохранён в браузере: ${fileName}`);
+      setStatus(t('pv.project.savedInBrowser', { name: fileName }));
       window.__projectSaveName = null;
       return;
     }
@@ -205,9 +199,9 @@ async function onSave(){
       if (chk.ok) {
         const j = await chk.json().catch(() => null);
         if (j && j.ok && j.exists) {
-          if (!confirm(`Файл «${fileName}» уже существует в папке Проектов.\n\nПерезаписать его?`)) {
+          if (!confirm(t('pv.project.fileExistsConfirm', { name: fileName }))) {
             window.__projectSaveName = null;
-            setStatus('Сохранение отменено');
+            setStatus(t('pv.project.saveCancelled'));
             return;
           }
         }
@@ -224,18 +218,18 @@ async function onSave(){
       if (res.ok) {
         const data = await res.json().catch(() => null);
         if (data && data.ok) {
-          setStatus(`Проект сохранён: ${fileName}`);
+          setStatus(t('pv.project.saved', { name: fileName }));
           return;
         }
-        throw new Error((data && data.error) || 'Сервер не подтвердил сохранение');
+        throw new Error((data && data.error) || t('pv.project.serverNotConfirmed'));
       }
       throw new Error(`HTTP ${res.status}`);
     } catch (serverErr) {
       console.warn('[ProjectIO] server save failed:', serverErr);
-      const goToSettings = confirm('Не удалось сохранить в папку Проектов.\n\nСкачать проект в папку загрузок браузера как резервную копию?');
+      const goToSettings = confirm(t('pv.project.downloadBackupConfirm'));
       if (goToSettings) {
         downloadLocally(json, fileName);
-        setStatus(`Проект скачан: ${fileName}`);
+        setStatus(t('pv.project.downloaded', { name: fileName }));
       } else {
         setStatus('');
       }
@@ -243,7 +237,7 @@ async function onSave(){
   } catch(err){
     window.__projectSaveName = null;
     console.error('[ProjectIO] save failed:', err);
-    alert('Ошибка сохранения проекта:\n' + (err.message || err));
+    alert(t('pv.project.saveError', { msg: err.message || err }));
   }
 }
 
@@ -304,21 +298,21 @@ async function onFileChosen(e){
     const text = await file.text();
     envelope = JSON.parse(text);
   } catch(err){
-    alert('Не удалось прочитать файл: ' + (err.message || err));
+    alert(t('pv.project.readError', { msg: err.message || err }));
     return;
   }
 
   if(!envelope || typeof envelope !== 'object' || !envelope.state){
-    alert('Файл не похож на проект (нет поля "state").');
+    alert(t('pv.project.notAProject'));
     return;
   }
   if(envelope.app && envelope.app !== APP_ID){
-    if(!confirm('Файл создан другим приложением. Продолжить?')) return;
+    if(!confirm(t('pv.project.otherAppConfirm'))) return;
   }
   if(typeof envelope.version === 'number' && envelope.version > SUPPORTED_VERSION){
-    if(!confirm(`Файл создан в более новой версии (${envelope.version} > ${SUPPORTED_VERSION}).\nВозможны ошибки. Продолжить?`)) return;
+    if(!confirm(t('pv.project.newerVersionConfirm', { ver: envelope.version, supported: SUPPORTED_VERSION }))) return;
   }
-  if(!confirm('Текущий проект будет заменён. Продолжить?')) return;
+  if(!confirm(t('pv.project.replaceConfirm'))) return;
 
   try {
     if (envelope.state.layers && Array.isArray(envelope.state.layers)) {
@@ -330,7 +324,7 @@ async function onFileChosen(e){
     import('./canvas/render.js').then(m => m.draw());
   } catch(err){
     console.error('[ProjectIO] restore failed:', err);
-    alert('Ошибка загрузки проекта:\n' + (err.message || err));
+    alert(t('pv.project.loadProjectError', { msg: err.message || err }));
   }
 }
 // ─── Горячие клавиши для сохранения/открытия проекта ───

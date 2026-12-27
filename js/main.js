@@ -220,6 +220,17 @@ if (btnLang) {
   document.addEventListener('lang-change', updateLangBtn);
 }
 
+// Перерисовка при смене языка: канвас, список заданий и таблица деталей рисуются через t()
+document.addEventListener('lang-change', () => {
+  try { draw(); } catch (_) {}
+  try { renderJobSelect(); } catch (_) {}
+  try { renderPartsTable(); } catch (_) {}
+});
+
+// Стартовая синхронизация: меню/канвас строятся до initI18n(), поэтому один раз
+// диспатчим lang-change, чтобы они перерисовались под сохранённый язык
+document.dispatchEvent(new CustomEvent('lang-change', { detail: getLang() }));
+
 // ═══ КНОПКА "ЗАДАНИЯ" ═══
 const btnJobs = document.getElementById('btnOpenJobsModal');
 if (btnJobs) {

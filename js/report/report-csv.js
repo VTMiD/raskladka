@@ -1,17 +1,18 @@
 // js/report/report-csv.js
 import { state } from '../state.js';
 import { downloadBlob, setStatus, todayIso } from '../utils.js';
+import { t } from '../../i18n/i18n.js';
 
 export function exportSpecToCSV() {
   if (!state.sheets || !state.sheets.length) {
-    alert('Сначала выполните раскладку (нажмите «Разложить»).');
+    alert(t('rp.csvNestFirst'));
     return;
   }
 
   const headers = [
-    'Лист', 'Рез №', 'Деталь', 'X (мм)', 'Y (мм)', 
-    'Ширина (мм)', 'Высота (мм)', 'Площадь 1 шт (м²)', 
-    'Кол-во', 'Общая площадь (м²)'
+    t('rp.colSheet'), t('rp.csvColCutNo'), t('status.partDefault'), t('rp.csvColXmm'), t('rp.csvColYmm'), 
+    t('rp.csvColWidthMm'), t('rp.csvColHeightMm'), t('rp.csvColArea1'), 
+    t('partsTable.qtyHeader'), t('rp.csvColTotalArea')
   ];
 
   const rows = [];
@@ -53,8 +54,8 @@ export function exportSpecToCSV() {
   }
 
   rows.push('');
-  rows.push(['СВОДКА ПО ДЕТАЛЯМ'].join(';'));
-  rows.push(['Деталь', 'Кол-во', 'Площадь 1 шт (м²)', 'Общая площадь (м²)'].join(';'));
+  rows.push([t('rp.csvSummary')].join(';'));
+  rows.push([t('status.partDefault'), t('partsTable.qtyHeader'), t('rp.csvColArea1'), t('rp.csvColTotalArea')].join(';'));
 
   for (const partIdx in totalParts) {
     const p = state.parts[partIdx];
@@ -75,8 +76,8 @@ export function exportSpecToCSV() {
   // ═══ КОДИРОВКА WINDOWS-1251 ДЛЯ EXCEL ═══
   // Excel в РФ лучше всего понимает Windows-1251, а не UTF-8
   const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
-  const fileName = `Спецификация_${state.sheets.length}л_${todayIso()}.csv`;
+  const fileName = t('rp.specCsvFileName', { n: state.sheets.length, date: todayIso() });
   
   downloadBlob(blob, fileName);
-  setStatus(`Экспортировано в CSV: ${fileName}`);
+  setStatus(t('rp.csvExported', { name: fileName }));
 }

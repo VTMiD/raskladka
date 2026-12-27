@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n.js';
 import { rotatePart, isPartInsideSheetPolygon } from './geometry.js';
 import { sleep } from './utils.js';
 
@@ -339,7 +340,7 @@ export async function nestGA(parts, params, onProgress, shouldStop) {
 
   for (let gen = 0; gen < GEN; gen++) {
     if (shouldStop && shouldStop()) {
-      if (onProgress) onProgress(gen / GEN, `Остановлено на поколении ${gen}/${GEN}`);
+      if (onProgress) onProgress(gen / GEN, t('ex.nestingGa.stoppedAtGen', { i: gen, n: GEN }));
       break;
     }
 
@@ -374,9 +375,8 @@ export async function nestGA(parts, params, onProgress, shouldStop) {
     if (onProgress) {
       onProgress(
         (gen + 1) / GEN,
-        `🧬 Поколение ${gen + 1}/${GEN} • лучший: ${bestResult.sheets.length} л., ` +
-        `непомещённых: ${bestResult.unplaced.length}` +
-        (stall > 0 ? ` · без улучшений: ${stall}` : '')
+        t('ex.nestingGa.progress', { gen: gen + 1, total: GEN, sheets: bestResult.sheets.length, unplaced: bestResult.unplaced.length }) +
+        (stall > 0 ? t('ex.nestingGa.noImprovement', { n: stall }) : '')
       );
     }
     await sleep(0);

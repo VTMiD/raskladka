@@ -1,4 +1,5 @@
 // pwa/install.js
+import { t } from '../i18n/i18n.js';
 export function initPwa() {
   if (!('serviceWorker' in navigator)) return;
 
@@ -31,11 +32,11 @@ export function initPwa() {
         banner.innerHTML = `
           <div style="font-size: 22px;">🔄</div>
           <div style="flex: 1;">
-            <div style="font-weight: 700; margin-bottom: 2px;">Доступна новая версия</div>
-            <div style="font-size: 13px; color: #555;">Обновите приложение, чтобы получить свежие изменения.</div>
+            <div style="font-weight: 700; margin-bottom: 2px;">${t('pv.pwa.updateTitle')}</div>
+            <div style="font-size: 13px; color: #555;">${t('pv.pwa.updateDesc')}</div>
           </div>
-          <button id="pwaUpdateReload" style="padding: 6px 12px; font-size: 13px; background: #06c; border: 1px solid #05a; color: #fff; border-radius: 5px; cursor: pointer; font-weight: 600; white-space: nowrap;">Обновить</button>
-          <button id="pwaUpdateClose" style="background: transparent; border: none; font-size: 18px; cursor: pointer; color: #6a4c00; padding: 0 4px; line-height: 1;" title="Закрыть">✕</button>
+          <button id="pwaUpdateReload" style="padding: 6px 12px; font-size: 13px; background: #06c; border: 1px solid #05a; color: #fff; border-radius: 5px; cursor: pointer; font-weight: 600; white-space: nowrap;">${t('pv.pwa.updateBtn')}</button>
+          <button id="pwaUpdateClose" style="background: transparent; border: none; font-size: 18px; cursor: pointer; color: #6a4c00; padding: 0 4px; line-height: 1;" title="${t('common.close')}">✕</button>
         `;
         document.body.appendChild(banner);
 

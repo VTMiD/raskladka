@@ -1,4 +1,5 @@
 import { $, setStatus } from './utils.js';
+import { t } from '../i18n/i18n.js';
 
 const KEY = 'raskladka.autosave.v1';
 const MAX_SIZE = 4 * 1024 * 1024;
@@ -30,15 +31,15 @@ function _setIndicator(text, cls){
 
 export function updateIndicator(){
   if (_lastError){
-    if (_lastError === 'quota')          _setIndicator('⚠ Проект слишком большой', 'warn');
-    else if (_lastError === 'unavailable') _setIndicator('Автосохранение недоступно', 'warn');
-    else                                 _setIndicator('⚠ Ошибка автосохранения', 'warn');
+    if (_lastError === 'quota')          _setIndicator(t('asv.tooLarge'), 'warn');
+    else if (_lastError === 'unavailable') _setIndicator(t('asv.unavailable'), 'warn');
+    else                                 _setIndicator(t('asv.error'), 'warn');
     return;
   }
   if (_lastSavedAt){
-    _setIndicator('💾 Сохранено ' + _fmtShort(_lastSavedAt), 'ok');
+    _setIndicator(t('asv.savedAt', { time: _fmtShort(_lastSavedAt) }), 'ok');
   } else {
-    _setIndicator('💾 Автосохранение', '');
+    _setIndicator(t('asv.indicator'), '');
   }
 }
 
@@ -112,11 +113,11 @@ export function hasPendingAutosave(){
 export async function restoreFromAutosave(){
   const pending = hasPendingAutosave();
   if (!pending) {
-    alert('Файл автосохранения не найден в памяти браузера.');
+    alert(t('asv.notFoundAlert'));
     return false;
   }
   if (!window.ProjectHooks || typeof window.ProjectHooks.restore !== 'function') {
-    alert('Ошибка: модуль восстановления (ProjectHooks) не подключен.');
+    alert(t('asv.hooksMissing'));
     return false;
   }
   try {
@@ -127,7 +128,7 @@ export async function restoreFromAutosave(){
     return true;
   } catch (e){
     console.error('[autosave] restore failed:', e);
-    alert('Ошибка при восстановлении автосохранения:\n' + e.message);
+    alert(t('asv.restoreError', { msg: e.message }));
     return false;
   }
 }
@@ -143,7 +144,7 @@ export function discardAutosave(){
 export function showAutosavePopup() {
   const pending = hasPendingAutosave();
   if (!pending) {
-    alert('Автосохранение не найдено. Подождите 15 секунд, пока программа его создаст, или внесите изменения в проект.');
+    alert(t('asv.noPendingAlert'));
     return;
   }
 
@@ -153,16 +154,16 @@ export function showAutosavePopup() {
   modal.innerHTML = `
     <div class="modal-window" style="width:400px">
       <div class="modal-header" style="background:#fff8e1;border-bottom-color:#f0c419;color:#6a4c00">
-        <span>💾 Найдено автосохранение</span>
+        <span>${t('asv.popupTitle')}</span>
         <button class="close-btn" id="btnCloseAutoPopup" style="color:#6a4c00">✕</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:15px; margin-bottom:12px; color:#333;">Автосохранение от <b>${_fmtTime(pending.savedAt)}</b></p>
-        <p style="font-size:13px; color:#555;">Хотите восстановить проект или удалить автосохранение?</p>
+        <p style="font-size:15px; margin-bottom:12px; color:#333;">${t('asv.popupFrom', { time: _fmtTime(pending.savedAt) })}</p>
+        <p style="font-size:13px; color:#555;">${t('asv.popupQuestion')}</p>
       </div>
       <div class="modal-footer">
-        <button id="btnPopupRestore" class="primary">Восстановить</button>
-        <button id="btnPopupDiscard" class="danger">Удалить</button>
+        <button id="btnPopupRestore" class="primary">${t('asv.restoreBtn')}</button>
+        <button id="btnPopupDiscard" class="danger">${t('asv.discardBtn')}</button>
       </div>
     </div>
   `;
@@ -176,15 +177,15 @@ export function showAutosavePopup() {
     close();
     const ok = await restoreFromAutosave();
     if (ok) {
-      setStatus('Проект восстановлен из автосохранения');
+      setStatus(t('asv.restored'));
     }
   };
 
   modal.querySelector('#btnPopupDiscard').onclick = () => {
-    if (!confirm('Удалить автосохранение? Текущая работа останется открытой.')) return;
+    if (!confirm(t('asv.confirmDiscard'))) return;
     close();
     discardAutosave();
-    setStatus('Автосохранение удалено');
+    setStatus(t('asv.discarded'));
   };
 }
 

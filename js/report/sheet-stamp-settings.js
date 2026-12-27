@@ -1,6 +1,8 @@
 // js/sheet-stamp-settings.js
 // Настройки данных для штампа ЕСКД
 
+import { t } from '../../i18n/i18n.js';
+
 const KEY = 'raskladka.stampSettings.v1';
 
 const DEFAULTS = {
@@ -44,44 +46,44 @@ export function openStampSettingsModal() {
   modal.innerHTML = `
     <div class="modal-window" style="width:520px">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>📐 Данные для штампа ЕСКД</span>
+        <span>${t('rp.stampModalTitle')}</span>
         <button class="close-btn" id="stampClose" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body">
         <div class="hint" style="margin-bottom:10px;padding:6px 10px;background:#fff8e1;border:1px solid #f0d9a8;border-radius:4px;color:#8a5a00;font-size:12px">
-          💡 Эти данные подставляются в штамп <b>всех чертежей деталей</b>.<br>
-          Масса рассчитывается автоматически (площадь × толщина × 7.85 г/см³).
+          ${t('rp.stampModalHint1')}<br>
+          ${t('rp.stampModalHint2')}
         </div>
 
-        <div class="row"><label>Разраб.</label>
-          <input id="stampDeveloper" type="text" placeholder="Иванов И.И." style="flex:1">
+        <div class="row"><label>${t('rp.stampDev')}</label>
+          <input id="stampDeveloper" type="text" placeholder="${t('rp.stampPhDeveloper')}" style="flex:1">
         </div>
-        <div class="row"><label>Пров.</label>
-          <input id="stampChecker" type="text" placeholder="Петров П.П." style="flex:1">
+        <div class="row"><label>${t('rp.stampCheck')}</label>
+          <input id="stampChecker" type="text" placeholder="${t('rp.stampPhChecker')}" style="flex:1">
         </div>
-        <div class="row"><label>Т.контр.</label>
-          <input id="stampTechControl" type="text" placeholder="Сидоров С.С." style="flex:1">
+        <div class="row"><label>${t('rp.stampTechControl')}</label>
+          <input id="stampTechControl" type="text" placeholder="${t('rp.stampPhTechControl')}" style="flex:1">
         </div>
-        <div class="row"><label>Н.контр.</label>
-          <input id="stampNormControl" type="text" placeholder="Кузнецов К.К." style="flex:1">
+        <div class="row"><label>${t('rp.stampNormControl')}</label>
+          <input id="stampNormControl" type="text" placeholder="${t('rp.stampPhNormControl')}" style="flex:1">
         </div>
-        <div class="row"><label>Утв.</label>
-          <input id="stampApprover" type="text" placeholder="Директоров Д.Д." style="flex:1">
-        </div>
-
-        <div class="row"><label>Материал</label>
-          <input id="stampMaterial" type="text" placeholder="Ст3, 09Г2С, AISI 304…" style="flex:1">
+        <div class="row"><label>${t('rp.stampApprove')}</label>
+          <input id="stampApprover" type="text" placeholder="${t('rp.stampPhApprover')}" style="flex:1">
         </div>
 
-        <div class="row"><label>Организация</label>
+        <div class="row"><label>${t('rp.materialLabel')}</label>
+          <input id="stampMaterial" type="text" placeholder="${t('rp.stampPhMaterial')}" style="flex:1">
+        </div>
+
+        <div class="row"><label>${t('rp.organizationLabel')}</label>
           <input id="stampOrganization" type="text" placeholder="JS_CAM" style="flex:1">
         </div>
 
-        <div class="row"><label>Лит.</label>
+        <div class="row"><label>${t('rp.stampLitera')}</label>
           <select id="stampLitera" style="flex:1">
-            <option value="—">— (без литеры)</option>
-            <option value="У">У (учебный)</option>
-            <option value="О">О (опытный)</option>
+            <option value="—">${t('rp.literaNone')}</option>
+            <option value="У">${t('rp.literaEducational')}</option>
+            <option value="О">${t('rp.literaPilot')}</option>
             <option value="1">1</option>
             <option value="2">2</option>
             <option value="3">3</option>
@@ -89,8 +91,8 @@ export function openStampSettingsModal() {
         </div>
       </div>
       <div class="modal-footer">
-        <button id="stampSave" class="primary">💾 Сохранить</button>
-        <button id="stampCancel">Отмена</button>
+        <button id="stampSave" class="primary">💾 ${t('common.save')}</button>
+        <button id="stampCancel">${t('common.cancel')}</button>
       </div>
     </div>`;
   document.body.appendChild(modal);
@@ -127,6 +129,6 @@ export function openStampSettingsModal() {
       litera: (modal.querySelector('#stampLitera')?.value) || 'О',
     });
     close();
-    document.dispatchEvent(new CustomEvent('app-status', { detail: '✅ Данные штампа сохранены' }));
+    document.dispatchEvent(new CustomEvent('app-status', { detail: t('rp.stampSaved') }));
   };
 }

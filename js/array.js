@@ -7,6 +7,7 @@ import { updateReport } from './report/report.js';
 import { setStatus } from './utils.js';
 import { refreshPartsStatus } from './part-status.js';
 import { pushHistory } from './history.js';
+import { t } from '../i18n/i18n.js';
 
 // ─── Модальное окно ───
 
@@ -35,7 +36,7 @@ function populatePartSelect() {
   if (!sel) return;
   sel.innerHTML = '';
   if (!state.parts.length) {
-    sel.innerHTML = '<option value="">— нет деталей —</option>';
+    sel.innerHTML = `<option value="">${t('md.array.noParts')}</option>`;
     return;
   }
   const seen = new Set();
@@ -194,7 +195,7 @@ function updatePreviewInfo(positions) {
   const totalH = last.y + last.h;
   const settings = state.arrayPreview && state.arrayPreview.settings;
   const rc = settings ? ` (${settings.rows}×${settings.cols})` : '';
-  el.textContent = `Деталей: ${total}${rc} · Габарит массива: ${totalW.toFixed(0)} × ${totalH.toFixed(0)} мм`;
+  el.textContent = `${t('md.array.previewInfo', { n: total, grid: rc, w: totalW.toFixed(0), h: totalH.toFixed(0) })} ${t('units.mm')}`;
   el.className = 'preview-ok';
 }
 
@@ -202,12 +203,12 @@ function updatePreviewInfo(positions) {
 
 function placeArrayOnSheet() {
   if (!state.arrayPreview) {
-    setStatus('Нет предпросмотра — настройте массив');
+    setStatus(t('md.array.noPreview'));
     return;
   }
 
   if (!state.sheets.length) {
-    alert('Сначала выполните раскладку (нажмите «Разложить»), чтобы были листы для размещения.');
+    alert(t('md.array.alertNestFirst'));
     return;
   }
 
@@ -228,8 +229,8 @@ function placeArrayOnSheet() {
     }
   }
   if (outOfBounds) {
-    if (!confirm(`Массив выходит за границы рабочей области листа (${W.toFixed(0)}×${H.toFixed(0)} мм). Всё равно разместить?`)) {
-      setStatus('Размещение отменено — массив слишком велик');
+    if (!confirm(t('md.array.confirmOutOfBounds', { w: W.toFixed(0), h: H.toFixed(0) }))) {
+      setStatus(t('md.array.placementTooLarge'));
       return;
     }
   }
@@ -251,8 +252,8 @@ function placeArrayOnSheet() {
       const n = state.sheets[si].placed.length;
       if (n < minPlaced) { minPlaced = n; emptiest = si; }
     }
-    if (!confirm(`Массив накладывается на существующие детали на всех листах. Разместить на листе ${emptiest + 1} всё равно?`)) {
-      setStatus('Размещение отменено');
+    if (!confirm(t('md.array.confirmOverlap', { sheet: emptiest + 1 }))) {
+      setStatus(t('md.array.placementCancelled'));
       return;
     }
     targetSheet = emptiest;
@@ -293,7 +294,7 @@ function placeArrayOnSheet() {
   draw();
   updateReport();
   refreshPartsStatus();
-  setStatus(`Массив размещён: ${placed} копий «${state.parts[partIdx]?.name || ''}» на листе ${targetSheet + 1}`);
+  setStatus(t('md.array.placed', { n: placed, name: state.parts[partIdx]?.name || '', sheet: targetSheet + 1 }));
   pushHistory();
 }
 

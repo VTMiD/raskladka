@@ -9,6 +9,7 @@ import { refreshPartsStatus } from './part-status.js';
 import { pushHistory } from './history.js';
 import { setStatus } from './utils.js';
 import { polysCollide, isPartInsideSheetPolygon, rotatePart } from './geometry.js';
+import { t } from '../i18n/i18n.js';
 
 function _findFreeSpotForCopy(sheet, orig, W, H, buffer) {
   const params = readParams();
@@ -67,7 +68,7 @@ export function removePlacedPart(sheetIdx, placedIdx){
   const sheet = state.sheets[sheetIdx];
   if(!sheet || !sheet.placed[placedIdx]) return false;
   const removed = sheet.placed[placedIdx];
-  if(removed._fixed){ setStatus('Деталь зафиксирована — снимите фиксацию, чтобы убрать'); return false; }
+  if(removed._fixed){ setStatus(t('cs.partFixedUnfixToRemove')); return false; }
   sheet.placed.splice(placedIdx, 1);
 
   if(state.selectedParts && state.selectedParts.length){
@@ -88,7 +89,7 @@ export function removePlacedPart(sheetIdx, placedIdx){
   draw();
   updateReport();
   refreshPartsStatus();
-  setStatus('Деталь убрана: ' + (state.parts[removed.partIdx]?.name || ''));
+  setStatus(t('cs.partRemoved', { name: state.parts[removed.partIdx]?.name || '' }));
   return true;
 }
 
@@ -105,7 +106,7 @@ export function duplicatePlacedPart(sheetIdx, placedIdx){
 
   const spot = _findFreeSpotForCopy(sheet, orig, W, H, buffer);
   if(!spot){
-    setStatus('Не удалось найти свободное место рядом для копии');
+    setStatus(t('cs.noFreeSpotForCopy'));
     return false;
   }
 
@@ -120,7 +121,7 @@ export function duplicatePlacedPart(sheetIdx, placedIdx){
   };
   sheet.placed.push(newPlaced);
   state.selectedPart = { sheetIdx, placedIdx: sheet.placed.length - 1 };
-  setStatus(`Деталь «${state.parts[orig.partIdx]?.name || ''}» дублирована`);
+  setStatus(t('cs.partDuplicated', { name: state.parts[orig.partIdx]?.name || '' }));
   draw();
   updateReport();
   refreshPartsStatus();
@@ -368,7 +369,7 @@ export function commitDuplicateGhost(){
   if(!sheet){ cancelDuplicateDrag(); return false; }
 
   if(g.collides){
-    setStatus('Наложение — копии не созданы. Перетащите в свободное место.');
+    setStatus(t('cs.duplicateOverlap'));
     return false;
   }
 
@@ -398,7 +399,7 @@ export function commitDuplicateGhost(){
   updateReport();
   refreshPartsStatus();
   pushHistory();
-  setStatus(`Создано копий: ${g.items.length}. Esc — выход.`);
+  setStatus(t('cs.copiesCreated', { n: g.items.length }));
   return true;
 }
 
@@ -415,7 +416,7 @@ export function rotateSelected(direction){
   if(!sheet) return false;
   const pl = sheet.placed[placedIdx];
   if(!pl) return false;
-  if(pl._fixed){ setStatus('Деталь зафиксирована — поворот недоступен'); return false; }
+  if(pl._fixed){ setStatus(t('cs.partFixedNoRotate')); return false; }
 
   const params = readParams();
   const W = params.sheetW - 2*params.edge;
@@ -462,7 +463,7 @@ export function rotateSelected(direction){
   if(collides){
     pl.polygons = savedPolygons;
     pl.bbox = savedBbox;
-    setStatus('Поворот невозможен — нет свободного места рядом');
+    setStatus(t('cs.rotateNoSpace'));
     return false;
   }
 
@@ -471,7 +472,7 @@ export function rotateSelected(direction){
     if(!isPartInsideSheetPolygon(absPolys, params.sheetPolygons, params.edge)){
       pl.polygons = savedPolygons;
       pl.bbox = savedBbox;
-      setStatus('Поворот невозможен — деталь выходит за контур заготовки');
+      setStatus(t('cs.rotateOutsideContour'));
       return false;
     }
   }
@@ -487,7 +488,7 @@ export function rotateSelected(direction){
 
   draw();
   updateReport();
-  setStatus('Деталь повёрнута на 90\u00B0');
+  setStatus(t('cs.partRotated90'));
   return true;
 }
 
@@ -498,7 +499,7 @@ export function mirrorSelected(axis){
   if(!sheet) return false;
   const pl = sheet.placed[placedIdx];
   if(!pl) return false;
-  if(pl._fixed){ setStatus('Деталь зафиксирована — зеркало недоступно'); return false; }
+  if(pl._fixed){ setStatus(t('cs.partFixedNoMirror')); return false; }
 
   const params = readParams();
   const W = params.sheetW - 2*params.edge;
@@ -545,7 +546,7 @@ export function mirrorSelected(axis){
   if(collides){
     pl.polygons = savedPolygons;
     pl.bbox = savedBbox;
-    setStatus('Зеркало невозможно — нет свободного места рядом');
+    setStatus(t('cs.mirrorNoSpace'));
     return false;
   }
 
@@ -554,7 +555,7 @@ export function mirrorSelected(axis){
     if(!isPartInsideSheetPolygon(absPolys, params.sheetPolygons, params.edge)){
       pl.polygons = savedPolygons;
       pl.bbox = savedBbox;
-      setStatus('Зеркало невозможно — деталь выходит за контур заготовки');
+      setStatus(t('cs.mirrorOutsideContour'));
       return false;
     }
   }
@@ -571,8 +572,8 @@ export function mirrorSelected(axis){
   draw();
   updateReport();
   setStatus(axis === 'x'
-    ? 'Деталь отражена по вертикальной оси (↔)'
-    : 'Деталь отражена по горизонтальной оси (↕)');
+    ? t('cs.mirroredX')
+    : t('cs.mirroredY'));
   return true;
 }
 
@@ -585,7 +586,7 @@ export function toggleFixSelected(){
   pl._fixed = !pl._fixed;
   draw();
   updateFixCount();
-  setStatus(pl._fixed ? 'Деталь зафиксирована 📌' : 'Фиксация снята');
+  setStatus(pl._fixed ? t('status.partFixedEmoji') : t('status.unfixDone'));
   pushHistory();
 }
 
@@ -594,7 +595,7 @@ export function unfixAllPlaced(){
   for(const sh of state.sheets) for(const pl of sh.placed) if(pl._fixed){ pl._fixed = false; n++; }
   draw();
   updateFixCount();
-  setStatus(n ? `Фиксация снята с ${n} дет.` : 'Нет зафиксированных деталей');
+  setStatus(n ? t('cs.unfixedPartsListCap', { n }) : t('cs.noFixedParts'));
   if(n > 0) pushHistory();
 }
 
@@ -617,7 +618,7 @@ export function rotateSelectedGroup(direction){
       bbox: [...pl.bbox],
     });
   }
-  if(!saved.length){ setStatus('Все выделенные детали зафиксированы'); return false; }
+  if(!saved.length){ setStatus(t('cs.allSelectedFixed')); return false; }
 
   for(const it of saved){
     const pl = it.pl;
@@ -684,12 +685,12 @@ export function rotateSelectedGroup(direction){
       it.pl.bbox = [...it.bbox];
       it.pl._collides = false;
     }
-    setStatus('Поворот группы невозможен — наложение');
+    setStatus(t('cs.groupRotateOverlap'));
     return false;
   }
 
   draw(); updateReport();
-  setStatus(`Повёрнуто на 90°: ${saved.length} дет.`);
+  setStatus(t('cs.groupRotated90', { n: saved.length }));
   return true;
 }
 
@@ -712,7 +713,7 @@ export function mirrorSelectedGroup(axis){
       bbox: [...pl.bbox],
     });
   }
-  if(!saved.length){ setStatus('Все выделенные детали зафиксированы'); return false; }
+  if(!saved.length){ setStatus(t('cs.allSelectedFixed')); return false; }
 
   for(const it of saved){
     const pl = it.pl;
@@ -779,12 +780,12 @@ export function mirrorSelectedGroup(axis){
       it.pl.bbox = [...it.bbox];
       it.pl._collides = false;
     }
-    setStatus('Зеркало группы невозможно — наложение');
+    setStatus(t('cs.groupMirrorOverlap'));
     return false;
   }
 
   draw(); updateReport();
-  setStatus(`Отражено: ${saved.length} дет.`);
+  setStatus(t('cs.groupMirrored', { n: saved.length }));
   return true;
 }
 
@@ -816,10 +817,10 @@ export function deleteSelectedGroup(){
   updateReport();
   refreshPartsStatus();
   if(deleted){
-    setStatus(`Удалено: ${deleted} дет.` + (skipped ? ` (пропущено зафиксированных: ${skipped})` : ''));
+    setStatus(t('cs.partsDeleted', { deleted }) + (skipped ? t('cs.skippedFixedSuffix', { skipped }) : ''));
     pushHistory();
   } else if(skipped){
-    setStatus(`Нельзя удалить: все ${skipped} дет. зафиксированы`);
+    setStatus(t('cs.cannotDeleteAllFixed', { n: skipped }));
   }
   return deleted > 0;
 }
@@ -842,7 +843,7 @@ export function toggleFixGroup(){
   }
   draw();
   updateFixCount();
-  setStatus(newFixed ? `Зафиксировано: ${count} дет.` : `Фиксация снята: ${count} дет.`);
+  setStatus(newFixed ? t('status.fixedCount', { n: count }) : t('status.unfixedCount', { n: count }));
   pushHistory();
   return true;
 }

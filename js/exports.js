@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n.js';
 import { $, sleep, setStatus, downloadBlob } from './utils.js';
 import { state } from './state.js';
 import { readParams } from './params.js';
@@ -14,7 +15,7 @@ function makeProjectReportName(suffix) {
         }
     } catch (_) {}
 
-    const base = String(projectName || 'Проект')
+    const base = String(projectName || t('ex.exports.defaultProjectBase'))
         .replace(/\.dxfnest\.json$/i, '')
         .replace(/\.json$/i, '');
 
@@ -27,7 +28,7 @@ async function loadHtml2Canvas() {
     const script = document.createElement('script');
     script.src = 'js/lib/html2canvas.min.js';
     script.onload = () => resolve(window.html2canvas);
-    script.onerror = () => reject(new Error('Не удалось загрузить html2canvas'));
+    script.onerror = () => reject(new Error(t('ex.exports.html2canvasLoadFailed')));
     document.head.appendChild(script);
   });
 }
@@ -146,7 +147,7 @@ async function svgToRasterBlob(svgString, wMm, hMm, mimeType = 'image/jpeg', qua
     const img = await new Promise((res, rej) => {
       const i = new Image();
       i.onload = () => res(i);
-      i.onerror = () => rej(new Error('Не удалось отрисовать SVG'));
+      i.onerror = () => rej(new Error(t('ex.exports.svgRenderFailed')));
       i.src = url;
     });
     const scale = 3;
@@ -166,26 +167,26 @@ async function svgToRasterBlob(svgString, wMm, hMm, mimeType = 'image/jpeg', qua
 export function bindExportsUI() {
   $('btnSaveHtml').addEventListener('click', async () => {
     if (!state.parts.length) {
-      alert('Сначала добавьте детали');
+      alert(t('alert.addPartsFirst'));
       return;
     }
     try {
-      setStatus('Формирование отчёта JPG...');
+      setStatus(t('ex.exports.buildingJpgReport'));
       await sleep(30);
 
       const html = buildReportHtml();
       const blob = await htmlToJpegBlob(html, 210, 0.92);
 
       if (!blob) {
-        setStatus('Не удалось создать JPG');
+        setStatus(t('ex.exports.jpgCreateFailed'));
         return;
       }
       const name = makeProjectReportName('Otchet') + '.jpg';
       downloadBlob(blob, name);
-      setStatus('Сохранено: ' + name);
+      setStatus(t('ex.saved', { name }));
     } catch (e) {
       console.error(e);
-      setStatus('Ошибка: ' + e.message);
+      setStatus(t('status.error', { msg: e.message }));
     }
   });
 
@@ -193,12 +194,12 @@ export function bindExportsUI() {
   if (btnJpg) {
     btnJpg.addEventListener('click', async () => {
       if (!state.sheets.length) {
-        alert('Сначала нажмите «Разложить»');
+        alert(t('alert.nestFirst'));
         return;
       }
       
       btnJpg.disabled = true;
-      setStatus('Формирование карты JPG...');
+      setStatus(t('ex.exports.buildingJpgMap'));
       await sleep(30);
 
       let wrap = null;
@@ -224,13 +225,13 @@ export function bindExportsUI() {
 
         const pages = wrap.querySelectorAll('.pdf-page');
         if (!pages.length) {
-          throw new Error('Не найдено страниц для экспорта');
+          throw new Error(t('ex.exports.noPagesToExport'));
         }
 
         const base = makeProjectReportName('Karta');
         
         for (let i = 0; i < pages.length; i++) {
-          setStatus(`JPG: страница ${i + 1} из ${pages.length}...`);
+          setStatus(t('ex.exports.jpgPageProgress', { i: i + 1, total: pages.length }));
           
           const pageEl = pages[i];
           const canvas = await html2canvas(pageEl, {
@@ -254,10 +255,10 @@ export function bindExportsUI() {
           await sleep(200);
         }
 
-        setStatus(`Готово: ${pages.length} JPG-файлов карты`);
+        setStatus(t('ex.exports.mapJpgDone', { n: pages.length }));
       } catch (e) {
         console.error(e);
-        setStatus('Ошибка: ' + e.message);
+        setStatus(t('status.error', { msg: e.message }));
       } finally {
         if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
         btnJpg.disabled = false;

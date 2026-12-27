@@ -2,6 +2,7 @@
 import { state } from '../state.js';
 import { readParams } from '../params.js';
 import { todayIso } from '../utils.js';
+import { t } from '../../i18n/i18n.js';
 
 export function buildSpecificationHtml() {
   const params = readParams();
@@ -40,18 +41,18 @@ export function buildSpecificationHtml() {
 
   return `
     <div class="pdf-page" style="width: 210mm; min-height: 297mm; padding: 15mm; box-sizing: border-box; background: #fff;">
-      <h1 style="text-align: center; font-size: 18px; margin-bottom: 5px;">Спецификация деталей</h1>
+      <h1 style="text-align: center; font-size: 18px; margin-bottom: 5px;">${t('rp.specTitleParts')}</h1>
       <div style="text-align: center; font-size: 12px; color: #555; margin-bottom: 15px; border-bottom: 1px solid #000; padding-bottom: 5px;">
-        Дата: ${date} · Листов: ${state.sheets.length} · Параметры: ${params.sheetW}×${params.sheetH}×${params.thickness}
+        ${t('report.date')}: ${date} · ${t('rp.stampSheetsTotal')}: ${state.sheets.length} · ${t('report.params')}: ${params.sheetW}×${params.sheetH}×${params.thickness}
       </div>
 
       <table style="width: 100%; border-collapse: collapse; font-size: 14px; font-family: 'Times New Roman', serif;">
         <thead>
           <tr style="background: #eee;">
-            <th style="border: 1px solid #000; padding: 6px 8px; text-align: left;">Наименование</th>
-            <th style="border: 1px solid #000; padding: 6px 8px;">Размер, мм</th>
-            <th style="border: 1px solid #000; padding: 6px 8px;">Кол-во</th>
-            <th style="border: 1px solid #000; padding: 6px 8px;">Разложено</th>
+            <th style="border: 1px solid #000; padding: 6px 8px; text-align: left;">${t('report.finName')}</th>
+            <th style="border: 1px solid #000; padding: 6px 8px;">${t('rp.colSizeMm')}</th>
+            <th style="border: 1px solid #000; padding: 6px 8px;">${t('partsTable.qtyHeader')}</th>
+            <th style="border: 1px solid #000; padding: 6px 8px;">${t('rp.colPlaced')}</th>
           </tr>
         </thead>
         <tbody>
@@ -59,7 +60,7 @@ export function buildSpecificationHtml() {
         </tbody>
         <tfoot>
           <tr style="background: #f0f0f0; font-weight: bold;">
-            <td style="border: 1px solid #000; padding: 6px 8px;">ИТОГО</td>
+            <td style="border: 1px solid #000; padding: 6px 8px;">${t('report.total')}</td>
             <td style="border: 1px solid #000; padding: 6px 8px; text-align: center;">—</td>
             <td style="border: 1px solid #000; padding: 6px 8px; text-align: center;">${totalParts}</td>
             <td style="border: 1px solid #000; padding: 6px 8px; text-align: center;">${totalPlaced}</td>
@@ -68,8 +69,8 @@ export function buildSpecificationHtml() {
       </table>
 
       <div style="margin-top: 30px; font-size: 12px; display: flex; justify-content: space-between;">
-        <div>Технолог: _________________</div>
-        <div>Мастер: _________________</div>
+        <div>${t('rp.techSignature')}</div>
+        <div>${t('rp.masterSignature')}</div>
       </div>
     </div>
   `;

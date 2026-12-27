@@ -4,6 +4,7 @@ import { state, HAS_OPEN_PICKER, FS_IDS } from './state.js';
 import { parseDxfText } from './dxf-import.js';
 import { draw } from './canvas.js';
 import { pushHistory } from './history.js';
+import { t } from '../i18n/i18n.js';
 
 // ─── Стили для модалки ───
 function ensureAddPartsStyles() {
@@ -26,9 +27,9 @@ function ensureAddPartsStyles() {
 
 function fmtBytes(n) {
   if (!n) return '—';
-  if (n < 1024) return n + ' Б';
-  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' КБ';
-  return (n / 1024 / 1024).toFixed(1) + ' МБ';
+  if (n < 1024) return n + ' ' + t('cs.unitB');
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' ' + t('cs.unitKb');
+  return (n / 1024 / 1024).toFixed(1) + ' ' + t('cs.unitMb');
 }
 
 // ─── Загрузка файлов ───
@@ -63,7 +64,7 @@ export function fallbackOpen(){
 export async function loadFiles(files){
   if(!files || !files.length) return;
   let ok=0, fail=0, dup=0; const errors=[];
-  setStatus('Загрузка ' + files.length + ' файлов...');
+  setStatus(t('cs.loadingFiles', { n: files.length }));
 
   const existingNames = new Set(state.parts.map(p => p.name.toLowerCase()));
   const batchNames = new Set();
@@ -90,9 +91,9 @@ export async function loadFiles(files){
   import('./parts.js').then(m => m.renderPartsTable()).catch(() => {});
   draw();
 
-  let msg = `Загружено: ${ok}`;
-  if(dup) msg += `, дубликатов пропущено: ${dup}`;
-  if(fail) msg += `, ошибок: ${fail}`;
+  let msg = t('cs.loadedCount', { ok });
+  if(dup) msg += t('cs.dupSkipped', { dup });
+  if(fail) msg += t('shipment.errorsSuffix', { n: fail });
   setStatus(msg);
   if(errors.length) console.warn('Ошибки загрузки:\n' + errors.join('\n'));
   if(ok > 0) pushHistory();
@@ -102,7 +103,7 @@ async function loadFilesFromTexts(items) {
   if (!items || !items.length) return;
   let ok = 0, fail = 0, dup = 0;
   const errors = [];
-  setStatus('Загрузка ' + items.length + ' файлов...');
+  setStatus(t('cs.loadingFiles', { n: items.length }));
 
   const existingNames = new Set(state.parts.map(p => p.name.toLowerCase()));
   const batchNames = new Set();
@@ -130,9 +131,9 @@ async function loadFilesFromTexts(items) {
   import('./parts.js').then(m => m.renderPartsTable()).catch(() => {});
   draw();
 
-  let msg = `Загружено: ${ok}`;
-  if (dup) msg += `, дубликатов пропущено: ${dup}`;
-  if (fail) msg += `, ошибок: ${fail}`;
+  let msg = t('cs.loadedCount', { ok });
+  if (dup) msg += t('cs.dupSkipped', { dup });
+  if (fail) msg += t('shipment.errorsSuffix', { n: fail });
   setStatus(msg);
   if (errors.length) console.warn('Ошибки загрузки:\n' + errors.join('\n'));
   if (ok > 0) pushHistory();
@@ -147,13 +148,13 @@ export async function openAddPartsModal() {
   try {
     const res = await fetch('/api/list-parts');
     const data = await res.json();
-    if (!data.ok) throw new Error(data.error || 'Не удалось получить список');
+    if (!data.ok) throw new Error(data.error || t('cs.cantGetList'));
     listData = data;
     if (data.note) listError = data.note;
   } catch (e) {
     listError = isServerAvailable()
       ? e.message
-      : 'Сервер не запущен — список файлов из папки недоступен. Используйте «📂 Выбрать другие файлы…» или перетащите DXF-файлы в окно.';
+      : t('cs.serverNotRunning');
   }
 
   const modal = document.createElement('div');
@@ -162,7 +163,7 @@ export async function openAddPartsModal() {
 
   const hasFiles = listData && listData.files && listData.files.length > 0;
   const folderLine = listData
-    ? `Папка: <b>${escapeHtml(listData.folder)}</b>${hasFiles ? ` · файлов: ${listData.files.length}` : ''}`
+    ? `${t('cs.folderPrefix')}: <b>${escapeHtml(listData.folder)}</b>${hasFiles ? t('cs.filesCountSuffix', { n: listData.files.length }) : ''}`
     : '';
   const warnLine = listError
     ? `<div class="apm-warn">⚠ ${escapeHtml(listError)}</div>`
@@ -176,21 +177,21 @@ export async function openAddPartsModal() {
           <span class="apm-size">${fmtBytes(f.size)}</span>
         </div>
       `).join('')
-    : '<div class="apm-empty">' + (listError ? 'Не удалось получить список файлов' : 'В папке нет DXF-файлов') + '</div>';
+    : '<div class="apm-empty">' + (listError ? t('cs.cantGetFileList') : t('cs.noDxfInFolder')) + '</div>';
 
   modal.innerHTML = `
     <div class="modal-window" style="width:640px; max-width:95vw;">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>+ Добавить DXF (пакетно)</span>
+        <span>${t('parts.add')}</span>
         <button class="close-btn" id="apmClose" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body">
         ${warnLine}
         <div style="font-size:12px;color:#555;margin-bottom:8px">${folderLine}</div>
         <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-          <button type="button" class="small" id="apmSelectAll" ${hasFiles ? '' : 'disabled'}>Выбрать все</button>
-          <button type="button" class="small" id="apmSelectNone" ${hasFiles ? '' : 'disabled'}>Снять выбор</button>
-          <input type="text" id="apmSearch" placeholder="🔍 Поиск или список номеров (через запятую)…"
+          <button type="button" class="small" id="apmSelectAll" ${hasFiles ? '' : 'disabled'}>${t('cs.selectAll')}</button>
+          <button type="button" class="small" id="apmSelectNone" ${hasFiles ? '' : 'disabled'}>${t('cs.deselectAll')}</button>
+          <input type="text" id="apmSearch" placeholder="${t('cs.searchOrNumbers')}"
                  ${hasFiles ? '' : 'disabled'}
                  style="flex:1;min-width:140px;padding:4px 8px;border:1px solid #bbb;border-radius:3px;font-size:12px">
         </div>
@@ -199,15 +200,15 @@ export async function openAddPartsModal() {
         </div>
         <div class="apm-status" style="margin-top:8px;font-size:12px;color:#555;min-height:18px"></div>
         <div class="apm-hint" style="margin-top:4px;font-size:11px;color:#888">
-          Клик — выбрать одну · <b>Shift+клик</b> — диапазон · <b>Ctrl+клик</b> — добавить/убрать<br>
-          <span style="color:#004a99;font-weight:bold">💡 Можно вставить список номеров (430, 432, 491...) — программа сама найдёт и отметит их.</span>
+          ${t('cs.addPartsHint1')}<br>
+          <span style="color:#004a99;font-weight:bold">${t('cs.addPartsHint2')}</span>
         </div>
       </div>
       <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap">
-        <button id="apmOtherFiles">📂 Выбрать другие файлы…</button>
+        <button id="apmOtherFiles">${t('cs.chooseOtherFiles')}</button>
         <div style="display:flex;gap:8px">
-          <button id="apmAdd" class="primary" ${hasFiles ? '' : 'disabled'}>Добавить выбранные</button>
-          <button id="apmCancel">Закрыть</button>
+          <button id="apmAdd" class="primary" ${hasFiles ? '' : 'disabled'}>${t('cs.addSelected')}</button>
+          <button id="apmCancel">${t('common.close')}</button>
         </div>
       </div>
     </div>
@@ -346,13 +347,13 @@ export async function openAddPartsModal() {
   modal.querySelector('#apmAdd').onclick = async () => {
     const selected = getChecks().filter(cb => cb.checked).map(cb => cb.value);
     if (!selected.length) {
-      statusEl.textContent = 'Ничего не выбрано';
+      statusEl.textContent = t('cs.nothingChecked');
       statusEl.style.color = '#8a5a00';
       return;
     }
     const btn = modal.querySelector('#apmAdd');
     btn.disabled = true;
-    statusEl.textContent = `Загрузка ${selected.length} файлов…`;
+    statusEl.textContent = t('cs.loadingFilesEllipsis', { n: selected.length });
     statusEl.style.color = '#555';
     try {
       const res = await fetch('/api/get-parts-batch', {
@@ -361,7 +362,7 @@ export async function openAddPartsModal() {
         body: JSON.stringify({ names: selected }),
       });
       const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Ошибка загрузки');
+      if (!data.ok) throw new Error(data.error || t('cs.loadErrorShort'));
       await loadFilesFromTexts(data.files);
       close();
     } catch (e) {

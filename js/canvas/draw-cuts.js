@@ -1,5 +1,6 @@
 // js/canvas/draw-cuts.js
 import { state } from '../state.js';
+import { t } from '../../i18n/i18n.js';
 
 export function drawCuts(ctx, sheet, si, v) {
   if (!sheet || !sheet.cuts || !sheet.cuts.length) return;
@@ -48,7 +49,7 @@ export function drawCuts(ctx, sheet, si, v) {
     const len = Math.hypot(c.x2 - c.x1, c.y2 - c.y1);
     const mx = toPxX(sx + (c.x1 + c.x2) / 2);
     const my = toPxY((c.y1 + c.y2) / 2) - 6;
-    const label = `${len.toFixed(0)} мм`;
+    const label = t('render.mm', { v: len.toFixed(0) });
     const tw = ctx.measureText(label).width;
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.fillRect(mx - tw/2 - 4, my - 13, tw + 8, 15);

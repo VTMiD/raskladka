@@ -1,4 +1,5 @@
 // js/params.js
+import { t } from '../i18n/i18n.js';
 import { state, DEFAULT_PARAMS, profilesStore, PROFILES_KEY, ACTIVE_KEY, genId } from './state.js';
 import { $, setStatus, sanitizeFileName } from './utils.js';
 import { parseDxfText } from './dxf-import.js';
@@ -42,7 +43,7 @@ export function bindStockDxfUI() {
       if (!file) return;
       try {
         const isRemnant = (window._dxfMode === 'remnant');
-        setStatus(isRemnant ? 'Загрузка контура остатка...' : 'Загрузка контура листа...');
+        setStatus(isRemnant ? t('ex.params.loadingRemnantContour') : t('ex.params.loadingSheetContour'));
         const text = await file.text();
         const parsed = parseDxfText(text, file.name);
         window.stockPolygons = parsed.polygons;
@@ -57,14 +58,14 @@ export function bindStockDxfUI() {
         updateStockDxfUI();
         updateStockMiniInfo();
         setStatus(isRemnant
-          ? `Остаток загружен: ${Math.round(parsed.width)}×${Math.round(parsed.height)} мм`
-          : `Контур листа загружен: ${Math.round(parsed.width)}×${Math.round(parsed.height)} мм`
+          ? t('ex.params.remnantLoaded', { w: Math.round(parsed.width), h: Math.round(parsed.height) })
+          : t('ex.params.sheetContourLoaded', { w: Math.round(parsed.width), h: Math.round(parsed.height) })
         );
         import('./canvas.js').then(m => m.draw()).catch(() => {});
         schedulePush(500);
       } catch (err) {
-        setStatus('Ошибка загрузки контура: ' + err.message);
-        alert('Ошибка загрузки DXF: ' + err.message);
+        setStatus(t('ex.params.contourLoadError', { msg: err.message }));
+        alert(t('ex.params.dxfLoadError', { msg: err.message }));
       }
     });
   }
@@ -78,7 +79,7 @@ export function bindStockDxfUI() {
       window._dxfMode = null;
       updateStockDxfUI();
       updateStockMiniInfo();
-      setStatus('Контур листа сброшен');
+      setStatus(t('ex.params.sheetContourReset'));
       import('./canvas.js').then(m => m.draw()).catch(() => {});
       schedulePush(500);
     });
@@ -93,7 +94,7 @@ export function bindStockDxfUI() {
       window._dxfMode = null;
       updateStockDxfUI();
       updateStockMiniInfo();
-      setStatus('Остаток сброшен');
+      setStatus(t('ex.params.remnantReset'));
       import('./canvas.js').then(m => m.draw()).catch(() => {});
       schedulePush(500);
     });
@@ -112,7 +113,7 @@ export function loadProfiles() {
   if (!profilesStore.profiles || !profilesStore.profiles.length) {
     profilesStore.profiles = [{
       id: genId(),
-      name: 'Стандарт',
+      name: t('ex.params.defaultProfileName'),
       nameCustom: false,
       params: { ...DEFAULT_PARAMS }
     }];
@@ -288,11 +289,11 @@ export function bindProfileUI() {
 
   $('btnNewProfile')?.addEventListener('click', () => {
     const p = readParams();
-    const name = prompt('Название нового профиля:', `Профиль ${profilesStore.profiles.length + 1}`);
+    const name = prompt(t('ex.params.newProfilePrompt'), t('ex.params.profileDefaultName', { n: profilesStore.profiles.length + 1 }));
     if (name === null) return;
     const newProf = {
       id: genId(),
-      name: (name || '').trim() || 'Новый профиль',
+      name: (name || '').trim() || t('stock.newProfile'),
       nameCustom: true,
       params: p
     };
@@ -300,7 +301,7 @@ export function bindProfileUI() {
     profilesStore.activeId = newProf.id;
     saveProfiles();
     renderProfileSelect();
-    setStatus(`Создан профиль: ${newProf.name}`);
+    setStatus(t('ex.params.profileCreated', { name: newProf.name }));
   });
 
   $('btnSaveProfile')?.addEventListener('click', () => {
@@ -308,35 +309,35 @@ export function bindProfileUI() {
     if (!p) return;
     p.params = readParams();
     saveProfiles();
-    setStatus(`Профиль «${p.name}» сохранён`);
+    setStatus(t('ex.params.profileSaved', { name: p.name }));
   });
 
   $('btnRenameProfile')?.addEventListener('click', () => {
     const p = getActiveProfile();
     if (!p) return;
-    const name = prompt('Новое имя профиля:', p.name);
+    const name = prompt(t('ex.params.renameProfilePrompt'), p.name);
     if (name === null) return;
     p.name = (name || '').trim() || p.name;
     p.nameCustom = true;
     saveProfiles();
     renderProfileSelect();
-    setStatus(`Профиль переименован: ${p.name}`);
+    setStatus(t('ex.params.profileRenamed', { name: p.name }));
   });
 
   $('btnDeleteProfile')?.addEventListener('click', () => {
     if (profilesStore.profiles.length <= 1) {
-      alert('Нельзя удалить единственный профиль');
+      alert(t('ex.params.cannotDeleteOnlyProfile'));
       return;
     }
     const p = getActiveProfile();
     if (!p) return;
-    if (!confirm(`Удалить профиль «${p.name}»?`)) return;
+    if (!confirm(t('ex.params.confirmDeleteProfile', { name: p.name }))) return;
     profilesStore.profiles = profilesStore.profiles.filter(x => x.id !== p.id);
     profilesStore.activeId = profilesStore.profiles[0].id;
     saveProfiles();
     renderProfileSelect();
     applyParams(profilesStore.profiles[0].params);
-    setStatus('Профиль удалён');
+    setStatus(t('ex.params.profileDeleted'));
   });
 
   const inputs = ['inW', 'inH', 'inThick', 'inEdge', 'inKerf', 'inGap', 'inRot', 'inStrategy', 'inMaxSheets', 'inRemnantMin', 'inRemnantGridStep', 'inSnapThreshold', 'inGridStep', 'inPricePerM2', 'inGaPop', 'inGaGen', 'inGaMut'];
@@ -398,14 +399,14 @@ export function updateStockDxfUI() {
       if (info) info.style.display = 'none';
       if (infoRem) {
         infoRem.style.display = 'block';
-        infoRem.textContent = `📥 Остаток из DXF: ${window.stockDxfName || 'контур'}`;
+        infoRem.textContent = t('ex.params.remnantFromDxf', { name: window.stockDxfName || t('ex.params.contourFallback') });
       }
       if (btnClearSheet) btnClearSheet.style.display = 'none';
       if (btnClearRemnant) btnClearRemnant.style.display = 'inline-block';
     } else {
       if (info) {
         info.style.display = 'block';
-        info.textContent = `📂 Лист из DXF: ${window.stockDxfName || 'контур'}`;
+        info.textContent = t('ex.params.sheetFromDxf', { name: window.stockDxfName || t('ex.params.contourFallback') });
       }
       if (infoRem) infoRem.style.display = 'none';
       if (btnClearSheet) btnClearSheet.style.display = 'inline-block';
@@ -468,7 +469,7 @@ export function updateAutofitCount() {
   if (!el) return;
   const { xs, ys } = getAutofitValues();
   const n = xs.length * ys.length;
-  el.textContent = `Вариантов: ${n}`;
+  el.textContent = t('ex.params.variantsCount', { n });
   el.className = n > 30 ? 'af-count warn' : 'af-count ok';
 }
 
@@ -478,7 +479,7 @@ export function makeBaseName() {
   const d = new Date();
   const pad = n => String(n).padStart(2, '0');
   const dateStr = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-  return `Раскладка_${Math.round(p.sheetW)}x${Math.round(p.sheetH)}x${p.thickness}_${dateStr}`;
+  return t('ex.params.baseName', { w: Math.round(p.sheetW), h: Math.round(p.sheetH), t: p.thickness, date: dateStr });
 }
 
 export function makeSafeBaseName() {

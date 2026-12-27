@@ -4,6 +4,7 @@ import { draw, resetCamera } from './canvas.js';
 import { pushHistory } from './history.js';
 import { saveRemnantAsFile } from './remnant-io.js';
 import { readParams } from './params.js';
+import { t } from '../i18n/i18n.js';
 
 let _filterText = '';
 let _highlightTimer = null;
@@ -36,13 +37,13 @@ function filterItems(items, query) {
   if (!query) return items;
   const q = query.toLowerCase().trim();
   return items.filter(it => {
-    const str = `${it.w}x${it.h} ${it.w} ${it.h} ${it.area} лист${it.sheetIdx+1} ${it.manual ? 'ручной' : 'деловой'}`;
+    const str = `${it.w}x${it.h} ${it.w} ${it.h} ${it.area} ${t('md.remnantCatalog.colSheet')}${it.sheetIdx+1} ${it.manual ? t('md.remnantCatalog.kwManual') : t('md.remnantCatalog.kwScrap')}`;
     return str.toLowerCase().includes(q);
   });
 }
 
 function fmtArea(mm2) {
-  return (mm2 / 1e6).toFixed(3) + ' м²';
+  return (mm2 / 1e6).toFixed(3) + ' ' + t('report.unitM2');
 }
 
 export function renderRemnantCatalog() {
@@ -53,13 +54,13 @@ export function renderRemnantCatalog() {
   const items = filterItems(all, _filterText);
 
   if (!all.length) {
-    wrap.innerHTML = '<div class="empty">Остатков не найдено.<br>Включите «Отрез делового отхода» или отметьте остаток кнопкой «📦 Остаток».</div>';
+    wrap.innerHTML = `<div class="empty">${t('md.remnantCatalog.emptyAll')}</div>`;
     updateStats(0, 0, 0);
     return;
   }
 
   if (!items.length) {
-    wrap.innerHTML = '<div class="empty">Нет остатков, подходящих под фильтр.</div>';
+    wrap.innerHTML = `<div class="empty">${t('md.remnantCatalog.emptyFiltered')}</div>`;
     const totalArea = all.reduce((s, it) => s + it.area, 0);
     updateStats(all.length, 0, totalArea);
     return;
@@ -68,28 +69,28 @@ export function renderRemnantCatalog() {
   items.sort((a, b) => b.area - a.area);
 
   const rows = items.map(it => {
-    const typeLabel = it.manual ? '✏ ручной' : '📐 деловой отход';
-    const polyLabel = it.polygon ? ' · полигон' : '';
+    const typeLabel = it.manual ? t('md.remnantCatalog.typeManual') : t('md.remnantCatalog.typeScrap');
+    const polyLabel = it.polygon ? ` · ${t('md.remnantCatalog.polygonWord')}` : '';
     return `<tr data-sheet="${it.sheetIdx}" data-rem="${it.remnantIdx}">
       <td class="num">${it.sheetIdx + 1}</td>
       <td class="num">${it.w} × ${it.h}</td>
       <td class="num">${fmtArea(it.area)}</td>
       <td class="num">${typeLabel}${polyLabel}</td>
       <td class="actions">
-        <button class="small" data-action="find" title="Показать на холсте">📍</button>
-        <button class="small" data-action="save" title="Сохранить в DXF">💾</button>
-        ${it.manual ? '<button class="small danger" data-action="delete" title="Удалить остаток">🗑</button>' : ''}
+        <button class="small" data-action="find" title="${t('md.remnantCatalog.showOnCanvas')}">📍</button>
+        <button class="small" data-action="save" title="${t('md.remnantCatalog.saveDxf')}">💾</button>
+        ${it.manual ? `<button class="small danger" data-action="delete" title="${t('md.remnantCatalog.deleteRemnant')}">🗑</button>` : ''}
       </td>
     </tr>`;
   }).join('');
 
   wrap.innerHTML = `<table>
     <thead><tr>
-      <th style="width:50px">Лист</th>
-      <th style="width:120px">Размер, мм</th>
-      <th style="width:90px">Площадь</th>
-      <th>Тип</th>
-      <th style="width:120px">Действия</th>
+      <th style="width:50px">${t('md.remnantCatalog.colSheet')}</th>
+      <th style="width:120px">${t('md.remnantCatalog.colSize')}</th>
+      <th style="width:90px">${t('labels.area')}</th>
+      <th>${t('md.remnantCatalog.colType')}</th>
+      <th style="width:120px">${t('md.remnantCatalog.colActions')}</th>
     </tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
@@ -112,9 +113,9 @@ function updateStats(total, shown, totalArea) {
   const el = $('remnantCatalogStats');
   if (!el) return;
   if (shown === total) {
-    el.textContent = `Всего: ${total} · ${fmtArea(totalArea)}`;
+    el.textContent = t('md.remnantCatalog.statsTotal', { n: total, area: fmtArea(totalArea) });
   } else {
-    el.textContent = `Показано: ${shown} из ${total} · ${fmtArea(totalArea)}`;
+    el.textContent = t('md.remnantCatalog.statsShown', { shown, total, area: fmtArea(totalArea) });
   }
 }
 
@@ -130,7 +131,7 @@ function handleAction(action, sheetIdx, remnantIdx) {
     state._highlightRemnant = { sheetIdx, remnantIdx };
     if (_highlightTimer) clearTimeout(_highlightTimer);
     draw();
-    setStatus(`📍 Остаток на листе ${sheetIdx + 1}: ${Math.round(r.w)} × ${Math.round(r.h)} мм`);
+    setStatus(t('md.remnantCatalog.foundStatus', { sheet: sheetIdx + 1, w: Math.round(r.w), h: Math.round(r.h) }));
     _highlightTimer = setTimeout(() => {
       state._highlightRemnant = null;
       draw();
@@ -142,20 +143,20 @@ function handleAction(action, sheetIdx, remnantIdx) {
     const params = readParams();
     saveRemnantAsFile(r, params).then(res => {
       if (res.cancelled) return;
-      if (res.ok) setStatus((res.downloaded ? 'Скачано: ' : 'Сохранено: ') + res.name);
-      else setStatus('Ошибка сохранения: ' + (res.error || '?'));
+      if (res.ok) setStatus(res.downloaded ? t('md.remnantCatalog.downloaded', { name: res.name }) : t('md.remnantCatalog.saved', { name: res.name }));
+      else setStatus(t('md.remnantCatalog.saveError', { msg: res.error || '?' }));
     });
     return;
   }
 
   if (action === 'delete') {
-    if (!r._manual) { setStatus('Деловые отходы удаляются через «🔓 Отменить фиксацию» или «🗑» в панели остатков'); return; }
-    if (!confirm(`Удалить остаток ${Math.round(r.w)} × ${Math.round(r.h)} мм с листа ${sheetIdx + 1}?`)) return;
+    if (!r._manual) { setStatus(t('md.remnantCatalog.scrapDeleteHint')); return; }
+    if (!confirm(t('md.remnantCatalog.confirmDelete', { w: Math.round(r.w), h: Math.round(r.h), sheet: sheetIdx + 1 }))) return;
     sheet.remnants.splice(remnantIdx, 1);
     draw();
     pushHistory();
     renderRemnantCatalog();
-    setStatus('Остаток удалён');
+    setStatus(t('md.remnantCatalog.deleted'));
     return;
   }
 }

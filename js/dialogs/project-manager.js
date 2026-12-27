@@ -4,12 +4,13 @@ import { setStatus, isServerAvailable } from '../utils.js';
 import { makeQrSvg } from '../qr-barcode.js';
 import { buildDefaultFileName, getCurrentProjectName, buildProjectName, setCurrentProjectName } from '../project-io.js';
 import { listProjectsFromDB, getProjectFromDB, deleteProjectFromDB } from '../storage-indexeddb.js';
+import { t } from '../../i18n/i18n.js';
 
 export async function ensureProjectSaved() {
     const projName = getCurrentProjectName();
     const isNotSaved = !projName || projName === 'Без_имени.dxfnest.json' || projName.toLowerCase().includes('без_имени');
     if (isNotSaved) {
-        if (confirm('⚠️ Проект ещё НЕ СОХРАНЁН!\n\nЕсли сгенерировать отчёт сейчас, QR-код будет содержать заглушку.\n\nСохранить проект сейчас?')) {
+        if (confirm(t('project.confirmNotSaved'))) {
             const btnSave = document.getElementById('btnSaveProject');
             if (btnSave) openSaveProjectDialog(btnSave);
         }
@@ -21,14 +22,14 @@ export async function ensureProjectSaved() {
 export async function loadProjectFromServer(fileName, resultEl) {
     // ═══ ИНТЕРНЕТ-ВЕРСИЯ (IndexedDB) ═══
     if (!isServerAvailable()) {
-        resultEl.textContent = `Загрузка из браузера: ${fileName}...`;
+        resultEl.textContent = t('project.loadingFromBrowser', { name: fileName });
         resultEl.style.color = '#555';
         try {
             const record = await getProjectFromDB(fileName);
-            if (!record || !record.content) throw new Error('Проект не найден в браузере');
+            if (!record || !record.content) throw new Error(t('project.notFoundInBrowser'));
             
             const envelope = JSON.parse(record.content);
-            if (!envelope || !envelope.state) throw new Error('Неверный формат файла проекта');
+            if (!envelope || !envelope.state) throw new Error(t('project.invalidFormat'));
 
             if (envelope.state.layers && Array.isArray(envelope.state.layers)) {
                 state.layers = envelope.state.layers;
@@ -37,23 +38,23 @@ export async function loadProjectFromServer(fileName, resultEl) {
             await window.ProjectHooks.restore(envelope.state);
             setCurrentProjectName(fileName);
 
-            const msg = `✅ Проект «${fileName}» успешно загружен`;
+            const msg = t('project.loadedSuccess', { name: fileName });
             setStatus(msg);
             resultEl.textContent = msg;
             resultEl.style.color = '#080';
 
             import('../canvas.js').then(m => m.draw());
-            setTimeout(() => { resultEl.textContent = 'Проект открыт! Закройте окно.'; }, 1500);
+            setTimeout(() => { resultEl.textContent = t('project.openedClose'); }, 1500);
             return;
         } catch (err) {
-            resultEl.textContent = `Ошибка: ${err.message}`;
+            resultEl.textContent = t('status.error', { msg: err.message });
             resultEl.style.color = '#b00';
             return;
         }
     }
 
     // ═══ ЛОКАЛЬНАЯ ВЕРСИЯ (Сервер) ═══
-    resultEl.textContent = `Поиск проекта: ${fileName}...`;
+    resultEl.textContent = t('project.searching', { name: fileName });
     resultEl.style.color = '#555';
 
     const variants = [
@@ -71,7 +72,7 @@ export async function loadProjectFromServer(fileName, resultEl) {
             if (res.ok) {
                 const data = await res.json();
                 const envelope = JSON.parse(data.content);
-                if (!envelope || !envelope.state) throw new Error('Неверный формат файла проекта');
+                if (!envelope || !envelope.state) throw new Error(t('project.invalidFormat'));
 
                 if (envelope.state.layers && Array.isArray(envelope.state.layers)) {
                     state.layers = envelope.state.layers;
@@ -80,13 +81,13 @@ export async function loadProjectFromServer(fileName, resultEl) {
                 await window.ProjectHooks.restore(envelope.state);
                 setCurrentProjectName(variant);
 
-                const msg = `✅ Проект «${variant}» успешно загружен`;
+                const msg = t('project.loadedSuccess', { name: variant });
                 setStatus(msg);
                 resultEl.textContent = msg;
                 resultEl.style.color = '#080';
 
                 import('../canvas.js').then(m => m.draw());
-                setTimeout(() => { resultEl.textContent = 'Проект открыт! Закройте окно.'; }, 1500);
+                setTimeout(() => { resultEl.textContent = t('project.openedClose'); }, 1500);
                 return;
             } else {
                 lastError = await res.text();
@@ -94,20 +95,20 @@ export async function loadProjectFromServer(fileName, resultEl) {
         } catch (err) { lastError = err.message; }
     }
 
-    resultEl.textContent = `Файл не найден. Получаю список доступных проектов...`;
+    resultEl.textContent = t('project.fileNotFoundListing');
     try {
         const listRes = await fetch('/api/list-projects');
         const listData = await listRes.json();
         if (listData.ok && listData.files && listData.files.length) {
             const picked = await showProjectPickerDialog(fileName, listData.files);
             if (picked) return loadProjectFromServer(picked, resultEl);
-            resultEl.textContent = 'Проект не выбран';
+            resultEl.textContent = t('project.notSelected');
             resultEl.style.color = '#888';
             return;
         }
     } catch (_) {}
 
-    const msg = `❌ Проект «${fileName}» не найден.\n\n💡 Проверьте:\n1. Проект был сохранён?\n2. Файл лежит в папке «Проекты»?\n3. Путь указан в настройках (⚙)?`;
+    const msg = t('project.notFoundDetailed', { name: fileName });
     setStatus(msg);
     resultEl.textContent = msg;
     resultEl.style.color = '#b00';
@@ -120,13 +121,12 @@ async function showProjectPickerDialog(expectedName, availableFiles) {
         modal.innerHTML = `
         <div class="modal-window" style="width:560px; max-width:95vw">
           <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-            <span>📂 Выберите проект</span>
+            <span>${t('project.pickerTitle')}</span>
             <button class="close-btn" id="ppClose" style="color:#004a99">✕</button>
           </div>
           <div class="modal-body">
             <div class="hint" style="margin-bottom:10px">
-              Файл «<b>${expectedName}</b>» не найден.<br>
-              Возможно, проект был сохранён под другим именем. Выберите из списка:
+              ${t('project.notFoundHint', { name: expectedName })}
             </div>
             <div id="ppList" style="max-height:350px; overflow-y:auto; border:1px solid #ddd; border-radius:4px; background:#fff;">
               ${availableFiles.map(f => `
@@ -136,11 +136,11 @@ async function showProjectPickerDialog(expectedName, availableFiles) {
               `).join('')}
             </div>
             <div class="hint" style="margin-top:10px;font-size:11px;color:#888">
-              Файлы найдены в папке Проекты.
+              ${t('project.filesFoundFolder')}
             </div>
           </div>
           <div class="modal-footer">
-            <button id="ppCancel">Отмена</button>
+            <button id="ppCancel">${t('common.cancel')}</button>
           </div>
         </div>`;
         document.body.appendChild(modal);
@@ -178,16 +178,16 @@ export function openSaveProjectDialog(btnSave) {
     modal.innerHTML = `
     <div class="modal-window" style="width:540px; max-width:95vw">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>💾 Сохранить проект</span>
+        <span>${t('btn.saveProject')}</span>
         <button class="close-btn" id="spClose" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body">
         <div style="display:flex; align-items:center; gap:12px; margin-bottom:15px; background:#fff8e1; padding:10px 15px; border:1px solid #f0d9a8; border-radius:6px;">
-            <label style="font-weight:bold; color:#a05200; font-size:14px; margin:0;">Номер проекта:</label>
+            <label style="font-weight:bold; color:#a05200; font-size:14px; margin:0;">${t('project.projectNumber')}</label>
             <input id="spNum" type="text" inputmode="numeric" value="${currentNumStr}" style="width:80px; padding:6px; border:1px solid #d4a373; border-radius:4px; font-size:16px; font-weight:bold; text-align:center; color:#a05200;">
-            <span style="font-size:12px; color:#888;">(изменение номера обновит имя ниже)</span>
+            <span style="font-size:12px; color:#888;">${t('project.numberHint')}</span>
         </div>
-        <div class="hint" style="margin-bottom:8px">Имя файла (расширение <b>.dxfnest.json</b> добавится автоматически).</div>
+        <div class="hint" style="margin-bottom:8px">${t('project.fileNameHint')}</div>
         <div style="display:flex;flex-direction:column;gap:4px">
           <input id="spName" type="text" style="width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:4px;font-size:16px;font-family:monospace" autocomplete="off" spellcheck="false">
         </div>
@@ -196,14 +196,14 @@ export function openSaveProjectDialog(btnSave) {
             let currClean = currentProject.replace(/\.dxfnest\.json$/i, '');
             const cm = currClean.match(/^(PR\d+)(D\d+)(Sm\d+)(L\d+)?(T[\d.]+)?(Dt\d+)?$/i);
             if (cm) currClean = [cm[1], cm[2], cm[3], cm[4], cm[5], cm[6]].filter(Boolean).join(' ');
-            return `<button id="spCurrent" class="small" style="padding:4px 10px; font-size:12px;">↩ Текущий: ${currClean}</button>`;
+            return `<button id="spCurrent" class="small" style="padding:4px 10px; font-size:12px;">${t('project.currentBtn', { name: currClean })}</button>`;
           })() : ''}
-          <button id="spNext" class="small" style="padding:4px 10px; font-size:12px;">🔄 Следующий номер +1</button>
+          <button id="spNext" class="small" style="padding:4px 10px; font-size:12px;">${t('project.nextNumberBtn')}</button>
         </div>
       </div>
       <div class="modal-footer">
-        <button id="spSave" class="primary">💾 Сохранить</button>
-        <button id="spCancel">Отмена</button>
+        <button id="spSave" class="primary">${t('project.saveBtn')}</button>
+        <button id="spCancel">${t('common.cancel')}</button>
       </div>
     </div>`;
     document.body.appendChild(modal);
@@ -262,20 +262,20 @@ export async function openProjectPicker() {
     modal.innerHTML = `
       <div class="modal-window" style="width:650px; max-width:95vw;">
         <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-          <span>📂 Выберите проект (в браузере)</span>
+          <span>${t('project.pickerTitleBrowser')}</span>
           <button class="close-btn" id="ppClose" style="color:#004a99">✕</button>
         </div>
         <div class="modal-body" style="padding: 0;">
           <div style="padding: 10px 15px; background: #f9f9f9; border-bottom: 1px solid #ddd; display:flex; flex-direction:column; gap:6px;">
-            <input type="text" id="ppSearchName" placeholder="🔍 Поиск по имени..." style="width:100%; padding:8px 10px; border:1px solid #bbb; border-radius:4px; font-size:14px; box-sizing:border-box;">
+            <input type="text" id="ppSearchName" placeholder="${t('project.searchPlaceholder')}" style="width:100%; padding:8px 10px; border:1px solid #bbb; border-radius:4px; font-size:14px; box-sizing:border-box;">
           </div>
           <div id="ppList" style="max-height: 400px; overflow-y: auto;">
-            <div style="padding:20px; text-align:center; color:#888;">Загрузка...</div>
+            <div style="padding:20px; text-align:center; color:#888;">${t('project.loading')}</div>
           </div>
         </div>
         <div class="modal-footer" style="justify-content:space-between;">
-          <button id="ppLoadFromDisk" style="background:#eaf4ff; border:1px solid #4a90d9; color:#004a99; font-weight:bold;">📂 Загрузить файл с компьютера</button>
-          <button id="ppCancel">Отмена</button>
+          <button id="ppLoadFromDisk" style="background:#eaf4ff; border:1px solid #4a90d9; color:#004a99; font-weight:bold;">${t('project.loadFromDisk')}</button>
+          <button id="ppCancel">${t('common.cancel')}</button>
         </div>
       </div>
     `;
@@ -309,17 +309,17 @@ export async function openProjectPicker() {
             const content = ev.target.result;
             try {
               const envelope = JSON.parse(content);
-              if (!envelope || !envelope.state) throw new Error('Неверный формат файла');
+              if (!envelope || !envelope.state) throw new Error(t('project.invalidFormatShort'));
 
               if (envelope.state.layers && Array.isArray(envelope.state.layers)) {
                 state.layers = envelope.state.layers;
               }
               await window.ProjectHooks.restore(envelope.state);
               setCurrentProjectName(file.name);
-              setStatus(`Проект «${file.name}» загружен с компьютера`);
+              setStatus(t('project.loadedFromFile', { name: file.name }));
               import('../canvas.js').then(m => m.draw());
             } catch (err) {
-              alert('Ошибка загрузки: ' + err.message);
+              alert(t('project.loadError', { msg: err.message }));
             } finally {
               dummyEl.remove();
             }
@@ -334,7 +334,7 @@ export async function openProjectPicker() {
     const listEl = modal.querySelector('#ppList');
 
     if (!files.length) {
-      listEl.innerHTML = '<div style="padding:20px; text-align:center; color:#888;">Нет сохранённых проектов в браузере.</div>';
+      listEl.innerHTML = '<div style="padding:20px; text-align:center; color:#888;">' + t('project.noSavedInBrowser') + '</div>';
       return;
     }
 
@@ -356,7 +356,7 @@ export async function openProjectPicker() {
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
             <button class="btn-delete-project small danger" style="background:#fdecec; color:#b00; border-color:#f0b8b8; border-radius:4px; cursor:pointer; padding:4px 8px;">🗑</button>
-            <button class="small primary" style="background:#eaf4ff; color:#004a99; border-color:#4a90d9; pointer-events:none;">Открыть</button>
+            <button class="small primary" style="background:#eaf4ff; color:#004a99; border-color:#4a90d9; pointer-events:none;">${t('project.openBtn')}</button>
           </div>
         </div>
       `;
@@ -373,7 +373,7 @@ export async function openProjectPicker() {
         btnDel.onclick = async (e) => {
           e.stopPropagation();
           const fileName = item.dataset.name;
-          if (!confirm(`Удалить проект "${fileName}" из браузера?`)) return;
+          if (!confirm(t('project.deleteConfirm', { name: fileName }))) return;
           await deleteProjectFromDB(fileName);
           item.remove();
         };
@@ -383,7 +383,7 @@ export async function openProjectPicker() {
         if (e.target.closest('.btn-delete-project')) return;
         const fileName = item.dataset.name;
         close();
-        setStatus(`Загрузка проекта: ${fileName}...`);
+        setStatus(t('project.loadingStatus', { name: fileName }));
         const dummyEl = document.createElement('div');
         dummyEl.style.display = 'none';
         document.body.appendChild(dummyEl);
@@ -409,7 +409,7 @@ export async function openProjectPicker() {
   loadingModal.innerHTML = `
     <div class="modal-window" style="width:500px; text-align:center; padding: 20px;">
       <div class="spinner" style="margin: 0 auto 10px;"></div>
-      <div>Загрузка списка проектов...</div>
+      <div>${t('project.loadingList')}</div>
     </div>`;
   document.body.appendChild(loadingModal);
 
@@ -419,7 +419,7 @@ export async function openProjectPicker() {
     loadingModal.remove();
 
     if (!data.ok || !data.files || !data.files.length) {
-      alert('В папке «Проекты» пока нет сохранённых файлов.');
+      alert(t('project.noSavedFiles'));
       return;
     }
 
@@ -443,7 +443,7 @@ export async function openProjectPicker() {
             <div class="project-title" style="font-weight:bold; color:#004a99; font-family:monospace; font-size:14px;">${cleanName}</div>
             <div class="project-details" style="font-size:11px; color:#888;">${dateStr}</div>
           </div>
-          <button class="small primary" style="background:#eaf4ff; color:#004a99; border-color:#4a90d9; pointer-events:none;">Открыть</button>
+          <button class="small primary" style="background:#eaf4ff; color:#004a99; border-color:#4a90d9; pointer-events:none;">${t('project.openBtn')}</button>
         </div>
       `;
     }).join('');
@@ -451,19 +451,19 @@ export async function openProjectPicker() {
     modal.innerHTML = `
       <div class="modal-window" style="width:650px; max-width:95vw;">
         <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-          <span>📂 Выберите проект (на диске)</span>
+          <span>${t('project.pickerTitleDisk')}</span>
           <button class="close-btn" id="ppClose" style="color:#004a99">✕</button>
         </div>
         <div class="modal-body" style="padding: 0;">
           <div style="padding: 10px 15px; background: #f9f9f9; border-bottom: 1px solid #ddd; display:flex; flex-direction:column; gap:6px;">
-            <input type="text" id="ppSearchName" placeholder="🔍 Поиск по имени..." style="width:100%; padding:8px 10px; border:1px solid #bbb; border-radius:4px; font-size:14px; box-sizing:border-box;">
+            <input type="text" id="ppSearchName" placeholder="${t('project.searchPlaceholder')}" style="width:100%; padding:8px 10px; border:1px solid #bbb; border-radius:4px; font-size:14px; box-sizing:border-box;">
           </div>
           <div id="ppList" style="max-height: 400px; overflow-y: auto;">
             ${listHtml}
           </div>
         </div>
         <div class="modal-footer">
-          <button id="ppCancel">Отмена</button>
+          <button id="ppCancel">${t('common.cancel')}</button>
         </div>
       </div>
     `;
@@ -481,7 +481,7 @@ export async function openProjectPicker() {
       item.onclick = async () => {
         const fileName = item.dataset.name;
         close();
-        setStatus(`Загрузка проекта: ${fileName}...`);
+        setStatus(t('project.loadingStatus', { name: fileName }));
         const dummyEl = document.createElement('div');
         dummyEl.style.display = 'none';
         document.body.appendChild(dummyEl);
@@ -501,7 +501,7 @@ export async function openProjectPicker() {
 
   } catch (err) {
     if (loadingModal.parentNode) loadingModal.remove();
-    alert('Ошибка загрузки списка проектов: ' + err.message);
+    alert(t('project.loadListError', { msg: err.message }));
   }
 }
 
@@ -516,17 +516,17 @@ export function generateProjectQr(projectName) {
     modal.innerHTML = `
     <div class="modal-window" style="width:460px">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>📱 QR-код проекта</span>
+        <span>${t('project.qrTitle')}</span>
         <button class="close-btn" id="btnCloseQrProj" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body" style="text-align:center">
         <div id="qrProjContainer" style="width:320px;height:320px;margin:0 auto 10px; border: 1px solid #eee; padding: 10px; background: #fff; border-radius: 8px;"></div>
-        <div style="font-size:13px;color:#666;word-break:break-all; margin-bottom: 15px;">Имя файла: <b>${projectName}</b></div>
+        <div style="font-size:13px;color:#666;word-break:break-all; margin-bottom: 15px;">${t('project.qrFileName', { name: projectName })}</div>
         
-        <button id="btnFullscreenQr" class="primary" style="width: 100%; padding: 12px; font-size: 16px; background: #0066cc;">🔍 Показать на весь экран</button>
-        <div class="hint" style="margin-top:8px">Идеально для показа с планшета или монитора в цеху.</div>
+        <button id="btnFullscreenQr" class="primary" style="width: 100%; padding: 12px; font-size: 16px; background: #0066cc;">${t('project.qrFullscreen')}</button>
+        <div class="hint" style="margin-top:8px">${t('project.qrHint')}</div>
       </div>
-      <div class="modal-footer"><button id="btnCloseQrProj2">Закрыть</button></div>
+      <div class="modal-footer"><button id="btnCloseQrProj2">${t('common.close')}</button></div>
     </div>`;
     document.body.appendChild(modal);
 
@@ -550,7 +550,7 @@ export function generateProjectQr(projectName) {
         fsModal.style.cssText = 'position: fixed; inset: 0; background: #000; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;';
         fsModal.innerHTML = `
             <div style="color: #fff; font-size: 24px; margin-bottom: 20px; font-weight: bold; text-align: center;">
-                Наведите камеру телефона
+                ${t('project.qrCameraHint')}
             </div>
             <div style="background: #fff; padding: 15px; border-radius: 10px; width: 80vmin; height: 80vmin; max-width: 800px; max-height: 800px;">
                 ${qrSvg}
@@ -558,7 +558,7 @@ export function generateProjectQr(projectName) {
             <div style="color: #888; font-size: 16px; margin-top: 20px; text-align: center; word-break: break-all;">
                 ${projectName}
             </div>
-            <button style="margin-top: 30px; padding: 10px 30px; font-size: 18px; background: #333; color: #fff; border: 1px solid #555; border-radius: 6px;">Закрыть</button>
+            <button style="margin-top: 30px; padding: 10px 30px; font-size: 18px; background: #333; color: #fff; border: 1px solid #555; border-radius: 6px;">${t('common.close')}</button>
         `;
         fsModal.onclick = () => fsModal.remove();
         document.body.appendChild(fsModal);
@@ -575,18 +575,18 @@ export function openQrProjectDialog() {
     modal.innerHTML = `
     <div class="modal-window" style="width:520px; max-width:95vw">
       <div class="modal-header" style="background:#eaf4ff;border-bottom-color:#c9e0f5;color:#004a99">
-        <span>📱 QR-код проекта</span>
+        <span>${t('project.qrTitle')}</span>
         <button class="close-btn" id="qpClose" style="color:#004a99">✕</button>
       </div>
       <div class="modal-body">
         <div style="display:flex;flex-direction:column;gap:4px">
-          <label for="qpName" style="font-weight:600;font-size:13px;color:#333">Имя проекта</label>
+          <label for="qpName" style="font-weight:600;font-size:13px;color:#333">${t('project.qrNameLabel')}</label>
           <input id="qpName" type="text" style="width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:4px;font-size:14px;font-family:monospace" autocomplete="off" spellcheck="false">
         </div>
       </div>
       <div class="modal-footer">
-        <button id="qpGenerate" class="primary">📱 Сгенерировать QR</button>
-        <button id="qpCancel">Отмена</button>
+        <button id="qpGenerate" class="primary">${t('project.qrGenerate')}</button>
+        <button id="qpCancel">${t('common.cancel')}</button>
       </div>
     </div>`;
     document.body.appendChild(modal);

@@ -254,8 +254,8 @@ export function buildSheetSvg(sheet, si, params, counterRef){
   if (sheet.remnants) for (const r of sheet.remnants) {
     body += `<line x1="${r.cut.x1.toFixed(2)}" y1="${(SH-r.cut.y1).toFixed(2)}" x2="${r.cut.x2.toFixed(2)}" y2="${(SH-r.cut.y2).toFixed(2)}" stroke="#2a9a3c" stroke-width="${strokeRem}"/>`;
     const cx = (r.rect.x1 + r.rect.x2)/2, cy = SH - (r.rect.y1 + r.rect.y2)/2;
-    body += `<text x="${cx.toFixed(2)}" y="${(cy-remSize*0.1).toFixed(2)}" font-size="${remSize}" font-family="Arial,sans-serif" text-anchor="middle" fill="#1a6a25" font-weight="bold">ДЕЛОВОЙ ОТХОД</text>`;
-    body += `<text x="${cx.toFixed(2)}" y="${(cy+remSize*0.9).toFixed(2)}" font-size="${(remSize*0.8).toFixed(2)}" font-family="Arial,sans-serif" text-anchor="middle" fill="#1a6a25">${Math.round(r.w)} × ${Math.round(r.h)} мм</text>`;
+    body += `<text x="${cx.toFixed(2)}" y="${(cy-remSize*0.1).toFixed(2)}" font-size="${remSize}" font-family="Arial,sans-serif" text-anchor="middle" fill="#1a6a25" font-weight="bold">${t('rp.offcutLabel')}</text>`;
+    body += `<text x="${cx.toFixed(2)}" y="${(cy+remSize*0.9).toFixed(2)}" font-size="${(remSize*0.8).toFixed(2)}" font-family="Arial,sans-serif" text-anchor="middle" fill="#1a6a25">${Math.round(r.w)} × ${Math.round(r.h)} ${t('units.mm')}</text>`;
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="xMidYMid meet">${body}</svg>`;
@@ -273,7 +273,7 @@ export async function buildLayoutHtml(opts = {}){
   try {
     projectFileName = typeof getCurrentProjectName === 'function' ? getCurrentProjectName() : '';
   } catch (_) {}
-  if (!projectFileName) projectFileName = 'Без_имени.dxfnest.json';
+  if (!projectFileName) projectFileName = t('report.defaultProjectName');
   const projectLabel = projectFileName.replace(/\.dxfnest\.json$/i, '');
 
   // ═══ QR: сразу PNG через canvas ═══
@@ -308,15 +308,15 @@ export async function buildLayoutHtml(opts = {}){
   const cardPages = state.sheets.map((sheet, si) => {
     const svg = buildSheetSvg(sheet, si, params, counterRef);
     const dataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    const sheetLabel = state.sheets.length > 1 ? `Лист ${si+1} из ${state.sheets.length}` : 'Лист 1';
+    const sheetLabel = state.sheets.length > 1 ? t('rp.sheetOf', { num: si + 1, total: state.sheets.length }) : t('rp.sheetOnly', { n: 1 });
 
     return `<div class="pdf-page layout-page">
   <div style="position: absolute; top: 5mm; left: 5mm; right: 5mm; bottom: 5mm; border: 2px solid #000; box-sizing: border-box;">
     <div style="position: absolute; top: 0; left: 0; width: 100%; height: 10mm; border-bottom: 1.5px solid #000; background: #f5f8fc; display: flex; justify-content: space-between; align-items: center; padding: 0 3mm; box-sizing: border-box; font-size: 12px; font-weight: normal; white-space: nowrap;">
-      <span>Карта раскроя по проекту: <b style="font-family:monospace; color:#004a99;">${esc(projectFileName)}</b></span>
-      <span>Заготовка: <b>${Math.round(SW)}*${Math.round(SH)}</b> Толщина: <b>${params.thickness} мм</b></span>
-      <span>Деталей: <b>${sheet.placed.length} шт.</b></span>
-      <span>Дата проекта: <b>${dt.split(' ')[0]}</b></span>
+      <span>${t('rp.layoutMapTitle')}: <b style="font-family:monospace; color:#004a99;">${esc(projectFileName)}</b></span>
+      <span>${t('stock.title')}: <b>${Math.round(SW)}*${Math.round(SH)}</b> ${t('rp.thicknessLabel')}: <b>${params.thickness} ${t('units.mm')}</b></span>
+      <span>${t('labels.partsCount')}: <b>${sheet.placed.length} ${t('report.unitPcs')}.</b></span>
+      <span>${t('rp.projectDate')}: <b>${dt.split(' ')[0]}</b></span>
       <span style="font-weight:bold; color:#004a99;">${sheetLabel}</span>
     </div>
 
@@ -331,22 +331,22 @@ export async function buildLayoutHtml(opts = {}){
     <div style="position: absolute; bottom: 0; left: 0; width: 100%; height: 30mm; border-top: 1.5px solid #000; box-sizing: border-box;">
       <table style="height: 100%; width: 100%; border-collapse: collapse; table-layout: fixed;">
         <tr style="height: 25%;">
-          <td style="border-bottom: 1px solid #000; border-right: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; width: 33.33%; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">Изм.:</span><span style="font-weight: bold;">—</span></td>
-          <td style="border-bottom: 1px solid #000; border-right: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; width: 33.33%; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">Лист:</span><span style="font-weight: bold;">${si+1}</span></td>
-          <td style="border-bottom: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; width: 33.34%; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">Листов:</span><span style="font-weight: bold;">${state.sheets.length}</span></td>
+          <td style="border-bottom: 1px solid #000; border-right: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; width: 33.33%; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">${t('rp.stampChange')}:</span><span style="font-weight: bold;">—</span></td>
+          <td style="border-bottom: 1px solid #000; border-right: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; width: 33.33%; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">${t('rp.stampSheet')}:</span><span style="font-weight: bold;">${si+1}</span></td>
+          <td style="border-bottom: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; width: 33.34%; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">${t('rp.stampSheetsTotal')}:</span><span style="font-weight: bold;">${state.sheets.length}</span></td>
         </tr>
         <tr style="height: 25%;">
-          <td colspan="3" style="border-bottom: 1px solid #000; padding-left: 3mm; vertical-align: middle; text-align: left; font-size: 13px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">Наименование:</span><span style="font-weight: bold; word-break: break-all;">${esc(projectFileName)}</span></td>
+          <td colspan="3" style="border-bottom: 1px solid #000; padding-left: 3mm; vertical-align: middle; text-align: left; font-size: 13px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">${t('report.finName')}:</span><span style="font-weight: bold; word-break: break-all;">${esc(projectFileName)}</span></td>
         </tr>
         <tr style="height: 25%;">
-          <td style="border-bottom: 1px solid #000; border-right: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">Заготовка:</span><span style="font-weight: bold;">${Math.round(SW)}×${Math.round(SH)}</span><span style="color: #555; text-transform: uppercase; margin-left: 4mm; margin-right: 2mm;">Толщина:</span><span style="font-weight: bold;">${params.thickness} мм</span></td>
-          <td style="border-bottom: 1px solid #000; border-right: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">Деталей:</span><span style="font-weight: bold;">${sheet.placed.length}</span></td>
-          <td style="border-bottom: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">Масштаб:</span><span style="font-weight: bold;">1:1</span></td>
+          <td style="border-bottom: 1px solid #000; border-right: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">${t('stock.title')}:</span><span style="font-weight: bold;">${Math.round(SW)}×${Math.round(SH)}</span><span style="color: #555; text-transform: uppercase; margin-left: 4mm; margin-right: 2mm;">${t('rp.thicknessLabel')}:</span><span style="font-weight: bold;">${params.thickness} ${t('units.mm')}</span></td>
+          <td style="border-bottom: 1px solid #000; border-right: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">${t('labels.partsCount')}:</span><span style="font-weight: bold;">${sheet.placed.length}</span></td>
+          <td style="border-bottom: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">${t('rp.scaleLabel')}:</span><span style="font-weight: bold;">1:1</span></td>
         </tr>
         <tr style="height: 25%;">
-          <td style="border-right: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">Дата:</span><span style="font-weight: bold;">${dt.split(' ')[0]}</span></td>
-          <td style="border-right: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">Отступ:</span><span style="font-weight: bold;">${params.edge} мм</span></td>
-          <td style="text-align: left; padding-left: 3mm; vertical-align: middle; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">Kerf/Зазор:</span><span style="font-weight: bold;">${params.kerf}/${params.gap} мм</span></td>
+          <td style="border-right: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">${t('report.date')}:</span><span style="font-weight: bold;">${dt.split(' ')[0]}</span></td>
+          <td style="border-right: 1px solid #000; text-align: left; padding-left: 3mm; vertical-align: middle; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">${t('report.edge')}:</span><span style="font-weight: bold;">${params.edge} ${t('units.mm')}</span></td>
+          <td style="text-align: left; padding-left: 3mm; vertical-align: middle; font-size: 12px;"><span style="color: #555; text-transform: uppercase; margin-right: 2mm;">${t('rp.kerfGap')}:</span><span style="font-weight: bold;">${params.kerf}/${params.gap} ${t('units.mm')}</span></td>
         </tr>
       </table>
     </div>
@@ -375,22 +375,22 @@ export async function buildLayoutHtml(opts = {}){
   }).join('');
 
   const totalRow = counterRef.byPart.size
-    ? `<tr class="totals-row"><td colspan="5" style="text-align:right">ИТОГО:</td><td class="num">${totalQty}</td><td class="num">${fmtLen(totalLayoutLength)}</td><td class="num">—</td></tr>`
+    ? `<tr class="totals-row"><td colspan="5" style="text-align:right">${t('report.total')}:</td><td class="num">${totalQty}</td><td class="num">${fmtLen(totalLayoutLength)}</td><td class="num">—</td></tr>`
     : '';
 
   const specPage = includeSpec ? `<div class="pdf-page legend-page">
-  <div class="eskd-spec-title">${esc(projectLabel)} — Спецификация деталей</div>
-  <div class="eskd-spec-sub">Дата: ${dt} · Листов: ${state.sheets.length} · Заготовка: ${Math.round(SW)} × ${Math.round(SH)} × ${params.thickness} мм</div>
+  <div class="eskd-spec-title">${esc(projectLabel)} — ${t('rp.specTitleParts')}</div>
+  <div class="eskd-spec-sub">${t('report.date')}: ${dt} · ${t('rp.stampSheetsTotal')}: ${state.sheets.length} · ${t('stock.title')}: ${Math.round(SW)} × ${Math.round(SH)} × ${params.thickness} ${t('units.mm')}</div>
   <table class="legend-table">
     <thead><tr>
-      <th style="width:12mm">№</th>
-      <th>Наименование детали</th>
-      <th style="width:15mm">Слой</th>
-      <th style="width:15mm">№ реза</th>
-      <th style="width:38mm">Размер, мм</th>
-      <th style="width:22mm">Кол-во, шт</th>
-      <th style="width:40mm">Длина линии, мм</th>
-      <th style="width:22mm">Лист</th>
+      <th style="width:12mm">${t('report.colNo')}</th>
+      <th>${t('report.colName')}</th>
+      <th style="width:15mm">${t('report.colLayer')}</th>
+      <th style="width:15mm">${t('report.colCutNo')}</th>
+      <th style="width:38mm">${t('rp.colSizeMm')}</th>
+      <th style="width:22mm">${t('rp.colQtyPcs')}</th>
+      <th style="width:40mm">${t('rp.colLineLenMm')}</th>
+      <th style="width:22mm">${t('rp.colSheet')}</th>
     </tr></thead>
     <tbody>${legendRows || '<tr><td colspan="8" style="text-align:center;font-style:italic">—</td></tr>'}${totalRow}</tbody>
   </table>
@@ -406,7 +406,7 @@ export async function buildRemnantsReportHtml(options = {}) {
     includeSheets = true,
     includeActive = true,
     includeArchive = false,
-    title = 'Список остатков',
+    title = t('rp.remnantsListTitle'),
   } = options;
 
   let sheets = [];
@@ -432,7 +432,7 @@ export async function buildRemnantsReportHtml(options = {}) {
   if (typeof state !== 'undefined' && state.sheets) {
     sheets = state.sheets.map((sh, idx) => ({
       idx: idx + 1,
-      name: `Лист ${idx + 1}`,
+      name: t('rp.sheetOnly', { n: idx + 1 }),
       width: sh.width || (typeof readParams === 'function' ? readParams().sheetW : 0),
       height: sh.height || (typeof readParams === 'function' ? readParams().sheetH : 0),
       thickness: typeof readParams === 'function' ? readParams().thickness : 0,
@@ -451,31 +451,31 @@ export async function buildRemnantsReportHtml(options = {}) {
     }
   };
 
-  const fmtArea = (mm2) => (mm2 / 1e6).toFixed(3) + ' м²';
+  const fmtArea = (mm2) => (mm2 / 1e6).toFixed(3) + ' ' + t('report.unitM2');
 
   let html = `
     <div class="pdf-page">
       <div style="text-align:center; margin-bottom: 8mm;">
         <h1 style="font-size:20px; margin:0 0 4px;">${title}</h1>
-        <div style="font-size:13px; color:#555;">Дата: ${dateFmt(new Date().toISOString())}</div>
+        <div style="font-size:13px; color:#555;">${t('report.date')}: ${dateFmt(new Date().toISOString())}</div>
       </div>
   `;
 
   if (includeSheets && sheets.length) {
     html += `
       <h2 style="font-size:16px; margin: 6mm 0 3mm; color:#004a99; border-bottom:1px solid #004a99; padding-bottom:2px;">
-        📄 Полные листы (${sheets.length})
+        ${t('menu.reports.modalSheets')} (${sheets.length})
       </h2>
       <table class="report-table" style="width:100%; border-collapse:collapse; font-size:11px;">
         <thead>
           <tr style="background:#eaf4ff;">
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:30px;">№</th>
-            <th style="border:1px solid #333; padding:4px; text-align:left;">Наименование</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Длина, мм</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Ширина, мм</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Толщина, мм</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Деталей</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">Площадь</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:30px;">${t('report.colNo')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:left;">${t('report.finName')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">${t('rp.colLenMm')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">${t('rp.colWidthMm')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">${t('rp.colThickMm')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">${t('labels.partsCount')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">${t('labels.area')}</th>
           </tr>
         </thead>
         <tbody>
@@ -500,7 +500,7 @@ export async function buildRemnantsReportHtml(options = {}) {
         </tbody>
       </table>
       <div style="text-align:right; font-size:12px; margin-top:2mm; font-weight:bold;">
-        Итого: ${sheets.length} лист(ов) · Площадь: ${fmtArea(totalArea)}
+        ${t('rp.totalSheetsLine', { n: sheets.length, area: fmtArea(totalArea) })}
       </div>
     `;
   }
@@ -508,19 +508,19 @@ export async function buildRemnantsReportHtml(options = {}) {
   if (includeActive && active.length) {
     html += `
       <h2 style="font-size:16px; margin: 6mm 0 3mm; color:#1a6a25; border-bottom:1px solid #2a9a3c; padding-bottom:2px;">
-        📥 Активные остатки (${active.length})
+        ${t('menu.reports.modalActive')} (${active.length})
       </h2>
       <table class="report-table" style="width:100%; border-collapse:collapse; font-size:11px;">
         <thead>
           <tr style="background:#eaf9ec;">
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:30px;">№</th>
-            <th style="border:1px solid #333; padding:4px; text-align:left;">Наименование</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Длина, мм</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Ширина, мм</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Толщина, мм</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:70px;">Материал</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">Площадь</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">Создан</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:30px;">${t('report.colNo')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:left;">${t('report.finName')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">${t('rp.colLenMm')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">${t('rp.colWidthMm')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">${t('rp.colThickMm')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:70px;">${t('rp.materialLabel')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">${t('labels.area')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">${t('rp.colCreated')}</th>
           </tr>
         </thead>
         <tbody>
@@ -546,7 +546,7 @@ export async function buildRemnantsReportHtml(options = {}) {
         </tbody>
       </table>
       <div style="text-align:right; font-size:12px; margin-top:2mm; font-weight:bold;">
-        Итого: ${active.length} остат(ков) · Площадь: ${fmtArea(totalArea)}
+        ${t('rp.totalRemnantsLine', { n: active.length, area: fmtArea(totalArea) })}
       </div>
     `;
   }
@@ -554,20 +554,20 @@ export async function buildRemnantsReportHtml(options = {}) {
   if (includeArchive && archive.length) {
     html += `
       <h2 style="font-size:16px; margin: 6mm 0 3mm; color:#8a5a00; border-bottom:1px solid #c88000; padding-bottom:2px;">
-        📦 Архив (${archive.length})
+        ${t('menu.reports.modalArchive')} (${archive.length})
       </h2>
       <table class="report-table" style="width:100%; border-collapse:collapse; font-size:11px;">
         <thead>
           <tr style="background:#fff8e1;">
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:30px;">№</th>
-            <th style="border:1px solid #333; padding:4px; text-align:left;">Наименование</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Длина, мм</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Ширина, мм</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">Толщина, мм</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:70px;">Материал</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">Площадь</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">Создан</th>
-            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">В архиве</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:30px;">${t('report.colNo')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:left;">${t('report.finName')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">${t('rp.colLenMm')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">${t('rp.colWidthMm')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:60px;">${t('rp.colThickMm')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:70px;">${t('rp.materialLabel')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">${t('labels.area')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">${t('rp.colCreated')}</th>
+            <th style="border:1px solid #333; padding:4px; text-align:center; width:80px;">${t('rp.colInArchive')}</th>
           </tr>
         </thead>
         <tbody>
@@ -592,13 +592,13 @@ export async function buildRemnantsReportHtml(options = {}) {
         </tbody>
       </table>
       <div style="text-align:right; font-size:12px; margin-top:2mm; font-weight:bold;">
-        Итого: ${archive.length} остат(ков)
+        ${t('rp.totalRemnantsNoArea', { n: archive.length })}
       </div>
     `;
   }
 
   if ((!includeSheets || !sheets.length) && (!includeActive || !active.length) && (!includeArchive || !archive.length)) {
-    html += `<div style="text-align:center; padding:20mm; color:#888; font-size:14px;">Нет данных для печати</div>`;
+    html += `<div style="text-align:center; padding:20mm; color:#888; font-size:14px;">${t('rp.noPrintData')}</div>`;
   }
 
   html += `</div>`;

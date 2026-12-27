@@ -1,4 +1,5 @@
 // js/splash.js
+import { t } from '../i18n/i18n.js';
 let globalAudioCtx = null;
 
 export function initSplash(force = false) {
@@ -186,8 +187,8 @@ export function initSplash(force = false) {
         <circle cx="100" cy="140" r="25" class="shape-cut circle-shape" />
         <circle cx="100" cy="140" r="25" class="cutter-shape cutter-circle" />
 
-        <text x="${viewBoxW/2}" y="80" class="sub-text-glow">Время творческой мысли и дела представляет:</text>
-        <text x="${viewBoxW/2}" y="80" class="sub-text">Время творческой мысли и дела представляет:</text>
+        <text x="${viewBoxW/2}" y="80" class="sub-text-glow">${t('pv.splash.tagline')}</text>
+        <text x="${viewBoxW/2}" y="80" class="sub-text">${t('pv.splash.tagline')}</text>
         
         ${lettersHtml}
 
@@ -197,7 +198,7 @@ export function initSplash(force = false) {
       </svg>
     </div>
     <div class="sparks" id="splash-sparks"></div>
-    <button id="splash-sound-btn">🔊 Включить звук</button>
+    <button id="splash-sound-btn">🔊 ${t('sim.soundOn')}</button>
   `;
   
   mainContainer.appendChild(splash);

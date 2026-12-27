@@ -3,6 +3,7 @@ import { state } from './state.js';
 import { draw } from './canvas/render.js';
 import { pushHistory } from './history.js';
 import { readParams } from './params.js';
+import { t } from '../i18n/i18n.js';
 
 let panel, inputX, inputY, inputAngle;
 let _historyTimer = null;
@@ -32,7 +33,7 @@ export function initCoordsPanel() {
     if (!pl) return;
 
     if (pl._fixed) {
-      alert('Деталь зафиксирована — снимите фиксацию (📌), чтобы двигать.');
+      alert(t('cs.fixedUnfixToMove'));
       syncCoordsPanel();
       return;
     }
@@ -106,7 +107,7 @@ export function initCoordsPanel() {
     if (!pl) return;
 
     if (pl._fixed) {
-      alert('Деталь зафиксирована — снимите фиксацию, чтобы повернуть.');
+      alert(t('cs.fixedUnfixToRotate'));
       return;
     }
 

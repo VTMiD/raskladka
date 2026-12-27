@@ -8,6 +8,7 @@ import { pushHistory } from './history.js';
 import { setStatus } from './utils.js';
 import { polysCollide, isPartInsideSheetPolygon } from './geometry.js';
 import { syncCoordsPanel } from './coords-panel.js'; // <--- Для панели координат
+import { t } from '../i18n/i18n.js';
 
 export function moveDraggedPart(worldXY){
   const v = state.view; if(!v) return;
@@ -128,8 +129,8 @@ export function enterGroupSelectMode(){
   const btn = document.getElementById('btnSelectFrame');
   if(btn) btn.classList.add('active');
   const hint = document.getElementById('canvasHint');
-  if(hint) hint.textContent = 'Обведите рамкой: детали — выделение, пустую область — запомним её для Фиксации/Остатка · Shift+рамка — добавить · Esc — отмена';
-  setStatus('Режим области: обведите детали или пустое место');
+  if(hint) hint.textContent = t('cs.areaHint');
+  setStatus(t('cs.areaModeEnter'));
   draw();
 }
 
@@ -175,9 +176,9 @@ export function finalizeGroupSelect(){
       state.selectedPart = null;
       setStatus('');
     } else if(fromMouse){
-      setStatus('Выделение не изменено (слишком маленькая рамка)');
+      setStatus(t('cs.selectionUnchanged'));
     } else {
-      setStatus('Выделение отменено (рамка слишком мала)');
+      setStatus(t('cs.selectionCancelled'));
     }
     draw();
     return;
@@ -238,10 +239,7 @@ export function finalizeGroupSelect(){
   if(state.selectedParts.length){
     state.pendingEmptySelection = null;
     draw();
-    setStatus(
-      `Выделено: ${state.selectedParts.length} дет. ` +
-      `Тащите любую — двинется вся группа. R/Z — повернуть/зеркалить. Delete — удалить.`
-    );
+    setStatus(t('cs.groupSelectedHint', { n: state.selectedParts.length }));
     return;
   }
 
@@ -272,7 +270,7 @@ export function finalizeGroupSelect(){
   }
 
   if(targetSi < 0){
-    setStatus('Рамка вне листа');
+    setStatus(t('cs.boxOutsideSheet'));
     draw();
     return;
   }
@@ -306,7 +304,7 @@ export function finalizeGroupSelect(){
 
   const w = lx1 - lx0, h = ly1 - ly0;
   if(w < 20 || h < 20){
-    setStatus('Область слишком мала (мин. 20×20 мм)');
+    setStatus(t('cs.areaTooSmall'));
     draw();
     return;
   }
@@ -316,7 +314,7 @@ export function finalizeGroupSelect(){
     for(const pl of sheet.placed){
       if(pl.bbox[0] < lx1 && pl.bbox[2] > lx0 &&
           pl.bbox[1] < ly1 && pl.bbox[3] > ly0){
-        setStatus('В области есть детали — уберите их или выделите рамкой вместе с ними');
+        setStatus(t('cs.areaHasPartsBox'));
         draw();
         return;
       }
@@ -332,10 +330,13 @@ export function finalizeGroupSelect(){
   const touchesEdge =
     lx0 <= 1e-3 || lx1 >= v.SW - 1e-3 ||
     ly0 <= 1e-3 || ly1 >= v.SH - 1e-3;
-  const edgeNote = touchesEdge ? ' (до края листа)' : '';
-  const sheetNote = 'Лист ' + (targetSi + 1) + ': ';
-  setStatus(sheetNote + 'Область' + edgeNote + ' — ' + Math.round(w) + ' x ' + Math.round(h) +
-    ' мм. Нажмите Фиксация (запрет) или Остаток (сохранить)');
+  const edgeNote = touchesEdge ? t('cs.areaEdgeNote') : '';
+  setStatus(t('cs.areaSelected', {
+    sheet: targetSi + 1,
+    edge: edgeNote,
+    w: Math.round(w),
+    h: Math.round(h),
+  }));
   draw();
 }
 
@@ -473,9 +474,9 @@ export function endGroupDrag(){
       it.pl.bbox = [...it.origBBox];
       it.pl._collides = false;
     }
-    setStatus('Наложение при групповом перемещении — позиции восстановлены');
+    setStatus(t('cs.groupOverlapRestored'));
   } else {
-    setStatus(`Группа перемещена: ${gd.items.length} дет.`);
+    setStatus(t('cs.groupMoved', { n: gd.items.length }));
   }
 
   draw();

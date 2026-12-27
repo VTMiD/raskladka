@@ -1,5 +1,6 @@
 // js/canvas/draw-previews.js
 import { state } from '../state.js';
+import { t } from '../../i18n/i18n.js';
 
 export function drawPreviews(ctx, v, isPreview) {
   const params = v.params;
@@ -148,7 +149,7 @@ export function drawPreviews(ctx, v, isPreview) {
       ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const label = `📐 ${Math.round(pes.w)} × ${Math.round(pes.h)} мм`;
+      const label = t('cs.areaSizeLabel', { w: Math.round(pes.w), h: Math.round(pes.h) });
       const tw = ctx.measureText(label).width;
       ctx.fillStyle = 'rgba(255,255,255,0.95)';
       ctx.fillRect(rx + rw/2 - tw/2 - 6, ry + rh/2 - 11, tw + 12, 22);

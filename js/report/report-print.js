@@ -2,6 +2,7 @@
 import { escapeHtml as esc, todayIso } from '../utils.js';
 import { readParams } from '../params.js';
 import { getStampData } from './sheet-stamp-settings.js';
+import { t } from '../../i18n/i18n.js';
 
 export async function doPrint(html, orientation, suggestedName){
   // ═══ Если передали Promise (например, buildLayoutHtml() без await) — дожидаемся строки ═══
@@ -10,7 +11,7 @@ export async function doPrint(html, orientation, suggestedName){
   }
 
   if (html == null) {
-    alert('Ошибка печати: пустой HTML');
+    alert(t('rp.alertPrintEmptyHtml'));
     return;
   }
   if (typeof html !== 'string') {
@@ -55,7 +56,7 @@ export async function doPrint(html, orientation, suggestedName){
       }, 15000);
     };
   } catch (e) {
-    alert('Ошибка подготовки к печати: ' + e.message);
+    alert(t('rp.alertPrintPrepareError', { msg: e.message }));
   }
 }
 
@@ -95,11 +96,11 @@ function buildEskdStamp(part, params, scale, pageW = 210, pageH = 297) {
   s += `<line x1="${stampX + 55}" y1="${stampY}" x2="${stampX + 55}" y2="${stampY + 25}" stroke="#000" stroke-width="0.35"/>`;
 
   const hdr1 = [
-    { label: 'Изм.', x: stampX + 3.5 },
-    { label: 'Лист', x: stampX + 12 },
-    { label: '№ докум.', x: stampX + 28.5 },
-    { label: 'Подп.', x: stampX + 47.5 },
-    { label: 'Дата', x: stampX + 60 },
+    { label: t('rp.stampChange'), x: stampX + 3.5 },
+    { label: t('rp.stampSheet'), x: stampX + 12 },
+    { label: t('rp.stampDocNo'), x: stampX + 28.5 },
+    { label: t('rp.stampSign'), x: stampX + 47.5 },
+    { label: t('report.date'), x: stampX + 60 },
   ];
   hdr1.forEach(h => {
     s += `<text x="${h.x}" y="${stampY + 3.5}" font-size="2.4" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">${h.label}</text>`;
@@ -113,11 +114,11 @@ function buildEskdStamp(part, params, scale, pageW = 210, pageH = 297) {
   s += `<line x1="${stampX + 55}" y1="${stampY + 25}" x2="${stampX + 55}" y2="${stampY + 55}" stroke="#000" stroke-width="0.35"/>`;
 
   const rows2 = [
-    { label: 'Разраб.', value: data.developer },
-    { label: 'Пров.',   value: data.checker },
-    { label: 'Т.контр.', value: data.techControl },
-    { label: 'Н.контр.', value: data.normControl },
-    { label: 'Утв.',    value: data.approver },
+    { label: t('rp.stampDev'), value: data.developer },
+    { label: t('rp.stampCheck'),   value: data.checker },
+    { label: t('rp.stampTechControl'), value: data.techControl },
+    { label: t('rp.stampNormControl'), value: data.normControl },
+    { label: t('rp.stampApprove'),    value: data.approver },
   ];
   rows2.forEach((row, i) => {
     const y = stampY + 25 + i * 6 + 4;
@@ -131,7 +132,7 @@ function buildEskdStamp(part, params, scale, pageW = 210, pageH = 297) {
   s += `<line x1="${rightX}" y1="${stampY + 15}" x2="${stampX + stampW}" y2="${stampY + 15}" stroke="#000" stroke-width="0.35"/>`;
   s += `<line x1="${rightX}" y1="${stampY + 40}" x2="${stampX + stampW}" y2="${stampY + 40}" stroke="#000" stroke-width="0.35"/>`;
 
-  const designation = (part.name || 'ДЕТАЛЬ').replace(/\.dxf$/i, '').toUpperCase();
+  const designation = (part.name || t('labels.partTitle')).replace(/\.dxf$/i, '').toUpperCase();
   s += `<text x="${rightX + rightW / 2}" y="${stampY + 9.5}" font-size="4.5" font-family="Arial, sans-serif" fill="#000" text-anchor="middle" font-weight="bold">${esc(designation)}</text>`;
 
   const W = part.width || 0;
@@ -157,25 +158,25 @@ function buildEskdStamp(part, params, scale, pageW = 210, pageH = 297) {
   const volumeCm3 = (areaMm2 * thicknessMm) / 1000;
   const massKg = volumeCm3 * 7.85 / 1000;
 
-  s += `<text x="${rightX + rightW / 2}" y="${stampY + 21}" font-size="3" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">Деталь</text>`;
+  s += `<text x="${rightX + rightW / 2}" y="${stampY + 21}" font-size="3" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">${t('status.partDefault')}</text>`;
   s += `<text x="${rightX + rightW / 2}" y="${stampY + 26.5}" font-size="2.8" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">${esc(nameShort)}</text>`;
   s += `<text x="${rightX + rightW / 2}" y="${stampY + 32}" font-size="2.6" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">${esc(data.material || 'Ст3')}</text>`;
-  s += `<text x="${rightX + rightW / 2}" y="${stampY + 37}" font-size="2.6" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">${Math.round(W)}×${Math.round(H)}×${thicknessMm} мм · ${massKg.toFixed(3)} кг · М ${scaleText}</text>`;
+  s += `<text x="${rightX + rightW / 2}" y="${stampY + 37}" font-size="2.6" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">${Math.round(W)}×${Math.round(H)}×${thicknessMm} ${t('units.mm')} · ${massKg.toFixed(3)} ${t('report.unitKg')} · М ${scaleText}</text>`;
 
   s += `<line x1="${rightX + 15}" y1="${stampY + 40}" x2="${rightX + 15}" y2="${stampY + 55}" stroke="#000" stroke-width="0.35"/>`;
   s += `<line x1="${rightX + 35}" y1="${stampY + 40}" x2="${rightX + 35}" y2="${stampY + 55}" stroke="#000" stroke-width="0.35"/>`;
   s += `<line x1="${rightX + 60}" y1="${stampY + 40}" x2="${rightX + 60}" y2="${stampY + 55}" stroke="#000" stroke-width="0.35"/>`;
 
-  s += `<text x="${rightX + 7.5}" y="${stampY + 43.5}" font-size="2.4" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">Лит.</text>`;
-  s += `<text x="${rightX + 25}" y="${stampY + 43.5}" font-size="2.4" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">Лист</text>`;
-  s += `<text x="${rightX + 47.5}" y="${stampY + 43.5}" font-size="2.4" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">Листов</text>`;
+  s += `<text x="${rightX + 7.5}" y="${stampY + 43.5}" font-size="2.4" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">${t('rp.stampLitera')}</text>`;
+  s += `<text x="${rightX + 25}" y="${stampY + 43.5}" font-size="2.4" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">${t('rp.stampSheet')}</text>`;
+  s += `<text x="${rightX + 47.5}" y="${stampY + 43.5}" font-size="2.4" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">${t('rp.stampSheetsTotal')}</text>`;
 
   s += `<text x="${rightX + 7.5}" y="${stampY + 51}" font-size="3.5" font-family="Arial, sans-serif" fill="#000" text-anchor="middle" font-weight="bold">${esc(data.litera || 'О')}</text>`;
   s += `<text x="${rightX + 25}" y="${stampY + 51}" font-size="3.5" font-family="Arial, sans-serif" fill="#000" text-anchor="middle" font-weight="bold">1</text>`;
   s += `<text x="${rightX + 47.5}" y="${stampY + 51}" font-size="3.5" font-family="Arial, sans-serif" fill="#000" text-anchor="middle" font-weight="bold">1</text>`;
 
   s += `<text x="${rightX + 90}" y="${stampY + 43.5}" font-size="2.4" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">${esc(data.organization || 'JS_CAM')}</text>`;
-  s += `<text x="${rightX + 90}" y="${stampY + 51}" font-size="3.2" font-family="Arial, sans-serif" fill="#000" text-anchor="middle" font-weight="bold">РАСКЛАДКА</text>`;
+  s += `<text x="${rightX + 90}" y="${stampY + 51}" font-size="3.2" font-family="Arial, sans-serif" fill="#000" text-anchor="middle" font-weight="bold">${t('rp.nestingWord')}</text>`;
 
   return s;
 }
@@ -356,16 +357,16 @@ export function buildMultiPartDrawingHtml(parts, params){
 }
 
 export function printPartDrawing(part, suggestedName){
-  if (!part) { alert('Не выбрана деталь'); return; }
+  if (!part) { alert(t('rp.alertNoPartSelected')); return; }
   const params = readParams();
   const html = buildPartDrawingHtml(part, params);
-  const cleanName = String(part.name || 'деталь').replace(/\.[^.]+$/, '');
-  doPrint(html, 'portrait', suggestedName || `Чертеж_${cleanName}_${todayIso()}`);
+  const cleanName = String(part.name || t('rp.defaultPartName')).replace(/\.[^.]+$/, '');
+  doPrint(html, 'portrait', suggestedName || t('rp.drawingFileName', { name: cleanName, date: todayIso() }));
 }
 
 export function printPartsDrawing(parts, suggestedName){
-  if (!parts || !parts.length) { alert('Не выбраны детали'); return; }
+  if (!parts || !parts.length) { alert(t('rp.alertNoPartsSelected')); return; }
   const params = readParams();
   const html = buildMultiPartDrawingHtml(parts, params);
-  doPrint(html, 'portrait', suggestedName || `Чертежи_${parts.length}шт_${todayIso()}`);
+  doPrint(html, 'portrait', suggestedName || t('rp.drawingFilesFileName', { n: parts.length, date: todayIso() }));
 }
