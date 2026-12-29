@@ -54,7 +54,6 @@ export class GcodeEmitter {
     return this;
   }
 
-  // ИЗМЕНЕНО: Теперь принимает скорость (feedRate) и выводит F-код
   torchOn(feedRate) {
     const cmds = [...this.post.torchOn];
     if (feedRate && feedRate > 0) {
@@ -74,10 +73,11 @@ export class GcodeEmitter {
     return this;
   }
 
-  contourStart() {
+  contourStart(partOrder) {
     this._contourCounter++;
     const id = this._contourCounter;
-    this.numbered(`(CONTOUR-START:${id})`);
+    const order = (partOrder != null) ? (Number(partOrder) || 0) : 0;
+    this.numbered(`(CONTOUR-START:${id}:${order})`);
     return id;
   }
 

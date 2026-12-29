@@ -154,6 +154,7 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
   }
 
   const contourBBox = new Map();
+  const contourCutOrder = new Map();
   for (const s of segs) {
     for (const p of [s.a, s.b]) {
       if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
@@ -166,6 +167,7 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
       bb[1] = Math.min(bb[1], s.a[1], s.b[1]);
       bb[2] = Math.max(bb[2], s.a[0], s.b[0]);
       bb[3] = Math.max(bb[3], s.a[1], s.b[1]);
+      if (s.cutOrder > 0) contourCutOrder.set(s.contourId, s.cutOrder);
     }
   }
   const pad = 20;
@@ -174,15 +176,14 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
   let totalLen = 0;
   for (const s of segs) totalLen += s.len;
 
-  // ═══ ПОДСЧЁТ СТАТИСТИКИ ═══
   let totalCutLength = 0;
   let pierceCount = 0;
   let lastCid = 0;
-  
+
   const segMap = new Map();
   const isCommon = new Array(segs.length).fill(false);
   const TOL = 0.5;
-  
+
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i];
     if (s.type === 'rapid') continue;
@@ -196,10 +197,10 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
       segMap.set(key, i);
     }
   }
-  
+
   let commonLineLength = 0;
   const slowContours = new Set();
-  
+
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i];
     if (s.type === 'cut') totalCutLength += s.len;
@@ -214,7 +215,7 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
       commonLineLength += s.len;
     }
   }
-  
+
   const slowPierceCount = slowContours.size;
   const cutLengthM = (totalCutLength / 1000).toFixed(2);
   const commonLineM = (commonLineLength / 1000).toFixed(2);
@@ -257,7 +258,6 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
           <div class="gscam-sim-hud-speed" data-hud="speed">F0</div>
           <div class="gscam-sim-hud-state" data-hud="state">—</div>
           
-          <!-- ═══ БЛОК СТАТИСТИКИ ═══ -->
           <div class="gscam-sim-hud-divider"></div>
           <div class="gscam-sim-hud-section">${t('sim.sectionStats')}</div>
           <div class="gscam-sim-hud-row"><span class="gscam-sim-hud-label">${t('sim.statLength')}</span><span class="gscam-sim-hud-val" id="statLengthSim">—</span></div>
@@ -269,6 +269,7 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
       </div>
       <div class="gscam-sim-controls">
         <button class="gscam-sim-btn" data-act="reset" title="${t('sim.toStart')}">⏮</button>
+        <button class="gscam-sim-btn" data-act="contours" title="${t('sim.showContours')}">👁</button>
         <button class="gscam-sim-btn primary" data-act="play" title="${t('sim.playPause')}">▶</button>
         <label class="gscam-sim-speed">
           ${t('sim.speed')}
@@ -288,7 +289,6 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
     </div>`;
   document.body.appendChild(overlay);
 
-  // ═══ ВЫВОД СТАТИСТИКИ ═══
   setTimeout(() => {
     const elLen = document.getElementById('statLengthSim');
     const elPierce = document.getElementById('statPiercesSim');
@@ -309,6 +309,7 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
   const ctx = canvas.getContext('2d');
   const btnPlay = overlay.querySelector('[data-act="play"]');
   const btnReset = overlay.querySelector('[data-act="reset"]');
+  const btnContours = overlay.querySelector('[data-act="contours"]');
   const btnSound = overlay.querySelector('#btnSimSound');
   const speedSel = overlay.querySelector('.gscam-sim-speed select');
   const progressEl = overlay.querySelector('.gscam-sim-progress');
@@ -326,7 +327,8 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
   const state = { 
     progress: 0, playing: false, speed: savedSpeed, 
     lastTs: 0, rafId: null, view: null,
-    slowPierceUntil: 0, lastSlowFeed: 0 
+    slowPierceUntil: 0, lastSlowFeed: 0,
+    showContours: false
   };
   const MM_PER_SEC = 40;
 
@@ -473,6 +475,51 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
       }
     }
 
+    // ═══ Режим «Просмотр контуров» (кнопка 👁) ═══
+    if (state.showContours) {
+      let curLenC = 0;
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        const isDoneC = curLenC >= state.progress;
+        if (!isDoneC) { curLenC += s.len; continue; }
+        const [pax, pay] = toPx(s.a);
+        const [pbx, pby] = toPx(s.b);
+        ctx.strokeStyle = s.type === 'rapid'
+          ? 'rgba(130,130,130,0.35)'
+          : (s.contourId === currentContourId ? 'rgba(255,140,0,0.9)' : 'rgba(255,255,255,0.35)');
+        ctx.lineWidth = s.contourId === currentContourId ? 2 : 1;
+        ctx.setLineDash(s.type === 'rapid' ? [4, 4] : []);
+        ctx.beginPath();
+        ctx.moveTo(pax, pay); ctx.lineTo(pbx, pby);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        curLenC += s.len;
+      }
+    }
+
+    // ═══ Номера резов — всегда ═══
+    for (const [cid, bb] of contourBBox.entries()) {
+      const cutOrd = contourCutOrder.get(cid);
+      if (!cutOrd) continue;
+      const [px, py] = toPx([bb[2], bb[3]]);
+      const cx = px - 10;
+      const cy = py + 10;
+      ctx.save();
+      ctx.fillStyle = cid === currentContourId ? '#ff8c00' : 'rgba(255,140,0,0.55)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(cutOrd), cx, cy);
+      ctx.restore();
+    }
+
     const pos = pointAtProgress(segs, state.progress);
     if (pos) {
       const [px, py] = toPx(pos);
@@ -601,7 +648,6 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
     return last ? last.b : null;
   }
 
-  // ═══ ФУНКЦИЯ ПРОВЕРКИ ПРОСКОКА ЧЕРЕЗ МЕДЛЕННЫЙ ВРЕЗ ═══
   function checkSlowPierceBetween(p1, p2) {
     let curLen = 0;
     for (const s of segs) {
@@ -690,6 +736,12 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
     statusEl.textContent = t('sim.toStart'); 
     soundEngine.setTorch(false); 
     draw(); 
+  });
+
+  btnContours.addEventListener('click', () => {
+    state.showContours = !state.showContours;
+    btnContours.classList.toggle('active', state.showContours);
+    draw();
   });
   
   btnSound.addEventListener('click', () => {
@@ -874,6 +926,9 @@ function injectStyles() {
       border-radius: 4px;
     }
     .gscam-sim-btn:hover { background: #4a4a4a; }
+    .gscam-sim-btn.active {
+      background: #c88000; border-color: #a86a00; color: #fff; font-weight: bold;
+    }
     .gscam-sim-btn.primary {
       background: #0066cc; border-color: #0050a0; color: #fff;
       min-width: 50px; font-weight: bold;

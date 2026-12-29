@@ -9,19 +9,22 @@ export function parseGcode(text) {
   let lineNo = 0;
   let leadInPending = false;
   let currentContourId = 0;
+  let currentCutOrder = 0;
   let currentFeed = 1500; 
 
   for (const raw of lines) {
     lineNo++;
 
-    const cmStart = raw.match(/\(CONTOUR-START:(\d+)\)/i);
+    const cmStart = raw.match(/\(CONTOUR-START:(\d+)(?::(\d+))?\)/i);
     if (cmStart) {
       currentContourId = parseInt(cmStart[1], 10) || 0;
+      currentCutOrder = cmStart[2] ? parseInt(cmStart[2], 10) : 0;
       continue;
     }
     const cmEnd = raw.match(/\(CONTOUR-END:(\d+)\)/i);
     if (cmEnd) {
       currentContourId = 0;
+      currentCutOrder = 0;
       continue;
     }
 
@@ -33,7 +36,6 @@ export function parseGcode(text) {
     s = s.replace(/^N\d+\s+/i, '').trim();
     if (!s) continue;
 
-    // ═══ Сначала читаем F, потом M03 ═══
     const fm = s.match(/F(-?\d+(?:\.\d+)?)/i);
     if (fm) {
       currentFeed = parseFloat(fm[1]);
@@ -63,7 +65,8 @@ export function parseGcode(text) {
         type: 'arc',
         from: [x, y], to: [nx, ny], center: [cx, cy],
         ccw: mode === 'G03', torch, leadIn: leadInPending,
-        contourId: currentContourId, lineNo, feed: currentFeed,
+        contourId: currentContourId, cutOrder: currentCutOrder,
+        lineNo, feed: currentFeed,
       });
       leadInPending = false;
       x = nx; y = ny;
@@ -76,7 +79,9 @@ export function parseGcode(text) {
     ops.push({
       type: mode === 'G00' ? 'rapid' : 'cut',
       from: [x, y], to: [nx, ny],
-      torch, leadIn: leadInPending, contourId: currentContourId, lineNo, feed: currentFeed,
+      torch, leadIn: leadInPending,
+      contourId: currentContourId, cutOrder: currentCutOrder,
+      lineNo, feed: currentFeed,
     });
     leadInPending = false;
     x = nx; y = ny;
@@ -96,7 +101,9 @@ export function segmentOps(ops, arcSteps = 24) {
         const a = pts[i], b = pts[i + 1];
         segs.push({
           type: 'cut', a, b, len: Math.hypot(b[0] - a[0], b[1] - a[1]),
-          torch: op.torch, leadIn: !!op.leadIn, contourId: op.contourId || 0,
+          torch: op.torch, leadIn: !!op.leadIn,
+          contourId: op.contourId || 0,
+          cutOrder: op.cutOrder || 0,
           lineNo: op.lineNo || 0, opIdx, feed: op.feed || 1500,
         });
       }
@@ -104,7 +111,9 @@ export function segmentOps(ops, arcSteps = 24) {
       const a = op.from, b = op.to;
       segs.push({
         type: op.type, a, b, len: Math.hypot(b[0] - a[0], b[1] - a[1]),
-        torch: op.torch, leadIn: !!op.leadIn, contourId: op.contourId || 0,
+        torch: op.torch, leadIn: !!op.leadIn,
+        contourId: op.contourId || 0,
+        cutOrder: op.cutOrder || 0,
         lineNo: op.lineNo || 0, opIdx, feed: op.feed || 1500,
       });
     }

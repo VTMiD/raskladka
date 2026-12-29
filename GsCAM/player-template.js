@@ -20,6 +20,7 @@ export function getPlayerTemplate(dataJson) {
   footer { padding: 10px 16px; background: #141414; border-top: 1px solid #2a2a2a; display: flex; align-items: center; gap: 12px; flex-shrink: 0; flex-wrap: wrap; }
   footer button { padding: 6px 14px; font-size: 13px; cursor: pointer; background: #3a3a3a; border: 1px solid #555; color: #ddd; border-radius: 4px; }
   footer button:hover { background: #4a4a4a; }
+  footer button.active { background: #c88000; border-color: #a86a00; color: #fff; font-weight: bold; }
   footer button.primary { background: #0066cc; border-color: #0050a0; color: #fff; min-width: 50px; font-weight: bold; }
   footer button.primary:hover { background: #0050a0; }
   footer .speed { font-size: 12px; color: #aaa; display: flex; align-items: center; gap: 6px; }
@@ -93,7 +94,6 @@ export function getPlayerTemplate(dataJson) {
     <div class="sim-hud-speed" data-hud="speed">F0</div>
     <div class="sim-hud-state" data-hud="state">—</div>
 
-    <!-- ═══ НОВЫЙ БЛОК СТАТИСТИКИ ═══ -->
     <div class="sim-hud-divider"></div>
     <div class="sim-hud-section">📊 Отчёт по резке</div>
     <div class="sim-hud-row"><span class="sim-hud-label">Длина реза:</span><span class="sim-hud-val" id="statLength">—</span></div>
@@ -105,6 +105,7 @@ export function getPlayerTemplate(dataJson) {
 </div>
 <footer>
   <button id="btnReset" title="В начало">⏮</button>
+  <button id="btnContours" title="Предпросмотр контуров">👁</button>
   <button id="btnPlay" class="primary" title="Пуск/пауза">▶</button>
   <label class="speed">Скорость:
     <select id="speedSel">
@@ -136,14 +137,18 @@ export function getPlayerTemplate(dataJson) {
     const lines = String(text || '').split(/\\r?\\n/);
     const ops = [];
     let x = 0, y = 0, mode = 'G00', torch = false, lineNo = 0;
-    let leadInPending = false, currentCid = 0;
+    let leadInPending = false, currentCid = 0, currentCutOrder = 0;
     let currentFeed = 1500;
 
     for (const raw of lines) {
       lineNo++;
-      const cmStart = raw.match(/\\(CONTOUR-START:(\\d+)\\)/i);
-      if (cmStart) { currentCid = parseInt(cmStart[1], 10) || 0; continue; }
-      if (/\\(CONTOUR-END:\\d+\\)/i.test(raw)) { currentCid = 0; continue; }
+      const cmStart = raw.match(/\\(CONTOUR-START:(\\d+)(?::(\\d+))?\\)/i);
+      if (cmStart) {
+        currentCid = parseInt(cmStart[1], 10) || 0;
+        currentCutOrder = cmStart[2] ? parseInt(cmStart[2], 10) : 0;
+        continue;
+      }
+      if (/\\(CONTOUR-END:\\d+\\)/i.test(raw)) { currentCid = 0; currentCutOrder = 0; continue; }
       if (/\\(LEAD-IN\\)/i.test(raw)) { leadInPending = true; continue; }
 
       let s = raw.replace(/\\(.*?\\)/g, '').replace(/;.*$/, '').trim();
@@ -172,7 +177,7 @@ export function getPlayerTemplate(dataJson) {
         const cx = x + (im ? parseFloat(im[1]) : 0);
         const cy = y + (jm ? parseFloat(jm[1]) : 0);
         ops.push({ type: 'arc', from: [x, y], to: [nx, ny], center: [cx, cy],
-          ccw: mode === 'G03', torch, leadIn: leadInPending, cid: currentCid, lineNo, feed: currentFeed });
+          ccw: mode === 'G03', torch, leadIn: leadInPending, cid: currentCid, cutOrder: currentCutOrder, lineNo, feed: currentFeed });
         leadInPending = false; x = nx; y = ny; continue;
       }
 
@@ -180,7 +185,7 @@ export function getPlayerTemplate(dataJson) {
       const nx = xm ? parseFloat(xm[1]) : x;
       const ny = ym ? parseFloat(ym[1]) : y;
       ops.push({ type: mode === 'G00' ? 'rapid' : 'cut', from: [x, y], to: [nx, ny],
-        torch, leadIn: leadInPending, cid: currentCid, lineNo, feed: currentFeed });
+        torch, leadIn: leadInPending, cid: currentCid, cutOrder: currentCutOrder, lineNo, feed: currentFeed });
       leadInPending = false; x = nx; y = ny;
     }
     return ops;
@@ -212,12 +217,12 @@ export function getPlayerTemplate(dataJson) {
         for (let i = 0; i < pts.length - 1; i++) {
           const a = pts[i], b = pts[i + 1];
           segs.push({ type: 'cut', a, b, len: Math.hypot(b[0]-a[0], b[1]-a[1]),
-            torch: op.torch, leadIn: !!op.leadIn, cid: op.cid || 0, lineNo: op.lineNo, idx, feed: op.feed || 1500 });
+            torch: op.torch, leadIn: !!op.leadIn, cid: op.cid || 0, cutOrder: op.cutOrder || 0, lineNo: op.lineNo, idx, feed: op.feed || 1500 });
         }
       } else {
         const a = op.from, b = op.to;
         segs.push({ type: op.type, a, b, len: Math.hypot(b[0]-a[0], b[1]-a[1]),
-          torch: op.torch, leadIn: !!op.leadIn, cid: op.cid || 0, lineNo: op.lineNo, idx, feed: op.feed || 1500 });
+          torch: op.torch, leadIn: !!op.leadIn, cid: op.cid || 0, cutOrder: op.cutOrder || 0, lineNo: op.lineNo, idx, feed: op.feed || 1500 });
       }
       idx++;
     }
@@ -455,7 +460,6 @@ export function getPlayerTemplate(dataJson) {
     }
   }
 
-  // ═══ ПОДСЧЁТ СТАТИСТИКИ ═══
   let totalCutLength = 0;
   let pierceCount = 0;
   let slowPierceCount = 0;
@@ -521,6 +525,7 @@ export function getPlayerTemplate(dataJson) {
     minX = 0; minY = 0; maxX = DATA.sheetW; maxY = DATA.sheetH;
   }
   const contourBBox = new Map();
+  const contourCutOrder = new Map();
   for (const s of segs) {
     for (const p of [s.a, s.b]) {
       if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
@@ -533,6 +538,7 @@ export function getPlayerTemplate(dataJson) {
       bb[1] = Math.min(bb[1], s.a[1], s.b[1]);
       bb[2] = Math.max(bb[2], s.a[0], s.b[0]);
       bb[3] = Math.max(bb[3], s.a[1], s.b[1]);
+      if (s.cutOrder > 0) contourCutOrder.set(s.cid, s.cutOrder);
     }
   }
   const pad = 20;
@@ -545,6 +551,7 @@ export function getPlayerTemplate(dataJson) {
   const ctx = cv.getContext('2d');
   const btnPlay = document.getElementById('btnPlay');
   const btnReset = document.getElementById('btnReset');
+  const btnContours = document.getElementById('btnContours');
   const btnSound = document.getElementById('btnSound');
   const speedSel = document.getElementById('speedSel');
   const progEl = document.getElementById('prog');
@@ -563,6 +570,7 @@ export function getPlayerTemplate(dataJson) {
     lastTs: 0, rafId: null, view: null,
     slowPierceUntil: 0, lastSlowFeed: 0,
     commonLineUntil: 0,
+    showContours: false
   };
   speedSel.value = String(st.speed);
 
@@ -741,6 +749,51 @@ export function getPlayerTemplate(dataJson) {
         ctx.strokeRect(x, y, w, h);
         ctx.setLineDash([]);
       }
+    }
+
+    // ═══ Режим «Просмотр контуров» (кнопка 👁) ═══
+    if (st.showContours) {
+      let curLenC = 0;
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        const isDoneC = curLenC >= st.progress;
+        if (!isDoneC) { curLenC += s.len; continue; }
+        const [pax, pay] = toPx(s.a);
+        const [pbx, pby] = toPx(s.b);
+        ctx.strokeStyle = s.type === 'rapid'
+          ? 'rgba(130,130,130,0.35)'
+          : (s.cid === currentCid ? 'rgba(255,140,0,0.9)' : 'rgba(255,255,255,0.35)');
+        ctx.lineWidth = s.cid === currentCid ? 2 : 1;
+        ctx.setLineDash(s.type === 'rapid' ? [4, 4] : []);
+        ctx.beginPath();
+        ctx.moveTo(pax, pay); ctx.lineTo(pbx, pby);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        curLenC += s.len;
+      }
+    }
+
+    // ═══ Номера резов — всегда ═══
+    for (const [cid, bb] of contourBBox.entries()) {
+      const cutOrd = contourCutOrder.get(cid);
+      if (!cutOrd) continue;
+      const [px, py] = toPx([bb[2], bb[3]]);
+      const cx = px - 10;
+      const cy = py + 10;
+      ctx.save();
+      ctx.fillStyle = cid === currentCid ? '#ff8c00' : 'rgba(255,140,0,0.55)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(cutOrd), cx, cy);
+      ctx.restore();
     }
 
     const pos = pointAt(segs, st.progress);
@@ -935,6 +988,12 @@ export function getPlayerTemplate(dataJson) {
     st.lastSlowFeed = 0;
     st.commonLineUntil = 0;
     draw(); 
+  });
+
+  btnContours.addEventListener('click', () => {
+    st.showContours = !st.showContours;
+    btnContours.classList.toggle('active', st.showContours);
+    draw();
   });
   
   btnSound.addEventListener('click', () => {

@@ -16,9 +16,6 @@ function validateInputs(sheet, params, post) {
   if (!post || !post.header || !post.torchOn || !post.torchOff || !post.footer) throw new Error(t('pv.gcode.errNoPost'));
 }
 
-/**
- * Ищет общие ребра между деталями и рамкой листа.
- */
 function findCommonEdges(allContours) {
   const edgeMap = new Map();
   const commonEdges = new Set();
@@ -120,6 +117,7 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
         if (!contours.length) continue;
         
         const partContours = {
+          pl,
           plIdx: sheet.placed.indexOf(pl),
           holes: [], outers: [],
           centroid: [pl.x + (pl.bbox[2] - pl.bbox[0]) / 2, pl.y + (pl.bbox[3] - pl.bbox[1]) / 2],
@@ -127,7 +125,12 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
 
         for (const c of contours) {
           if (!c.ring || c.ring.length < 3) continue;
-          const item = { ring: c.ring, isOuter: c.isOuter, centroid: ringCentroid(c.ring), orient: ringArea(c.ring) > 0 ? +1 : -1 };
+          const item = {
+            ring: c.ring, isOuter: c.isOuter,
+            centroid: ringCentroid(c.ring),
+            orient: ringArea(c.ring) > 0 ? +1 : -1,
+            cutOrder: pl._cutOrder || 0
+          };
           if (c.isOuter) partContours.outers.push(item);
           else partContours.holes.push(item);
         }
@@ -137,14 +140,12 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
       }
     }
 
-    // ═══ ЛОГИКА ОБЩЕЙ ЛИНИИ РЕЗА ═══
     if (commonLine && layerParts.length > 0) {
       const allContours = [];
       for (const part of layerParts) {
         for (const c of part.holes) allContours.push(c);
         for (const c of part.outers) allContours.push(c);
       }
-      // Добавляем рамку листа как ещё один контур
       const sheetW = params.sheetW - 2 * params.edge;
       const sheetH = params.sheetH - 2 * params.edge;
       if (sheetW > 0 && sheetH > 0) {
@@ -205,7 +206,7 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
     if (layer.cuts.length > 0) {
       for (const c of layer.cuts) {
         if (Math.hypot(c.x2 - c.x1, c.y2 - c.y1) < 1e-3) continue;
-        const cid = e.contourStart();
+        const cid = e.contourStart(0);
         e.rapid(c.x1, c.y1);
         e.torchOn(emitOpts.feedRate);
         e.move(c.x2, c.y2);
@@ -231,7 +232,7 @@ function emitContour(e, c, emitOpts) {
   const lead = makeTangentLeadIn(c.ring, { leadInRadius, entryMode, isOuter: c.isOuter, cw: cutCw });
   if (!lead) return;
 
-  const cid = e.contourStart();
+  const cid = e.contourStart(c.isOuter ? (c.cutOrder || 0) : 0);
 
   let pierceFeed = feedRate;
   if (!c.isOuter && slowPierceHoles) {
