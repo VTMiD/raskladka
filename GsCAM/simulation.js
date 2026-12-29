@@ -269,7 +269,7 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
       </div>
       <div class="gscam-sim-controls">
         <button class="gscam-sim-btn" data-act="reset" title="${t('sim.toStart')}">⏮</button>
-        <button class="gscam-sim-btn" data-act="contours" title="${t('sim.showContours')}">👁</button>
+        <button class="gscam-sim-btn active" data-act="contours" title="${t('sim.showContours')}">👁</button>
         <button class="gscam-sim-btn primary" data-act="play" title="${t('sim.playPause')}">▶</button>
         <label class="gscam-sim-speed">
           ${t('sim.speed')}
@@ -328,7 +328,7 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
     progress: 0, playing: false, speed: savedSpeed, 
     lastTs: 0, rafId: null, view: null,
     slowPierceUntil: 0, lastSlowFeed: 0,
-    showContours: false
+    showContours: true
   };
   const MM_PER_SEC = 40;
 
@@ -475,7 +475,7 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
       }
     }
 
-    // ═══ Режим «Просмотр контуров» (кнопка 👁) ═══
+    // ═══ Предпросмотр контуров: всегда, пока не скрыт кнопкой 👁 ═══
     if (state.showContours) {
       let curLenC = 0;
       for (let i = 0; i < segs.length; i++) {
@@ -743,6 +743,8 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
     btnContours.classList.toggle('active', state.showContours);
     draw();
   });
+
+  if (btnContours) btnContours.classList.toggle('active', !!state.showContours);
   
   btnSound.addEventListener('click', () => {
     const newVal = !soundEngine.enabled;
@@ -774,7 +776,7 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
   requestAnimationFrame(() => {
     resize();
     draw();
-    setTimeout(() => { if (document.body.contains(overlay)) play(); }, 300);
+    // Не запускаем автоматически — ждём нажатия «▶»
   });
 }
 

@@ -751,8 +751,8 @@ export function getPlayerTemplate(dataJson) {
       }
     }
 
-    // ═══ Режим «Просмотр контуров» (кнопка 👁) ═══
-    if (st.showContours) {
+    // ═══ Предпросмотр контуров: до старта или по кнопке 👁 ═══
+    if (st.progress === 0 || st.showContours) {
       let curLenC = 0;
       for (let i = 0; i < segs.length; i++) {
         const s = segs[i];
@@ -1022,7 +1022,7 @@ export function getPlayerTemplate(dataJson) {
   requestAnimationFrame(() => {
     resize();
     draw();
-    setTimeout(play, 300);
+    // Не запускаем автоматически — ждём нажатия «▶»
   });
 })();
 </script>
