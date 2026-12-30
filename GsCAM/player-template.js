@@ -105,7 +105,7 @@ export function getPlayerTemplate(dataJson) {
 </div>
 <footer>
   <button id="btnReset" title="В начало">⏮</button>
-  <button id="btnContours" title="Предпросмотр контуров">👁</button>
+  <button id="btnContours" class="active" title="Предпросмотр контуров">👁</button>
   <button id="btnPlay" class="primary" title="Пуск/пауза">▶</button>
   <label class="speed">Скорость:
     <select id="speedSel">
@@ -570,7 +570,7 @@ export function getPlayerTemplate(dataJson) {
     lastTs: 0, rafId: null, view: null,
     slowPierceUntil: 0, lastSlowFeed: 0,
     commonLineUntil: 0,
-    showContours: false
+    showContours: true
   };
   speedSel.value = String(st.speed);
 
@@ -751,8 +751,8 @@ export function getPlayerTemplate(dataJson) {
       }
     }
 
-    // ═══ Предпросмотр контуров: до старта или по кнопке 👁 ═══
-    if (st.progress === 0 || st.showContours) {
+    // ═══ Предпросмотр контуров: всегда, пока не скрыт кнопкой 👁 ═══
+    if (st.showContours) {
       let curLenC = 0;
       for (let i = 0; i < segs.length; i++) {
         const s = segs[i];
@@ -995,6 +995,8 @@ export function getPlayerTemplate(dataJson) {
     btnContours.classList.toggle('active', st.showContours);
     draw();
   });
+
+  if (btnContours) btnContours.classList.toggle('active', !!st.showContours);
   
   btnSound.addEventListener('click', () => {
     soundEngine.enabled = !soundEngine.enabled;
