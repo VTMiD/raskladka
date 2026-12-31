@@ -3,7 +3,7 @@ import { GcodeEmitter } from './emitter.js';
 import { prepareContoursForPart } from './offset.js';
 import { makeTangentLeadIn } from './lead-in.js';
 import { nearestNeighborOrder } from './tsp.js';
-import { ringCentroid, ringArea } from './geometry-cam.js';
+import { ringCentroid, ringArea, ensureOrientation } from './geometry-cam.js';
 import { detectArcs } from './arc-detect.js';
 import { state } from '../js/state.js';
 import { t } from '../i18n/i18n.js';
@@ -26,14 +26,14 @@ function findCommonEdges(allContours) {
     for (let i = 0; i < ring.length; i++) {
       const p1 = ring[i];
       const p2 = ring[(i + 1) % ring.length];
-      
+
       const pt1 = `${Math.round(p1[0]/TOL)},${Math.round(p1[1]/TOL)}`;
       const pt2 = `${Math.round(p2[0]/TOL)},${Math.round(p2[1]/TOL)}`;
       const key = [pt1, pt2].sort().join('|');
 
       if (edgeMap.has(key)) {
         commonEdges.add(edgeMap.get(key));
-        commonEdges.add(`${ci}_${i}`); 
+        commonEdges.add(`${ci}_${i}`);
       } else {
         edgeMap.set(key, `${ci}_${i}`);
       }
@@ -67,7 +67,7 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
     ? cutFeed
     : (post.getCutFeed ? post.getCutFeed(params.thickness) : (post.defaults?.cutFeed || 1500));
 
-  const emitOpts = { 
+  const emitOpts = {
     leadInRadius, entryMode, cutCw, useArcs, arcOpts, feedRate: currentFeed,
     bridgesEnabled, bridgeLength, bridgeCount,
     slowPierceHoles, slowPiercePercent,
@@ -83,7 +83,7 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
   for (let plIdx = 0; plIdx < sheet.placed.length; plIdx++) {
     const pl = sheet.placed[plIdx];
     if (!pl || !Array.isArray(pl.polygons) || !pl.polygons.length) continue;
-    
+
     const lid = pl.layerId || 1;
     const layerDef = state.layers.find(l => l.id === lid);
     if (layerDef && layerDef.visible === false) continue;
@@ -115,7 +115,7 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
       try {
         const contours = prepareContoursForPart(pl, params);
         if (!contours.length) continue;
-        
+
         const partContours = {
           pl,
           plIdx: sheet.placed.indexOf(pl),
@@ -159,7 +159,7 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
         });
       }
       const commonKeys = findCommonEdges(allContours);
-      
+
       emitOpts.commonEdgesList = [...commonKeys].map(k => {
           const [ci, vi] = k.split('_').map(Number);
           if (ci >= allContours.length) return null;
@@ -171,7 +171,7 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
     }
 
     let orderedParts = [];
-    
+
     const sortedParts = [...layer.parts].sort((a, b) => {
       const ordA = a._cutOrder || 9999;
       const ordB = b._cutOrder || 9999;
@@ -221,15 +221,21 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
 }
 
 function emitContour(e, c, emitOpts) {
-  const { 
-    leadInRadius, entryMode, cutCw, useArcs, arcOpts, feedRate, 
+  const {
+    leadInRadius, entryMode, cutCw, useArcs, arcOpts, feedRate,
     slowPierceHoles, slowPiercePercent,
     commonEdgesList
   } = emitOpts;
-  
+
   if (!c.ring || c.ring.length < 3) return;
 
-  const lead = makeTangentLeadIn(c.ring, { leadInRadius, entryMode, isOuter: c.isOuter, cw: cutCw });
+  // ═══ ФИКС: приводим кольцо к ориентации обхода до врезки и обхода ═══
+  // cutCw=true → обход по часовой (CW) → ensureOrientation(ccw=false)
+  // cutCw=false → обход против часовой (CCW) → ensureOrientation(ccw=true)
+  const cutCcw = !cutCw;
+  const ringForCut = ensureOrientation(c.ring, cutCcw);
+
+  const lead = makeTangentLeadIn(ringForCut, { leadInRadius, entryMode, isOuter: c.isOuter, cw: cutCw });
   if (!lead) return;
 
   const cid = e.contourStart(c.isOuter ? (c.cutOrder || 0) : 0);
@@ -250,9 +256,9 @@ function emitContour(e, c, emitOpts) {
   }
 
   if (useArcs) {
-    emitContourWithArcs(e, c.ring, lead, arcOpts, emitOpts);
+    emitContourWithArcs(e, ringForCut, lead, arcOpts, emitOpts);
   } else {
-    emitContourLines(e, c.ring, lead, emitOpts);
+    emitContourLines(e, ringForCut, lead, emitOpts);
   }
 
   e.torchOff();
@@ -322,7 +328,7 @@ function emitContourLines(e, ring, lead, emitOpts) {
       const center = i * step + step / 2;
       let start = center - bridgeLength / 2;
       let end = center + bridgeLength / 2;
-      
+
       if (start < 0) { start += perim; end += perim; }
       if (end > perim) {
          bridges.push({ start: start, end: perim });
@@ -354,7 +360,7 @@ function emitContourLines(e, ring, lead, emitOpts) {
     const curIdx = getIdx(k);
     const px = ring[prevIdx][0], py = ring[prevIdx][1];
     const cx = ring[curIdx][0], cy = ring[curIdx][1];
-    
+
     const segLen = Math.hypot(cx - px, cy - py);
     if (segLen < 1e-6) continue;
 
@@ -369,7 +375,7 @@ function emitContourLines(e, ring, lead, emitOpts) {
             }
         }
     }
-    
+
     if (isCommon && k < N) {
         e.torchOff();
         e.rapid(cx, cy);

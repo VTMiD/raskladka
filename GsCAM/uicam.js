@@ -10,6 +10,44 @@ import { downloadPlayerHtmlForSheet } from './export-player.js';
 import { getCurrentProjectName } from '../js/project-io.js';
 import { t } from '../i18n/i18n.js';
 
+const CUT_CW_KEY = 'raskladka.cutCw.v1';
+const CUT_ORDER_KEY = 'raskladka.cutOrderStrategy.v1';
+const CUT_START_CORNER_KEY = 'raskladka.cutStartCorner.v1';
+
+function readCutCw() {
+  try { return localStorage.getItem(CUT_CW_KEY) !== 'false'; }
+  catch (_) { return true; }
+}
+
+function writeCutCw(val) {
+  try { localStorage.setItem(CUT_CW_KEY, val ? 'true' : 'false'); } catch (_) {}
+}
+
+function readCutOrderStrategy() {
+  let s = 'snakeLong';
+  try {
+    s = localStorage.getItem(CUT_ORDER_KEY) || 'snakeLong';
+    if (s === 'snake') s = 'snakeLong';
+  } catch (_) {}
+  return s;
+}
+
+function writeCutOrderStrategy(val) {
+  try { localStorage.setItem(CUT_ORDER_KEY, val); } catch (_) {}
+}
+
+function readCutStartCorner() {
+  try {
+    const v = localStorage.getItem(CUT_START_CORNER_KEY);
+    if (v === 'bottomLeft' || v === 'topLeft' || v === 'bottomRight' || v === 'topRight') return v;
+  } catch (_) {}
+  return 'bottomLeft';
+}
+
+function writeCutStartCorner(val) {
+  try { localStorage.setItem(CUT_START_CORNER_KEY, val); } catch (_) {}
+}
+
 export function bindGsCamUI() {
   injectStyles();
 
@@ -166,10 +204,9 @@ function askGcodeOptions() {
       }
     }
 
-    let savedCutOrderStrategy = 'snake';
-    try {
-      savedCutOrderStrategy = localStorage.getItem('raskladka.cutOrderStrategy.v1') || 'snake';
-    } catch (_) {}
+    const savedCutOrderStrategy = readCutOrderStrategy();
+    const savedCutStartCorner = readCutStartCorner();
+    const savedCutCw = readCutCw();
 
     let savedBridgesEnabled = false;
     let savedBridgeLength = 4;
@@ -222,7 +259,7 @@ function askGcodeOptions() {
             <label>${t('gcode.leadInRadius')}</label>
             <input data-role="leadInRadius" type="number" value="1.28" step="0.1" min="0.1">
           </div>
-          
+
           <div class="gscam-feed-box">
             <label>${t('gcode.cutFeed')}</label>
             <input data-role="cutFeed" type="number" value="${defaultFeed}" step="10" min="10">
@@ -233,10 +270,10 @@ function askGcodeOptions() {
 
           <div class="gscam-checkbox-row">
             <label><input type="checkbox" data-role="useTsp" checked> ${t('gcode.useTsp')}</label>
-            <label><input type="checkbox" data-role="cutCw" checked> ${t('gcode.cutCw')}</label>
+            <label><input type="checkbox" data-role="cutCw" ${savedCutCw ? 'checked' : ''}> ${t('gcode.cutCw')}</label>
             <label><input type="checkbox" data-role="partByPart" checked> ${t('gcode.partByPart')}</label>
             <label><input type="checkbox" data-role="useArcs"> Arc-fitting</label>
-            
+
             <label title="${t('gcode.commonLineTitle')}" style="display:flex; align-items:center; gap:4px;">
               <input type="checkbox" data-role="commonLine" ${savedCommonLine ? 'checked' : ''}> ${t('gcode.commonLine')}
             </label>
@@ -250,25 +287,39 @@ function askGcodeOptions() {
           <div class="row" style="margin-top:10px">
             <label style="color:#8a2a00; font-weight:bold;">${t('gcode.cutOrderTitle')}</label>
             <select data-role="cutOrderStrategy" style="flex:1; padding:4px; border:1px solid #d5a49e; border-radius:4px; color:#8a2a00; font-weight:bold;">
-              <option value="snake" ${savedCutOrderStrategy === 'snake' ? 'selected' : ''}>${t('gcode.orderSnake')}</option>
-              <option value="width" ${savedCutOrderStrategy === 'width' ? 'selected' : ''}>${t('gcode.orderWidth')}</option>
-              <option value="height" ${savedCutOrderStrategy === 'height' ? 'selected' : ''}>${t('gcode.orderHeight')}</option>
+              <option value="snakeLong"  ${savedCutOrderStrategy === 'snakeLong'  ? 'selected' : ''}>${t('gcode.orderSnakeLong')}</option>
+              <option value="snakeShort" ${savedCutOrderStrategy === 'snakeShort' ? 'selected' : ''}>${t('gcode.orderSnakeShort')}</option>
+              <option value="width"      ${savedCutOrderStrategy === 'width'      ? 'selected' : ''}>${t('gcode.orderWidth')}</option>
+              <option value="height"     ${savedCutOrderStrategy === 'height'     ? 'selected' : ''}>${t('gcode.orderHeight')}</option>
+              <option value="tsp"        ${savedCutOrderStrategy === 'tsp'        ? 'selected' : ''}>${t('gcode.orderTsp')}</option>
             </select>
           </div>
+          <div class="gscam-hint" data-role="cut-order-hint" style="margin-top:4px; color:#8a2a00;"></div>
+
+          <div class="row" style="margin-top:10px">
+            <label style="color:#8a2a00; font-weight:bold;">${t('gcode.cutStartTitle')}</label>
+            <select data-role="cutStartCorner" style="flex:1; padding:4px; border:1px solid #d5a49e; border-radius:4px; color:#8a2a00; font-weight:bold;">
+              <option value="bottomLeft"  ${savedCutStartCorner === 'bottomLeft'  ? 'selected' : ''}>${t('gcode.cutStartBottomLeft')}</option>
+              <option value="topLeft"     ${savedCutStartCorner === 'topLeft'     ? 'selected' : ''}>${t('gcode.cutStartTopLeft')}</option>
+              <option value="bottomRight" ${savedCutStartCorner === 'bottomRight' ? 'selected' : ''}>${t('gcode.cutStartBottomRight')}</option>
+              <option value="topRight"    ${savedCutStartCorner === 'topRight'    ? 'selected' : ''}>${t('gcode.cutStartTopRight')}</option>
+            </select>
+          </div>
+          <div class="gscam-hint" data-role="cut-start-hint" style="margin-top:4px; color:#8a2a00;"></div>
 
           <div class="gscam-bridge-block ${savedBridgesEnabled ? '' : 'off'}" id="bridgeBlock" style="margin-top:12px">
             <div class="gscam-bridge-header">
               <span class="gscam-bridge-title">${t('gcode.bridgesTitle')}</span>
               <span class="gscam-bridge-mini" id="bridgeMini">${t('gcode.bridgeMini', { len: savedBridgeLength, cnt: savedBridgeCount })}</span>
-              
+
               <label class="gscam-bridge-enable-wrap">
                 <input type="checkbox" id="chkBridges" data-role="bridgesEnabled" ${savedBridgesEnabled ? 'checked' : ''}>
                 ${t('gcode.bridgesOn')}
               </label>
-              
+
               <button type="button" class="gscam-bridge-toggle" id="bridgeToggle" title="${t('gcode.bridgesConfigure')}">▸</button>
             </div>
-            
+
             <div class="gscam-bridge-params" id="bridgeParams">
               <div class="row" style="margin-bottom:8px">
                 <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:bold; color:#1a6a25;">
@@ -296,7 +347,7 @@ function askGcodeOptions() {
           <div class="gscam-stat">
             ${t('gcode.stats', { sheets: totalSheets, contours: totalContours })}
           </div>
-          
+
           <div class="row" style="margin-top:10px">
             <label>${t('gcode.fileNameLabel')}</label>
             <div class="gscam-filename-row">
@@ -309,7 +360,6 @@ function askGcodeOptions() {
           </div>
           <div class="gscam-hint">
             ${t('gcode.formatHint')}
-            
           </div>
           <div class="gscam-preview-header">
             <span>${t('gcode.previewHeader')}</span>
@@ -343,7 +393,11 @@ function askGcodeOptions() {
     const baseNameEl = q('[data-role="baseName"]');
     const filenamePreview = q('[data-role="filename-preview"]');
     const cutOrderSel = q('[data-role="cutOrderStrategy"]');
-    
+    const cutOrderHint = q('[data-role="cut-order-hint"]');
+    const cutStartSel = q('[data-role="cutStartCorner"]');
+    const cutStartHint = q('[data-role="cut-start-hint"]');
+    const chkCutCw = q('[data-role="cutCw"]');
+
     const bridgeBlock = q('#bridgeBlock');
     const bridgeToggle = q('#bridgeToggle');
     const bridgeParams = q('#bridgeParams');
@@ -364,12 +418,12 @@ function askGcodeOptions() {
       const len = bridgeLengthEl.value || 4;
       const cnt = bridgeCountEl.value || 2;
       const on = chkBridges.checked;
-      
+
       bridgeMini.textContent = t('gcode.bridgeMini', { len, cnt });
       bridgeBlock.classList.toggle('off', !on);
-      
+
       chkBridgesInner.checked = on;
-      
+
       try {
         localStorage.setItem('raskladka.bridgesEnabled.v1', String(on));
         localStorage.setItem('raskladka.bridgeLength.v1', String(len));
@@ -393,14 +447,59 @@ function askGcodeOptions() {
 
     updateBridgeMini();
 
+    // ═══ Подсказка порядка реза ═══
+    const CUT_ORDER_HINTS = {
+      snakeLong:  'gcode.orderHintSnakeLong',
+      snakeShort: 'gcode.orderHintSnakeShort',
+      width:      'gcode.orderHintWidth',
+      height:     'gcode.orderHintHeight',
+      tsp:        'gcode.orderHintTsp',
+    };
+    const updateCutOrderHint = () => {
+      const key = CUT_ORDER_HINTS[cutOrderSel.value];
+      cutOrderHint.textContent = key ? t(key) : '';
+    };
+    updateCutOrderHint();
+
     cutOrderSel.addEventListener('change', async () => {
-      localStorage.setItem('raskladka.cutOrderStrategy.v1', cutOrderSel.value);
+      writeCutOrderStrategy(cutOrderSel.value);
+      updateCutOrderHint();
       try {
         const { assignCutOrderAllSheets } = await import('../js/cut-order.js');
         const { draw } = await import('../js/canvas.js');
         assignCutOrderAllSheets();
         draw();
       } catch (e) {}
+    });
+
+    // ═══ Подсказка начала реза ═══
+    const CUT_START_HINTS = {
+      bottomLeft:  'gcode.cutStartHintBottomLeft',
+      topLeft:     'gcode.cutStartHintTopLeft',
+      bottomRight: 'gcode.cutStartHintBottomRight',
+      topRight:    'gcode.cutStartHintTopRight',
+    };
+    const updateCutStartHint = () => {
+      const key = CUT_START_HINTS[cutStartSel.value];
+      cutStartHint.textContent = key ? t(key) : '';
+    };
+    updateCutStartHint();
+
+    cutStartSel.addEventListener('change', async () => {
+      writeCutStartCorner(cutStartSel.value);
+      updateCutStartHint();
+      try {
+        const { assignCutOrderAllSheets } = await import('../js/cut-order.js');
+        const { draw } = await import('../js/canvas.js');
+        assignCutOrderAllSheets();
+        draw();
+      } catch (e) {}
+    });
+
+    // ═══ Сохранение cutCw ═══
+    chkCutCw.addEventListener('change', () => {
+      writeCutCw(chkCutCw.checked);
+      doPreview();
     });
 
     const chkSlowPierce = q('[data-role="slowPierceHoles"]');
@@ -487,7 +586,7 @@ function askGcodeOptions() {
         leadInRadius: parseFloat(q('[data-role="leadInRadius"]').value) || 1.28,
         cutFeed: parseFloat(feedInput.value) || null,
         useTsp: q('[data-role="useTsp"]').checked,
-        cutCw: q('[data-role="cutCw"]').checked,
+        cutCw: chkCutCw.checked,
         partByPart: q('[data-role="partByPart"]').checked,
         useArcs: q('[data-role="useArcs"]').checked,
         slowPierceHoles: chkSlowPierce.checked,
@@ -495,6 +594,7 @@ function askGcodeOptions() {
         commonLine: chkCommonLine.checked,
         baseName: baseNameEl.value.trim(),
         cutOrderStrategy: cutOrderSel.value,
+        cutStartCorner: cutStartSel.value,
         bridgesEnabled: chkBridges.checked,
         bridgeLength: parseFloat(bridgeLengthEl.value) || 4,
         bridgeCount: parseInt(bridgeCountEl.value, 10) || 2,
@@ -570,7 +670,7 @@ function askGcodeOptions() {
         openSimulation(gcode, title);
       } catch (e) { alert(t('gcode.simError', { msg: e.message })); }
     };
-    
+
     q('[data-role="save-html"]').onclick = () => {
       const opts = readOpts();
       downloadPlayerHtmlForSheet(0, {

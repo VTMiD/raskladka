@@ -539,10 +539,12 @@ async function buildShipmentFiles(base, fullProjectName, want, onProgress) {
         sheetIndex: si,
       };
       try {
+        let cutCw = true;
+        try { cutCw = localStorage.getItem('raskladka.cutCw.v1') !== 'false'; } catch (_) {}
         const gcode = sheetToGcode(state.sheets[si], params, post, ctx, {
           leadInRadius: 1.28,
           useTsp: true,
-          cutCw: true,
+          cutCw,
           partByPart: true,
           commonLine: want.commonLine,
         });
