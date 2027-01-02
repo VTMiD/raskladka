@@ -29,6 +29,7 @@ function cloneSheets(sheets){
       _fromDuplicate: !!pl._fromDuplicate,
       _manual: !!pl._manual,
       _cutOrder: pl._cutOrder,
+      _manualCutOrder: !!pl._manualCutOrder,
       _rotation: pl._rotation || 0, // <--- Сохраняем угол поворота
     })),
     cuts: (sh.cuts || []).map(c => ({ x1: c.x1, y1: c.y1, x2: c.x2, y2: c.y2 })),

@@ -2,7 +2,6 @@
 import { GcodeEmitter } from './emitter.js';
 import { prepareContoursForPart } from './offset.js';
 import { makeTangentLeadIn } from './lead-in.js';
-import { nearestNeighborOrder } from './tsp.js';
 import { ringCentroid, ringArea, ensureOrientation } from './geometry-cam.js';
 import { detectArcs } from './arc-detect.js';
 import { state } from '../js/state.js';
@@ -46,7 +45,7 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
   validateInputs(sheet, params, post);
 
   const {
-    leadInRadius = 1.28, useTsp = true, cutCw = true,
+    leadInRadius = 1.28, cutCw = true,
     entryMode = 'lowest', useArcs = false,
     arcTolerance = 0.15, arcMinAngle = 0.15, arcMaxRadius = 2000,
     partByPart = false,
@@ -186,21 +185,17 @@ export function sheetToGcode(sheet, params, post, ctx, options = {}) {
 
     if (partByPart) {
       for (const part of orderedParts) {
-        const holeOrder = useTsp ? nearestNeighborOrder(part.holes.map(h => h.centroid)).map(i => part.holes[i]) : part.holes;
-        for (const c of holeOrder) emitContour(e, c, emitOpts);
-        const outerOrder = useTsp ? nearestNeighborOrder(part.outers.map(o => o.centroid)).map(i => part.outers[i]) : part.outers;
-        for (const c of outerOrder) emitContour(e, c, emitOpts);
+        // Порядок деталей и контуров внутри детали задаёт _cutOrder (стратегия),
+        // глобальная TSP-пересортировка здесь не применяется — иначе она
+        // перекрывала бы выбранную стратегию.
+        for (const c of part.holes) emitContour(e, c, emitOpts);
+        for (const c of part.outers) emitContour(e, c, emitOpts);
       }
     } else {
       const allHoles = orderedParts.flatMap(p => p.holes);
       const allOuters = orderedParts.flatMap(p => p.outers);
-      let orderedHoles = allHoles, orderedOuters = allOuters;
-      if (useTsp) {
-        orderedHoles = nearestNeighborOrder(allHoles.map(h => h.centroid)).map(i => allHoles[i]);
-        orderedOuters = nearestNeighborOrder(allOuters.map(o => o.centroid)).map(i => allOuters[i]);
-      }
-      for (const c of orderedHoles) emitContour(e, c, emitOpts);
-      for (const c of orderedOuters) emitContour(e, c, emitOpts);
+      for (const c of allHoles) emitContour(e, c, emitOpts);
+      for (const c of allOuters) emitContour(e, c, emitOpts);
     }
 
     if (layer.cuts.length > 0) {

@@ -35,6 +35,7 @@ import { bindRemnantPickerUI } from './remnants/remnant-picker.js';
 import { saveRemnantToDisk } from './canvas-remnant.js';
 import { initPwa } from '../pwa/install.js';
 import { initI18n, getLang, setLang, t } from '../i18n/i18n.js';
+import { assignCutOrderAllSheets } from './cut-order.js';
 
 function initNestRunner() {
   const btnNest = $('btnNest');
@@ -68,7 +69,6 @@ function initNestRunner() {
         if (pct < 1) btnNest.textContent = `⏳ ${Math.round(pct * 100)}%`;
         else btnNest.textContent = originalText;
       };
-      import('./cut-order.js').then(m => m.assignCutOrderAllSheets());
 
       let result;
       if (params.strategy === 'genetic' && !hasFixed) {
@@ -88,7 +88,8 @@ function initNestRunner() {
       const dt = (performance.now() - t0).toFixed(0);
 
       state.sheets = sheets;
-      import('./cut-order.js').then(m => m.assignCutOrderAllSheets());
+      // Синхронно до draw(), иначе номера резов рисуются по старому _cutOrder
+      assignCutOrderAllSheets();
       state.selectedPart = null;
       state.selectedParts = [];
       state.measurements = [];

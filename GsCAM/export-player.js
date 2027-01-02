@@ -63,7 +63,7 @@ export function getPlayerHtmlForSheet(sheetIndex, options = {}) {
     let cutCw = true;
     try { cutCw = localStorage.getItem('raskladka.cutCw.v1') !== 'false'; } catch (_) {}
     gcode = sheetToGcode(state.sheets[sheetIndex], params, post, ctx, {
-      useTsp: true, cutCw, partByPart: true, leadInRadius: 1.28,
+      cutCw, partByPart: true, leadInRadius: 1.28,
     });
   } catch (e) {
     console.error('Ошибка генерации G-кода для плеера:', e);

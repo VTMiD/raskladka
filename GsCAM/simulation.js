@@ -121,7 +121,7 @@ class PlasmaSound {
   stop() { this.setTorch(false); if (this.ctx) { try { this.ctx.close(); } catch (_) {} this.ctx = null; } }
 }
 
-export function openSimulation(gcodeText, title = t('sim.title')) {
+export function openSimulation(gcodeText, title = t('sim.title'), partLabels = []) {
   const existing = document.getElementById('gscam-sim-overlay');
   if (existing) existing.remove();
 
@@ -517,6 +517,27 @@ export function openSimulation(gcodeText, title = t('sim.title')) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(cutOrd), cx, cy);
+      ctx.restore();
+    }
+
+    // ═══ Номера деталей (имена из раскладки) — в центре каждой детали ═══
+    if (partLabels && partLabels.length) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const L of partLabels) {
+        if (!L || !L.name) continue;
+        const pW = (L.w || 0) * v.scale;
+        const pH = (L.h || 0) * v.scale;
+        if (pW < 18 || pH < 10) continue;
+        const fontSize = Math.max(8, Math.min(16, Math.min(pW * 0.22, pH * 0.30)));
+        ctx.font = `${fontSize}px system-ui, -apple-system, sans-serif`;
+        const c = toPx([L.cx, L.cy]);
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.fillText(L.name, c[0] + 1, c[1] + 1);
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.fillText(L.name, c[0], c[1]);
+      }
       ctx.restore();
     }
 

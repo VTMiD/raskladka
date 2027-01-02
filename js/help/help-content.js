@@ -241,7 +241,6 @@ export function renderContent(tabId) {
         <li>${t('hp.gcode.feed')}</li>
         <li>${t('hp.gcode.kerf')}</li>
         <li>${t('hp.gcode.leadIn')}</li>
-        <li>${t('gcode.useTsp')}</li>
         <li>${t('gcode.cutCw')} / ${t('gcode.partByPart')}</li>
       </ul>
       <h3 class="help-h3">${t('hp.gcode.slowPierceH')}</h3>
